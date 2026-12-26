@@ -34,15 +34,15 @@ export function criarEpic(pasta) {
 }
 
 const INICIO_DO_REGISTRO = '\ufeffWindows Registry Editor Version 5.00\r\n\r\n'
-const chaveDoRegistro = (nome, valores) =>
-  `[HKEY_LOCAL_MACHINE\\SOFTWARE\\WOW6432Node\\${nome}]\r\n` +
+const chaveDoRegistro = (nome, valores, wow6432Node = true) =>
+  `[HKEY_LOCAL_MACHINE\\SOFTWARE\\${wow6432Node ? 'WOW6432Node\\' : ''}${nome}]\r\n` +
   Object.entries(valores)
     .map(([n, v]) => `"${n}"="${v.replaceAll('\\', '\\\\').replaceAll('"', '\\"')}"\r\n`)
     .join('') +
   '\r\n'
 
 /** Cria em `pasta` os jogos do Battle.net e a cópia da lista de programas do Windows. */
-export function criarBattleNet(pasta) {
+export function criarBattleNet(pasta, wow6432Node = true) {
   const jogos = join(pasta, 'Jogos do Battle.net')
   const jogo = join(jogos, 'Call of Duty')
   const programa = join(jogos, 'Battle.net', 'Battle.net.exe')
@@ -56,7 +56,7 @@ export function criarBattleNet(pasta) {
       UninstallString: uid
         ? `"C:\\ProgramData\\Battle.net\\Agent\\Blizzard Uninstaller.exe" --lang=ptBR --uid=${uid} --displayname="${nome}"`
         : '"C:\\Outro\\unins000.exe"'
-    })
+    }, wow6432Node)
   const registro = join(pasta, 'programas.reg')
   escrever(
     registro,

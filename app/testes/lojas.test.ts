@@ -79,9 +79,9 @@ describe('GOG', () => {
   it.runIf(process.platform === 'win32' && process.env.GITHUB_ACTIONS)('lê o registro do Windows', async () => {
     vi.stubEnv('KYMERA_PASTA_EPIC', join(pasta, 'nada'))
     const chave = 'HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games'
-    const programas = 'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
+    const programas = 'HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall'
     execFileSync('reg', ['import', criarGog(pasta)], { stdio: 'ignore' })
-    execFileSync('reg', ['import', criarBattleNet(pasta).registro], { stdio: 'ignore' })
+    execFileSync('reg', ['import', criarBattleNet(pasta, false).registro], { stdio: 'ignore' })
     try {
       expect((await lerJogosDasLojas()).map((j) => j.nome)).toEqual(['Vale É "II"', 'Antigo', 'Call of Duty', 'Jogo Novo'])
     } finally {
