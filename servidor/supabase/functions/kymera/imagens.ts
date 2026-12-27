@@ -138,11 +138,6 @@ export function lerImagem(valor: unknown, maximo: number): Arquivo | null {
 }
 
 function gifSemMetadados(bytes: Uint8Array<ArrayBuffer>): boolean {
-  const numero = (onde: number, quantos: number) => {
-    let soma = 0
-    for (let i = quantos - 1; i >= 0; i--) soma = soma * 256 + (bytes[onde + i] ?? 0)
-    return soma
-  }
   const pularBlocos = (inicio: number): number => {
     let onde = inicio
     while (onde < bytes.length) {
