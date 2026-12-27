@@ -4,7 +4,7 @@ import { app, protocol } from 'electron'
 import { PROTOCOLO_CAPA } from '../../compartilhado/api'
 import { definirIdioma, ehIdioma, idioma } from '../../compartilhado/idioma'
 import type { EstadoDoOverlay, JanelaDoOverlay, PedidoDoOverlay, SinalDoVideo } from '../../compartilhado/overlay'
-import { PROTOCOLO_APP_UI, registrarProtocoloApp } from '../protocolo-app'
+import { registrarProtocoloApp } from '../protocolo-app'
 import { Janelas, type Anfitriao, type AvisosDasJanelas } from './janelas'
 
 const VARIAVEL = 'KYMERA_PROCESSO_DO_OVERLAY'
