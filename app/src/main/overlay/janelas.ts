@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, globalShortcut, ipcMain, screen, type IpcMainEvent } from 'electron'
 import { comIdioma } from '../idioma'
+import { PROTOCOLO_APP_UI } from '../protocolo-app'
 import { pecasNaTela, type EstadoDoOverlay, type JanelaDoOverlay, type PedidoDoOverlay, type SinalDoVideo } from '../../compartilhado/overlay'
 
 export const CANAIS_DA_PAGINA = { estado: 'overlay:estado', sinal: 'overlay:sinal', pedido: 'overlay:pedido' } as const
@@ -144,7 +145,7 @@ export class Janelas implements Anfitriao {
     janela.webContents.on('will-navigate', (evento) => evento.preventDefault())
     const enderecoDev = process.env.ELECTRON_RENDERER_URL
     if (!app.isPackaged && enderecoDev) void janela.loadURL(`${enderecoDev}/overlay.html?${comIdioma()}#${nome}`)
-    else void janela.loadFile(join(__dirname, '../renderer/overlay.html'), { hash: nome, search: comIdioma() })
+    else void janela.loadURL(`${PROTOCOLO_APP_UI}://app/overlay.html?${comIdioma()}#${nome}`)
     return janela
   }
 }

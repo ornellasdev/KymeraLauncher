@@ -5,6 +5,16 @@ const pedido = new URLSearchParams(location.search)
 /** Dentro do aplicativo, no login por e-mail. Nos outros logins, a página abre no navegador. */
 const noAplicativo = pedido.get('em') === 'app'
 if (noAplicativo) document.body.classList.add('no-app')
+const origemPai = (() => {
+  if (!noAplicativo || !document.referrer) return null
+  try {
+    const url = new URL(document.referrer)
+    if ((url.protocol === 'https:' && url.host === 'localhost') || (url.protocol === 'kymera-app:' && url.host === 'app') || (url.protocol === 'http:' && url.hostname === 'localhost')) {
+      return `${url.protocol}//${url.host}`
+    }
+  } catch {}
+  return null
+})()
 
 /** O aplicativo diz o idioma dele. Sem dizer, é português. */
 const emIngles = pedido.get('idioma') === 'en'
@@ -34,7 +44,7 @@ const situacao = document.getElementById('situacao')
 
 /** O token só serve ao servidor do Kymera, e `_headers` diz quem pode mostrar esta página. */
 const avisar = (token) => {
-  if (noAplicativo) parent.postMessage({ kymera: 'humano', token }, '*')
+  if (origemPai) parent.postMessage({ kymera: 'humano', token }, origemPai)
 }
 
 function falhar() {

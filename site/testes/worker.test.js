@@ -31,6 +31,8 @@ test('repassa caminho, consulta, método, corpo e sessão', async () => {
   assert.equal(pedidos[0].headers.get('Authorization'), 'Bearer xyz')
   assert.equal(await pedidos[0].text(), '{"codigo":"c"}')
   assert.deepEqual(await resposta.json(), { token: 'abc' })
+  assert.equal(resposta.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains')
+  assert.equal(resposta.headers.get('Permissions-Policy'), 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
 })
 
 test('entrega o redirecionamento ao navegador em vez de segui-lo', async () => {

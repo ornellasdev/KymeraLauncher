@@ -12,6 +12,7 @@ import { guardarPrincipal } from './janela-principal'
 import { registrarJogos } from './jogos-ipc'
 import { gravarJanela, lerJanela, TAMANHO_MINIMO } from './janela-salva'
 import { descreverFerramentas, procurarFerramentas } from './linux'
+import { PROTOCOLO_APP_UI, registrarProtocoloApp } from './protocolo-app'
 import { ehProcessoDoOverlay, rodarProcessoDoOverlay } from './overlay/processo'
 import { Tela } from './tela'
 
@@ -25,9 +26,7 @@ let convite: string | null = null
 const lerArgumentos = (argumentos: string[], ler = convitesNoTexto) =>
   argumentos.filter((a) => a.toLowerCase().startsWith('kymera://')).flatMap((a) => ler(a))[0] ?? null
 
-protocol.registerSchemesAsPrivileged([
-  { scheme: PROTOCOLO_CAPA, privileges: { standard: true, secure: true, stream: true } }
-])
+protocol.registerSchemesAsPrivileged([{ scheme: PROTOCOLO_CAPA, privileges: { standard: true, secure: true, stream: true } }])
 
 function criarJanela(aoFecharJanela: () => void): void {
   const arquivo = join(app.getPath('userData'), 'janela.json')
@@ -80,7 +79,7 @@ function criarJanela(aoFecharJanela: () => void): void {
 function abrirInterface(janela: BrowserWindow): void {
   const enderecoDev = process.env.ELECTRON_RENDERER_URL
   if (!app.isPackaged && enderecoDev) void janela.loadURL(`${enderecoDev}?${comIdioma()}`)
-  else void janela.loadFile(join(__dirname, '../renderer/index.html'), { search: comIdioma() })
+  else void janela.loadURL(`${PROTOCOLO_APP_UI}://app/index.html?${comIdioma()}`)
 }
 
 function infoApp(): InfoApp {
@@ -120,6 +119,7 @@ if (ehProcessoDoOverlay()) {
   let alternarOverlay = () => {}
 
   void app.whenReady().then(() => {
+    registrarProtocoloApp(join(__dirname, '../renderer'))
     if (app.isPackaged) Menu.setApplicationMenu(null)
     const tela = new Tela(() => janela)
     atender(CANAIS.tela, (_, pedida: unknown, ...dados: unknown[]) => {

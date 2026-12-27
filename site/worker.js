@@ -15,7 +15,9 @@ const CABECALHOS = {
     "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
-  'X-Robots-Tag': 'noindex'
+  'X-Robots-Tag': 'noindex',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
 }
 
 /** Leva ao aplicativo quem abriu um link. Só ele mostra o que há nele, depois do login. */
@@ -103,6 +105,8 @@ export default {
       const resposta = await fetch(new Request(repasse, { redirect: 'manual' }))
       const saida = new Response(resposta.body, resposta)
       saida.headers.delete('Set-Cookie')
+      saida.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+      saida.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
       return saida
     } catch (erro) {
       console.error(JSON.stringify({ mensagem: 'O Supabase não respondeu', erro: String(erro) }))

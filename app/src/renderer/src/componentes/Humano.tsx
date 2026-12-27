@@ -37,7 +37,7 @@ export function Humano({ pagina, aoMudar }: Props) {
   return (
     <div className="humano">
       <p id="humano">{t('Confirme que você é uma pessoa')}</p>
-      <iframe key={vez} ref={quadro} src={idioma() === 'en' ? `${pagina}&idioma=en` : pagina} title={t('Verificação humana')} aria-describedby="humano" />
+      <iframe key={vez} ref={quadro} src={idioma() === 'en' ? `${pagina}&idioma=en` : pagina} title={t('Verificação humana')} aria-describedby="humano" referrerPolicy="strict-origin" />
       {situacao === 'demorou' && (
         <p role="alert">
           {t('A verificação não apareceu. Confira a internet.')}{' '}

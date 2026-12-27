@@ -6,8 +6,8 @@ import { runInNewContext } from 'node:vm'
 const ler = (arquivo) => readFileSync(new URL(`../publico/${arquivo}`, import.meta.url), 'utf8')
 
 /** Roda a página com um Turnstile de mentira, ou sem ele, e devolve o que ela fez. */
-function abrir(search, comTurnstile = true) {
-  const feito = { recados: [], destino: null, opcoes: null, classes: [], situacao: '', textos: {} }
+function abrir(search, comTurnstile = true, referrer = 'https://localhost/') {
+  const feito = { recados: [], origens: [], destino: null, opcoes: null, classes: [], situacao: '', textos: {} }
   const situacao = {
     set textContent(texto) {
       feito.situacao = texto
@@ -15,16 +15,18 @@ function abrir(search, comTurnstile = true) {
     append: ({ textContent }) => (feito.situacao += textContent)
   }
   const mundo = {
+    URL,
     URLSearchParams,
     location: { search, href: `https://kymera.ornsoft.com.br/verificar${search}`, replace: (d) => (feito.destino = d) },
     document: {
+      referrer,
       documentElement: {},
       querySelector: (qual) => (feito.textos[qual] = {}),
       body: { classList: { add: (c) => feito.classes.push(c) } },
       getElementById: () => situacao,
       createElement: () => ({})
     },
-    parent: { postMessage: (recado) => feito.recados.push(recado.token) }
+    parent: { postMessage: (recado, origem) => { feito.recados.push(recado.token); feito.origens.push(origem) } }
   }
   if (comTurnstile) mundo.turnstile = { render: (_, opcoes) => (feito.opcoes = opcoes) }
   mundo.window = mundo
@@ -46,8 +48,25 @@ test('dentro do aplicativo, entrega o token e avisa quando ele vence', () => {
   pagina.opcoes.callback('t1')
   pagina.opcoes['expired-callback']()
   assert.deepEqual(pagina.recados, [null, 't1', null])
+  assert.deepEqual(pagina.origens, ['https://localhost', 'https://localhost', 'https://localhost'])
   assert.deepEqual(pagina.classes, ['no-app'])
   assert.equal(pagina.destino, null)
+})
+
+test('no aplicativo, só envia mensagens para origens controladas', () => {
+  for (const [referrer, origem] of [
+    ['kymera-app://app/index.html', 'kymera-app://app'],
+    ['http://localhost:5173/', 'http://localhost:5173']
+  ]) {
+    const pagina = abrir('?em=app', true, referrer)
+    pagina.opcoes.callback('token')
+    assert.ok(pagina.origens.every((alvo) => alvo === origem))
+  }
+  for (const referrer of ['file:///tmp/pagina.html', 'https://exemplo.com/', 'kymera-app://outro/']) {
+    const pagina = abrir('?em=app', true, referrer)
+    pagina.opcoes.callback('token')
+    assert.deepEqual(pagina.recados, [])
+  }
 })
 
 test('avisa quando o Turnstile não carrega ou falha', () => {
@@ -67,7 +86,10 @@ test('só esta página troca as regras de segurança do site', () => {
   const [geral, daPagina] = ler('_headers').split('\n/verificar\n')
   assert.match(geral, /frame-ancestors 'none'/)
   assert.match(daPagina, /! Content-Security-Policy\n/)
-  assert.match(daPagina, /frame-ancestors file: https:\/\/localhost\n/)
+  assert.match(daPagina, /frame-ancestors kymera-app:\/\/app https:\/\/localhost http:\/\/localhost:\*\n/)
+  assert.doesNotMatch(daPagina, /frame-ancestors file:/)
+  assert.match(geral, /Strict-Transport-Security: max-age=31536000/)
+  assert.match(geral, /Permissions-Policy: camera=\(\), microphone=\(\)/)
 })
 
 test('fala inglês quando o aplicativo está em inglês', () => {
