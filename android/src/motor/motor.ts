@@ -47,6 +47,7 @@ import { Retro, type DadosDoRetro } from '@app/main/retro'
 import { Servidores } from '@app/main/servidores'
 import { Voz } from '@app/main/voz'
 import { enderecoDaMusica, type Musica } from '@app/compartilhado/musica'
+import { CapasDasMusicas } from '@app/main/capas-das-musicas'
 import type { Celular, JogoAbertoNoCelular, JogoDaPlayStore, MusicaNoCelular } from './celular'
 import type { Guarda } from './guarda'
 import { Saves, type ApiDosSavesNoCelular } from './saves'
@@ -201,7 +202,7 @@ interface ListaDeAmigos {
     /** Falta nos servidores mais antigos. */
     descricao?: string
     estado: 'online' | 'ausente' | 'offline'
-    jogo: { nome: string; appId: string | null; noCelular?: boolean } | null
+    jogo: { nome: string; appId: string | null; noCelular?: boolean; segundos?: number | null } | null
     musica?: Musica | null
   })[]
   recebidos: PessoaNaTela[]
@@ -306,6 +307,11 @@ export class Motor implements ApiDoCelular {
   private email: string | null = null
   private amigos: ListaDeAmigos | null = null
   private musica: MusicaNoCelular | null = null
+  private readonly capasDasMusicas: CapasDasMusicas
+  /** Os ícones dos jogos e as capas das músicas que já chegaram. */
+  private readonly imagensDeAmigos = new Map<string, string>()
+  /** Quando a lista de amigos chegou. O tempo de cada jogo conta a partir daqui. */
+  private amigosEm = 0
   private amigosFalharam = false
   private esperaDosAmigos: ReturnType<typeof setTimeout> | undefined
   private entrando = false
@@ -371,9 +377,11 @@ export class Motor implements ApiDoCelular {
 
   constructor(private readonly opcoes: Opcoes) {
     this.loja = new LojaSteam((url, o) => opcoes.buscar(url, o))
+    this.capasDasMusicas = new CapasDasMusicas((url, o) => opcoes.buscar(url, o))
     void opcoes.celular.addListener('musicaMudou', async () => {
       await this.verMusica()
       this.amigosMudaram.enviar(this.amigosNaTela())
+      void this.buscarImagensDosAmigos()
     })
     this.atualizacao = new Atualizacao({
       motor: opcoes.atualizador,
@@ -1074,6 +1082,7 @@ export class Motor implements ApiDoCelular {
       const amigos = await this.pedir<ListaDeAmigos>('/eu/amigos', sessao)
       if (this.sessao !== sessao) return
       this.amigos = amigos
+      this.amigosEm = Date.now()
       this.amigosFalharam = false
     } catch (erro) {
       if (this.sessao !== sessao) return
@@ -1085,6 +1094,7 @@ export class Motor implements ApiDoCelular {
       this.amigosFalharam = true
     }
     this.amigosMudaram.enviar(this.amigosNaTela())
+    void this.buscarImagensDosAmigos()
     // Uma resposta que chega depois de o Kymera ir para segundo plano não vale como a primeira lista.
     if (!this.amigosFalharam && this.visivel()) for (const { nome } of this.pedidosNovos.receber(this.amigos?.recebidos ?? [])) this.pedidoChegou.enviar(nome)
     clearTimeout(this.esperaDosAmigos)
@@ -1104,6 +1114,35 @@ export class Motor implements ApiDoCelular {
     }
   }
 
+  /** O ícone de cada jogo aberto e a capa de cada música. A lista aparece antes, sem esperar por eles. */
+  private async buscarImagensDosAmigos(): Promise<void> {
+    const amigos = this.amigos?.amigos ?? []
+    const faixas = [this.musica?.tocando?.faixa, ...amigos.map((a) => a.musica?.faixa)]
+    const pedidos: [string, () => Promise<string | null>][] = [
+      ...amigos.flatMap(({ jogo }): [string, () => Promise<string | null>][] =>
+        jogo?.appId ? [[`jogo:${jogo.appId}`, async () => (await this.loja.item(jogo.appId!)).icone]] : []
+      ),
+      ...faixas.flatMap((faixa): [string, () => Promise<string | null>][] =>
+        faixa ? [[`musica:${faixa}`, () => this.capasDasMusicas.ver(faixa)]] : []
+      )
+    ]
+    let chegou = false
+    await Promise.all(
+      pedidos.map(async ([chave, pedir]) => {
+        if (this.imagensDeAmigos.get(chave)) return
+        const imagem = await pedir().catch(() => null)
+        if (!imagem) return
+        this.imagensDeAmigos.set(chave, imagem)
+        chegou = true
+      })
+    )
+    if (chegou) this.amigosMudaram.enviar(this.amigosNaTela())
+  }
+
+  private comCapa(musica: Musica): Musica {
+    return { ...musica, capa: this.imagensDeAmigos.get(`musica:${musica.faixa}`) ?? null }
+  }
+
   private amigosNaTela(): AmigosNaTela {
     const { codigo = '', amigos = [], recebidos = [], enviados = [] } = this.amigos ?? {}
     return {
@@ -1113,7 +1152,7 @@ export class Motor implements ApiDoCelular {
       codigo,
       musica: {
         mostrar: this.musica?.ligado ?? false,
-        tocando: this.musica?.tocando ?? null,
+        tocando: this.musica?.tocando ? this.comCapa(this.musica.tocando) : null,
         escondida: this.musica?.invisivel ?? false,
         semSinal: this.musica?.ligado === true && !this.musica.ouviu
       },
@@ -1127,10 +1166,12 @@ export class Motor implements ApiDoCelular {
             ? {
                 nome: jogo.nome,
                 capa: jogo.appId && capaNaSteam(jogo.appId),
+                icone: this.imagensDeAmigos.get(`jogo:${jogo.appId}`) ?? null,
+                ...(typeof jogo.segundos === 'number' && { desde: this.amigosEm - jogo.segundos * 1000 }),
                 ...(jogo.noCelular && { noCelular: true })
               }
             : null,
-        musica: this.amigosFalharam ? null : (musica ?? null)
+        musica: musica && !this.amigosFalharam ? this.comCapa(musica) : null
       })),
       recebidos,
       enviados

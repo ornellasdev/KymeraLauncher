@@ -1,4 +1,4 @@
-# 0.46.2
+# 0.47.1
 
 - Achievements now also show up for Steam games your account hasn't reported yet, such as ones you just installed. The list is on the game's page and in the overlay, with icons and descriptions.
 - The overlay also shows the Steam list for non-Steam games. What's left to do comes first.

@@ -10,7 +10,8 @@ it('lê as imagens e a descrição de um jogo, em uma consulta só', async () =>
       success: 1,
       assets: {
         asset_url_format: 'steam/apps/100/${FILENAME}?t=1',
-        library_capsule: 'a1/library_capsule.jpg'
+        library_capsule: 'a1/library_capsule.jpg',
+        community_icon: 'ab'.repeat(20)
       },
       basic_info: { short_description: ' Acenda o farol. ', developers: [{ name: 'A' }, { name: 'B' }] },
       release: { steam_release_date: 1767323045 }
@@ -18,10 +19,11 @@ it('lê as imagens e a descrição de um jogo, em uma consulta só', async () =>
   )
   const loja = new LojaSteam(buscar)
   const [item, ausente] = await Promise.all([loja.item('100'), loja.item('200')])
-  expect(ausente).toEqual({ capa: null, arte: null, sobre: null })
+  expect(ausente).toEqual({ capa: null, arte: null, icone: null, sobre: null })
   expect(item).toEqual({
     capa: 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/100/a1/library_capsule.jpg?t=1',
     arte: null,
+    icone: `https://shared.akamai.steamstatic.com/community_assets/images/apps/100/${'ab'.repeat(20)}.jpg`,
     sobre: {
       descricao: 'Acenda o farol.',
       desenvolvedora: 'A, B',
@@ -40,7 +42,7 @@ it('aceita jogos fora da loja e tenta de novo depois de uma falha', async () => 
   buscar.mockResolvedValueOnce(new Response(null, { status: 500 }))
   const loja = new LojaSteam(buscar)
   await expect(loja.item('100')).rejects.toThrow('500')
-  expect(await loja.item('100')).toEqual({ capa: null, arte: null, sobre: null })
+  expect(await loja.item('100')).toEqual({ capa: null, arte: null, icone: null, sobre: null })
 })
 
 it('troca o endereço antigo do ícone, onde faltam os dos jogos novos', () => {

@@ -1,20 +1,28 @@
 import { siSpotify } from 'simple-icons'
 import type { Musica } from '../../../compartilhado/musica'
 import { t } from '../../../compartilhado/idioma'
+import { Imagem } from './JogoAberto'
 
 /**
  * A música, com a marca do Spotify e o link para ouvi-la lá, como pedem as regras dele. A marca fica em uma cor só,
- * porque o verde só pode ir sobre preto ou branco, e nunca com menos de 21 pixels:
- * https://developer.spotify.com/documentation/design
+ * porque o verde só pode ir sobre preto ou branco, e nunca com menos de 21 pixels. A capa aparece inteira, sem nada em
+ * cima, e sempre com a marca por perto: https://developer.spotify.com/documentation/design
  */
 export function MusicaDoSpotify({ musica, forma = 'linha' }: { musica: Musica; forma?: 'linha' | 'inteira' | 'bloco' }) {
   const lado = forma === 'linha' ? 21 : 24
   const texto = `${musica.nome} — ${musica.artista}`
-  const marca = (
-    <svg aria-hidden width={lado} height={lado} viewBox="0 0 24 24" fill="currentColor">
+  const marca = (tamanho = lado) => (
+    <svg aria-hidden width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="currentColor">
       <path d={siSpotify.path} />
     </svg>
   )
+  const daMarca = (escrito: string) => (
+    <small className="marca-do-spotify">
+      {marca(21)}
+      <span>{escrito}</span>
+    </small>
+  )
+  const figura = <Imagem endereco={musica.capa} classe="capa-da-musica" reserva={marca()} />
   return (
     <button
       type="button"
@@ -23,15 +31,15 @@ export function MusicaDoSpotify({ musica, forma = 'linha' }: { musica: Musica; f
       aria-label={t('Ouvir no Spotify: {nome}, de {artista}', { nome: musica.nome, artista: musica.artista })}
       onClick={() => void window.kymera.ouvirMusica(musica)}
     >
-      {forma === 'bloco' ? <span className="figura">{marca}</span> : marca}
+      {forma === 'bloco' ? <span className="figura">{figura}</span> : forma === 'inteira' ? figura : marca()}
       {forma === 'linha' ? (
         <span>{texto}</span>
       ) : (
         <span>
-          {forma === 'bloco' && <small>{t('Escutando no Spotify')}</small>}
+          {forma === 'bloco' && daMarca(t('Escutando no Spotify'))}
           <strong>{musica.nome}</strong>
           <span>{musica.artista}</span>
-          {forma === 'inteira' && <small>{t('Ouvir no Spotify')}</small>}
+          {forma === 'inteira' && daMarca(t('Ouvir no Spotify'))}
         </span>
       )}
     </button>

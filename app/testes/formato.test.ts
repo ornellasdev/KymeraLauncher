@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { formatarTempo, formatarUltimaVez, iniciais, normalizar } from '../src/renderer/src/formato'
+import { formatarDesde, formatarTempo, formatarUltimaVez, iniciais, normalizar } from '../src/renderer/src/formato'
 
 it('formata o tempo jogado', () => {
   expect(formatarTempo(59)).toBe('Menos de 1 min')
@@ -20,4 +20,10 @@ it('busca sem acentos e gera iniciais', () => {
   expect(normalizar('Ação Épica')).toBe('acao epica')
   expect(iniciais('Hollow Knight: Silksong')).toBe('HK')
   expect(iniciais('– Órbita')).toBe('Ó')
+})
+
+it('diz há quanto tempo o jogo está aberto', () => {
+  const ha = (minutos: number) => formatarDesde(0, minutos * 60_000)
+  // O relógio pode ter sido atrasado com o jogo aberto.
+  expect([-5, 0.9, 1, 35, 60, 80, 1500].map(ha)).toEqual(['Começou agora', 'Começou agora', 'há 1 min', 'há 35 min', 'há 1 h', 'há 1 h 20 min', 'há 25 h'])
 })

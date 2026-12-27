@@ -53,6 +53,8 @@ public class JogoService extends Service {
     private long desde;
     private String naFrente;
     private String jogo;
+    /** Hora em que o jogo foi para a frente. Voltar a ele depois de responder uma mensagem não recomeça a conta. */
+    private long jogoDesde;
     private long vistoEm;
     private String avisado;
     private long avisadoEm;
@@ -159,6 +161,7 @@ public class JogoService extends Service {
         long agora = System.currentTimeMillis();
         String aberto = jogoNaFrente(agora);
         if (aberto != null) {
+            if (!aberto.equals(jogo)) jogoDesde = desde;
             jogo = aberto;
             vistoEm = agora;
         } else if (agora - vistoEm > TOLERANCIA_MS) {
@@ -191,7 +194,9 @@ public class JogoService extends Service {
             return;
         }
         try {
-            JSONObject corpo = new JSONObject().put("jogo", jogo == null ? JSONObject.NULL : jogo);
+            JSONObject corpo = new JSONObject()
+                .put("jogo", jogo == null ? JSONObject.NULL : jogo)
+                .put("segundos", Math.max(0, (agora - jogoDesde) / 1000));
             JSONObject resposta = Servidor.pedir(servidor, sessao, "POST", "/eu/celular", corpo);
             preferencias(this).edit().putBoolean(INVISIVEL, resposta.optBoolean(INVISIVEL)).apply();
             avisado = jogo;
