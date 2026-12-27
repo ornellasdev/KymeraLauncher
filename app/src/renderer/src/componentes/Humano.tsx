@@ -16,6 +16,9 @@ export function Humano({ pagina, aoMudar }: Props) {
   const quadro = useRef<HTMLIFrameElement>(null)
   const [vez, setVez] = useState(0)
   const [situacao, setSituacao] = useState<'abrindo' | 'aberta' | 'demorou'>('abrindo')
+  const endereco = new URL(pagina)
+  endereco.searchParams.set('origem', `${window.location.protocol}//${window.location.host}`)
+  if (idioma() === 'en') endereco.searchParams.set('idioma', 'en')
 
   useEffect(() => {
     const receber = ({ source, origin, data }: MessageEvent) => {
@@ -37,7 +40,7 @@ export function Humano({ pagina, aoMudar }: Props) {
   return (
     <div className="humano">
       <p id="humano">{t('Confirme que você é uma pessoa')}</p>
-      <iframe key={vez} ref={quadro} src={idioma() === 'en' ? `${pagina}&idioma=en` : pagina} title={t('Verificação humana')} aria-describedby="humano" referrerPolicy="strict-origin" />
+      <iframe key={vez} ref={quadro} src={endereco.href} title={t('Verificação humana')} aria-describedby="humano" />
       {situacao === 'demorou' && (
         <p role="alert">
           {t('A verificação não apareceu. Confira a internet.')}{' '}

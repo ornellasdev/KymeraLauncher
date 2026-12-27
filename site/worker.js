@@ -7,6 +7,11 @@ const CONVITE = /^\/convite\/([A-Z0-9]{4})-?([A-Z0-9]{4})\/?$/i
 /** O código de uma partida marcada. */
 const PARTIDA = /^\/partida\/([A-Z0-9]{8})\/?$/i
 const DOWNLOADS = 'https://github.com/ornellasdev/KymeraLauncher/releases/latest'
+const LIMITES = [
+  { rota: (p) => p === '/api/entrar' || p === '/api/sessao' || p.startsWith('/api/email'), binding: 'AUTENTICACAO' },
+  { rota: (p) => /^\/api\/eu\/(jogos|conquistas)(?:\/|$)/.test(p), binding: 'CONSULTAS_STEAM' },
+  { rota: (p) => p === '/api/eu/imagens' || p.startsWith('/api/eu/imagens/'), binding: 'IMAGENS' }
+]
 /** Os mesmos de `publico/_headers`, que não vale para o que sai daqui. */
 const CABECALHOS = {
   'Content-Type': 'text/html; charset=utf-8',
@@ -74,7 +79,7 @@ const responderPagina = (pedido, corpo) => {
 
 export default {
   /** Repassa /api/* ao servidor e mostra os convites de servidores e partidas. As outras páginas saem de `publico/` sem passar por aqui. */
-  async fetch(pedido) {
+  async fetch(pedido, env = {}) {
     const { pathname, search } = new URL(pedido.url)
     const convite = CONVITE.exec(pathname)
     if (convite) {
@@ -94,6 +99,25 @@ export default {
     }
     if (/(?:^|\/)\.\.(?:\/|$)|\\/.test(decodificado) || /%2f|%5c/i.test(caminho)) {
       return new Response('Pedido inválido.', { status: 400, headers: CABECALHOS_TEXTO })
+    }
+
+    const limite = LIMITES.find((l) => l.rota(pathname))
+    const rateLimiter = limite && env[limite.binding]
+    if (rateLimiter) {
+      const { success } = await rateLimiter.limit({
+        key: `${limite.binding}:${pedido.headers.get('CF-Connecting-IP') ?? 'local'}`
+      })
+      if (!success) {
+        const ingles = pedido.headers.get('Kymera-Idioma') === 'en'
+        return Response.json(
+          {
+            erro: ingles
+              ? 'Too many requests in a short time. Wait a minute and try again.'
+              : 'Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente.'
+          },
+          { status: 429, headers: { ...CABECALHOS_JSON, 'Retry-After': '60' } }
+        )
+      }
     }
 
     const repasse = new Request(`${SERVIDOR}/${caminho}${search}`, pedido)

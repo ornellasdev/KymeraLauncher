@@ -519,6 +519,7 @@ export class Motor implements ApiDoCelular {
       this.contaMudou.enviar(this.contaNaTela())
     } catch (erro) {
       console.error('Formas de entrar:', erro)
+      this.saves.saberDoDrive(false)
     }
   }
 

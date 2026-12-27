@@ -6,6 +6,8 @@ interface Sessao {
   contadoAte: number
   /** Hora em que o jogo abriu. */
   desde: number
+  iniciado: boolean
+  processo?: ChildProcess
 }
 
 interface Opcoes {
@@ -48,7 +50,14 @@ export class Sessoes {
 
   /** Passa a contar um jogo que já está aberto. */
   comecar(id: string): void {
-    this.abertas.set(id, { contadoAte: this.relogio(), desde: Date.now() })
+    const sessao = this.abertas.get(id)
+    if (sessao) {
+      sessao.contadoAte = this.relogio()
+      sessao.desde = Date.now()
+      sessao.iniciado = true
+    } else {
+      this.abertas.set(id, { contadoAte: this.relogio(), desde: Date.now(), iniciado: true })
+    }
     this.opcoes.registrar(id, 0, new Date())
     this.opcoes.aoMudar()
   }
@@ -70,30 +79,41 @@ export class Sessoes {
     if (this.abertas.has(id)) return Promise.resolve({ ok: false, erro: 'Esse jogo já está aberto.' })
 
     // Reserva a vaga antes de iniciar, para dois cliques não abrirem o jogo duas vezes.
-    this.abertas.set(id, { contadoAte: this.relogio(), desde: Date.now() })
+    const sessao: Sessao = { contadoAte: this.relogio(), desde: Date.now(), iniciado: false }
+    this.abertas.set(id, sessao)
 
     return new Promise((responder) => {
+      let respondido = false
+      const concluir = (resultado: Resultado) => {
+        if (respondido) return
+        respondido = true
+        responder(resultado)
+      }
       const falhar = (erro: NodeJS.ErrnoException) => {
-        if (!this.abertas.delete(id)) return
-        console.error(`Não foi possível abrir o jogo ${id}:`, erro)
-        this.opcoes.aoMudar()
-        responder({
-          ok: false,
-          erro: MENSAGENS[erro.code ?? ''] ?? 'Não foi possível abrir o jogo.'
-        })
+        if (this.abertas.get(id) === sessao) {
+          this.abertas.delete(id)
+          console.error(`Não foi possível abrir o jogo ${id}:`, erro)
+          this.opcoes.aoMudar()
+        }
+        concluir({ ok: false, erro: MENSAGENS[erro.code ?? ''] ?? 'Não foi possível abrir o jogo.' })
       }
 
       let processo: ChildProcess
       try {
         processo = iniciar()
+        sessao.processo = processo
       } catch (erro) {
         falhar(erro as NodeJS.ErrnoException)
         return
       }
       processo.once('error', falhar)
       processo.once('spawn', () => {
+        if (this.abertas.get(id) !== sessao) {
+          concluir({ ok: false, erro: 'A conta mudou. Tente abrir o jogo de novo.' })
+          return
+        }
         this.comecar(id)
-        responder({ ok: true })
+        concluir({ ok: true })
       })
       processo.once('exit', () => this.fechou(id, continuar))
     })
@@ -127,12 +147,15 @@ export class Sessoes {
   /** Grava o tempo até aqui e para de contar. Os jogos continuam abertos. */
   esquecer(): void {
     this.contarTodas()
+    for (const sessao of this.abertas.values()) {
+      if (!sessao.iniciado) sessao.processo?.kill()
+    }
     this.abertas.clear()
   }
 
   private contar(id: string): void {
     const sessao = this.abertas.get(id)
-    if (!sessao) return
+    if (!sessao?.iniciado) return
     const agora = this.relogio()
     const segundos = (agora - sessao.contadoAte) / 1000
     if (this.opcoes.registrar(id, segundos, new Date()).ok) {

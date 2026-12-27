@@ -6,9 +6,10 @@ const pedido = new URLSearchParams(location.search)
 const noAplicativo = pedido.get('em') === 'app'
 if (noAplicativo) document.body.classList.add('no-app')
 const origemPai = (() => {
-  if (!noAplicativo || !document.referrer) return null
+  const esperada = pedido.get('origem')
+  if (!noAplicativo || !esperada) return null
   try {
-    const url = new URL(document.referrer)
+    const url = new URL(esperada)
     if ((url.protocol === 'https:' && url.host === 'localhost') || (url.protocol === 'kymera-app:' && url.host === 'app') || (url.protocol === 'http:' && url.hostname === 'localhost')) {
       return `${url.protocol}//${url.host}`
     }

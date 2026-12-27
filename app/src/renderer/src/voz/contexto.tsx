@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, useSyn
 import type { EstadoDaVoz } from '../../../compartilhado/api'
 import { AvisosDaChamada } from './avisos'
 import { Campainha } from './campainha'
+import { acompanhar } from '../acompanhar'
 import { Chamada, type EstadoDaChamada, type SalaAberta } from './chamada'
 import { ipOculto } from './ip'
 import { tocarAviso } from './sons'
@@ -69,12 +70,15 @@ export function ProvedorDaVoz({ aoFalhar, aoMudarSala, Transmitir, janelinhaDoSi
       setVoz(novo)
       setLigando(campainha.ligando)
     }
-    const pararEstado = window.kymera.aoMudarVoz(receber)
+    const pararEstado = acompanhar(
+      () => window.kymera.voz.ver(),
+      (avisar) => window.kymera.aoMudarVoz(avisar),
+      receber
+    )
     const pararAvisos = window.kymera.aoAvisarVoz((aviso) => {
       chamada.receberAviso(aviso)
       if (aviso.tipo === 'recusei') silenciar(aviso.amigo)
     })
-    void window.kymera.voz.ver().then(receber)
     // Quem desligou o som da chamada também não ouve os avisos dela.
     const sons = new AvisosDaChamada((aviso) => chamada.ver().surdo || tocarAviso(aviso))
     const pararSons = chamada.ouvir(() => sons.receber(chamada.ver()))

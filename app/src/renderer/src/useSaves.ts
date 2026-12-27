@@ -1,14 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { CopiaNaTela, SaveNaTela, SavesNaTela } from '../../compartilhado/api'
+import { acompanhar } from './acompanhar'
 
 /** Saves sempre atualizados. É `null` até a primeira leitura terminar. */
 export function useSavesDoComputador(): SavesNaTela | null {
   const [saves, setSaves] = useState<SavesNaTela | null>(null)
 
   useEffect(() => {
-    const cancelar = window.kymera.aoMudarSaves(setSaves)
-    void window.kymera.saves.ver().then(setSaves)
-    return cancelar
+    return acompanhar(() => window.kymera.saves.ver(), (avisar) => window.kymera.aoMudarSaves(avisar), setSaves)
   }, [])
 
   return saves

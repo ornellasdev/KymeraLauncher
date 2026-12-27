@@ -6,7 +6,7 @@ import { runInNewContext } from 'node:vm'
 const ler = (arquivo) => readFileSync(new URL(`../publico/${arquivo}`, import.meta.url), 'utf8')
 
 /** Roda a página com um Turnstile de mentira, ou sem ele, e devolve o que ela fez. */
-function abrir(search, comTurnstile = true, referrer = 'https://localhost/') {
+function abrir(search, comTurnstile = true) {
   const feito = { recados: [], origens: [], destino: null, opcoes: null, classes: [], situacao: '', textos: {} }
   const situacao = {
     set textContent(texto) {
@@ -19,7 +19,6 @@ function abrir(search, comTurnstile = true, referrer = 'https://localhost/') {
     URLSearchParams,
     location: { search, href: `https://kymera.ornsoft.com.br/verificar${search}`, replace: (d) => (feito.destino = d) },
     document: {
-      referrer,
       documentElement: {},
       querySelector: (qual) => (feito.textos[qual] = {}),
       body: { classList: { add: (c) => feito.classes.push(c) } },
@@ -43,7 +42,7 @@ test('no navegador, volta ao login com o mesmo pedido e o token', () => {
 })
 
 test('dentro do aplicativo, entrega o token e avisa quando ele vence', () => {
-  const pagina = abrir('?em=app')
+  const pagina = abrir('?em=app&origem=https%3A%2F%2Flocalhost')
   assert.equal(pagina.opcoes.action, 'email')
   pagina.opcoes.callback('t1')
   pagina.opcoes['expired-callback']()
@@ -54,16 +53,16 @@ test('dentro do aplicativo, entrega o token e avisa quando ele vence', () => {
 })
 
 test('no aplicativo, só envia mensagens para origens controladas', () => {
-  for (const [referrer, origem] of [
+  for (const [origemInformada, origem] of [
     ['kymera-app://app/index.html', 'kymera-app://app'],
     ['http://localhost:5173/', 'http://localhost:5173']
   ]) {
-    const pagina = abrir('?em=app', true, referrer)
+    const pagina = abrir(`?em=app&origem=${encodeURIComponent(origemInformada)}`)
     pagina.opcoes.callback('token')
     assert.ok(pagina.origens.every((alvo) => alvo === origem))
   }
-  for (const referrer of ['file:///tmp/pagina.html', 'https://exemplo.com/', 'kymera-app://outro/']) {
-    const pagina = abrir('?em=app', true, referrer)
+  for (const origemInformada of ['file:///tmp/pagina.html', 'https://exemplo.com/', 'kymera-app://outro/']) {
+    const pagina = abrir(`?em=app&origem=${encodeURIComponent(origemInformada)}`)
     pagina.opcoes.callback('token')
     assert.deepEqual(pagina.recados, [])
   }

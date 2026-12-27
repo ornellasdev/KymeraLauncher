@@ -17,6 +17,7 @@ import {
 } from '../../../compartilhado/overlay'
 import { posicao } from '../overlay/partes'
 import { t } from '../../../compartilhado/idioma'
+import { acompanhar } from '../acompanhar'
 
 const NOMES: Record<Peca, { nome: string; icone: LucideIcon }> = {
   desempenho: { nome: t('Desempenho'), icone: Activity },
@@ -41,9 +42,12 @@ export function AjustesDoOverlay({ jogos, aoFalhar }: Props) {
   const [rascunho, setRascunho] = useState<ConfigDoOverlay | null>(null)
   const [jogo, setJogo] = useState<string>(() => jogos.find((j) => j.rodando)?.id ?? TODOS)
   useEffect(() => {
-    const cancelar = window.kymera.aoMudarOverlay(setOverlay)
     const ver = () => void window.kymera.overlay.ver().then(setOverlay)
-    ver()
+    const cancelar = acompanhar(
+      () => window.kymera.overlay.ver(),
+      (avisar) => window.kymera.aoMudarOverlay(avisar),
+      setOverlay
+    )
     // A pessoa pode voltar do terminal, onde instalou o MangoHud.
     window.addEventListener('focus', ver)
     return () => {

@@ -263,6 +263,13 @@ describe('login', () => {
 })
 
 describe('login por e-mail', () => {
+  it('não deixa a tela Saves esperando provedores quando o servidor cai', async () => {
+    const motor = aparelho.abrir()
+    aparelho.estado.semInternet = true
+    await motor.buscarProvedores()
+    expect((await motor.saves.ver()).drive).toBe('indisponivel')
+  })
+
   it('entra com o código recebido', async () => {
     const motor = aparelho.abrir()
     await motor.buscarProvedores()

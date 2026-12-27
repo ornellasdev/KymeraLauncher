@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { JogoNaTela } from '../../compartilhado/api'
+import { acompanhar } from './acompanhar'
 
 /** Biblioteca sempre atualizada. É `null` até a primeira leitura terminar. */
 export function useJogos(): JogoNaTela[] | null {
   const [jogos, setJogos] = useState<JogoNaTela[] | null>(null)
 
   useEffect(() => {
-    const cancelar = window.kymera.aoMudarJogos(setJogos)
-    void window.kymera.listarJogos().then(setJogos)
-    return cancelar
+    return acompanhar(() => window.kymera.listarJogos(), (avisar) => window.kymera.aoMudarJogos(avisar), setJogos)
   }, [])
 
   return jogos
