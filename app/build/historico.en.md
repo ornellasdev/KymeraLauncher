@@ -1,3 +1,16 @@
+# 0.47.0
+
+- The game you have open now shows its cover, its icon and how long you've been playing, on your profile, the mini profile and your friends' profiles. It works on the computer and on the phone.
+- Spotify music shows the album cover. When the cover isn't available, the Spotify symbol appears instead.
+- Games from outside Steam also get a cover and icon when Kymera recognizes the title.
+- Only friends see how long you've been playing, and the options "Online, without showing the game" and "Go invisible" hide the time too.
+
+# 0.46.1
+
+- Security improvements to sign-in, moderation, link validation and session cleanup when signing out or switching accounts.
+- Performance and stability improvements to the overlay, voice calls, screen sharing and the Android app.
+- Extra safeguards in cloud saves and the mod manager to avoid losing files if an installation or restore fails.
+
 # 0.46.0
 
 - "View profile" now opens your friend's full page: cover, level, hours, most played games, achievements, platinums and the three rarest. It works on the computer and on the phone.
