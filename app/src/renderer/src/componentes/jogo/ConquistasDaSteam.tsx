@@ -3,7 +3,7 @@ import type { JogoNaTela, ListaDaSteam } from '../../../../compartilhado/api'
 import { localidade, t } from '../../../../compartilhado/idioma'
 import { IconeConquista, Raridade } from '../Conquistas'
 
-/** As conquistas que um jogo de fora da Steam tem nela. Onde o Kymera lê o save, as feitas aparecem sozinhas. */
+/** As conquistas que um jogo sem contagem da conta da Steam tem nela. Onde o Kymera lê o save, as feitas aparecem sozinhas. */
 export function ConquistasDaSteam({ jogo }: { jogo: JogoNaTela }) {
   const [lista, setLista] = useState<ListaDaSteam | null>()
   const [erro, setErro] = useState<string | null>(null)
@@ -45,7 +45,7 @@ export function ConquistasDaSteam({ jogo }: { jogo: JogoNaTela }) {
           {t('Buscando as conquistas…')}
         </p>
       ) : (
-        <Lista {...lista} />
+        <Lista {...lista} naSteam={jogo.origem === 'steam'} />
       )}
     </section>
   )
@@ -55,14 +55,16 @@ export function ConquistasDaSteam({ jogo }: { jogo: JogoNaTela }) {
 const ordenar = (conquistas: ListaDaSteam['conquistas']) =>
   [...conquistas].sort((a, b) => Number(b.feita) - Number(a.feita) || (b.feitaEm ?? '').localeCompare(a.feitaEm ?? ''))
 
-function Lista({ automatica, conquistas, secretas }: ListaDaSteam) {
+function Lista({ automatica, conquistas, secretas, naSteam }: ListaDaSteam & { naSteam: boolean }) {
   if (conquistas.length + secretas === 0) return <p className="nota">{t('Este jogo não tem conquistas na Steam.')}</p>
   return (
     <>
       <p className="nota">
         {automatica
           ? t('O Kymera lê no save deste jogo o que você já fez e libera a conquista sozinho. Ela vale só aqui, e nada muda na Steam.')
-          : t('Esta é a lista atual da Steam. O Kymera ainda não sabe ler o save deste jogo, então estas conquistas não são liberadas aqui nem contam no nível.')}
+          : naSteam
+            ? t('Esta é a lista atual da Steam. A sua conta de lá não informou quais você já fez neste jogo, então elas não contam no nível. Em um jogo novo, isso pode levar alguns minutos depois de fechá-lo.')
+            : t('Esta é a lista atual da Steam. O Kymera ainda não sabe ler o save deste jogo, então estas conquistas não são liberadas aqui nem contam no nível.')}
       </p>
       <ul className="conquistas">
         {ordenar(conquistas).map((c, i) => (

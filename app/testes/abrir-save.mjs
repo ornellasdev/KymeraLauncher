@@ -1,6 +1,8 @@
-// Joga um jogo de fora da Steam que anota as conquistas no save e confere se o Kymera as libera sozinho.
+// Joga um jogo de fora da Steam que anota as conquistas no save e confere se o Kymera as libera sozinho. Antes, abre um
+// jogo da Steam que a conta não informa e confere se a lista de conquistas dele aparece na página e no overlay.
 // Só no Linux. Uso: node testes/abrir-save.mjs [executável] [pasta das capturas]
 import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -16,12 +18,17 @@ const servidor = await criarServidor()
 const env = {
   ...process.env,
   XDG_CONFIG_HOME: join(pasta, 'config'),
-  KYMERA_PASTA_STEAM: join(pasta, 'sem-steam'),
+  KYMERA_PASTA_STEAM: join(pasta, 'steam'),
   KYMERA_PASTA_EPIC: join(pasta, 'sem-epic'),
   KYMERA_REGISTRO_GOG: join(pasta, 'sem-gog.reg'),
   KYMERA_SERVIDOR: servidor.endereco,
   KYMERA_ATUALIZACOES: ''
 }
+mkdirSync(join(pasta, 'steam/steamapps/common/Storybook'), { recursive: true })
+writeFileSync(
+  join(pasta, 'steam/steamapps/appmanifest_1627570.acf'),
+  '"AppState"\n{\n"appid" "1627570"\n"name" "The Plucky Squire"\n"StateFlags" "4"\n"installdir" "Storybook"\n}\n'
+)
 const jogo = join(pasta, 'jogo.sh')
 writeFileSync(jogo, '#!/bin/sh\nexec sleep 60\n')
 chmodSync(jogo, 0o755)
@@ -68,6 +75,36 @@ try {
     }
   }, { origem: new URL(servidor.endereco).origin, imagem: desenharImagem('fazenda'), publicadas: PUBLICADAS, jogo })
   await botao('Entrar com a Steam').click()
+
+  // A Steam abre todo jogo por um programa com estes argumentos.
+  const daSteamAberto = spawn('sh', ['-c', 'sleep 120; exit', 'reaper', 'SteamLaunch', 'AppId=1627570'], { detached: true })
+  try {
+    await botao('Biblioteca').click()
+    await botao('Ver The Plucky Squire').click()
+    await pagina.getByRole('navigation', { name: 'Partes da página' }).getByRole('button', { name: 'Conquistas', exact: true }).click()
+    const lista = pagina.getByRole('region', { name: 'Conquistas na Steam' })
+    await lista.getByText('A sua conta de lá não informou').waitFor()
+    assert.equal(await lista.getByRole('listitem').count(), 3)
+    await foto('conquistas-sem-conta')
+    await pagina.waitForFunction(
+      async () => (await window.kymera.listarJogos()).find((j) => j.id === 'steam:1627570')?.rodando,
+      null,
+      { timeout: 30_000, polling: 500 }
+    )
+    await pagina.evaluate(() => window.kymera.overlay.experimentar())
+    const painel = app.windows().find((j) => j.url().endsWith('#painel')) ?? (await app.waitForEvent('window', (j) => j.url().endsWith('#painel')))
+    const noOverlay = painel.getByRole('list', { name: 'Conquistas na Steam' })
+    await noOverlay.getByText('De mudança').waitFor()
+    assert.equal(await noOverlay.getByRole('listitem').count(), 3)
+    await painel.getByText('E mais 1 conquista secreta.').waitFor()
+    await painel.waitForTimeout(400)
+    if (capturas) await painel.screenshot({ path: join(capturas, 'overlay-conquistas.png') })
+    await painel.keyboard.press('Escape')
+  } finally {
+    process.kill(-daSteamAberto.pid)
+  }
+  await pagina.bringToFront()
+  await pagina.keyboard.press('Escape')
 
   salvar(0)
   await botao('Biblioteca').click()

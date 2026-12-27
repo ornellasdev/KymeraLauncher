@@ -1,7 +1,7 @@
 import { ArrowRight, Store } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { AnalisesNaTela, JogoNaTela, LugarFora, PaginaNaTela } from '../../../../compartilhado/api'
-import { temProgresso } from '../../../../compartilhado/progresso'
+import { mostraDaSteam } from '../../../../compartilhado/progresso'
 import type { EstadoDaPagina } from '../../usePagina'
 import { ListaConquistas } from '../ListaConquistas'
 import { Progresso } from '../Progresso'
@@ -36,8 +36,9 @@ interface Props {
 export function AbasDoJogo({ jogo, estado, aba, aoMudarAba, aoFalhar }: Props) {
   const { pagina, erro, tentar } = estado
   const conquistas = jogo?.conquistas
+  const daSteam = jogo !== null && mostraDaSteam(jogo)
   const abas = ABAS.filter(({ id }) => {
-    if (id === 'conquistas') return conquistas != null
+    if (id === 'conquistas') return conquistas != null || daSteam
     // Sem página na Steam, não há de onde tirar análises, preços e imagens.
     return pagina !== null || id === 'geral' || id === 'mods'
   })
@@ -81,17 +82,19 @@ export function AbasDoJogo({ jogo, estado, aba, aoMudarAba, aoFalhar }: Props) {
         ))}
       </nav>
       <div className="conteudo-da-aba" key={aberta}>
-        {aberta === 'conquistas' && jogo && conquistas ? (
+        {aberta === 'conquistas' && jogo ? (
           <>
-            <section className="secao">
-              <header>
-                <h2>{t('Conquistas')}</h2>
-                <Progresso {...conquistas} />
-                <span>{Math.floor((conquistas.feitas / conquistas.total) * 100)}%</span>
-              </header>
-              <ListaConquistas jogo={jogo} />
-            </section>
-            {temProgresso(jogo.origem) && <ConquistasDaSteam jogo={jogo} />}
+            {conquistas && (
+              <section className="secao">
+                <header>
+                  <h2>{t('Conquistas')}</h2>
+                  <Progresso {...conquistas} />
+                  <span>{Math.floor((conquistas.feitas / conquistas.total) * 100)}%</span>
+                </header>
+                <ListaConquistas jogo={jogo} />
+              </section>
+            )}
+            {daSteam && <ConquistasDaSteam jogo={jogo} />}
           </>
         ) : aberta === 'mods' ? (
           <Mods jogo={jogo} pagina={pagina ?? null} {...comum} />

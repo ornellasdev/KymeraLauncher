@@ -1,5 +1,5 @@
-# 0.46.1
+# 0.46.2
 
-- Security improvements to sign-in, moderation, link validation and session cleanup when signing out or switching accounts.
-- Performance and stability improvements to the overlay, voice calls, screen sharing and the Android app.
-- Extra safeguards in cloud saves and the mod manager to avoid losing files if an installation or restore fails.
+- Achievements now also show up for Steam games your account hasn't reported yet, such as ones you just installed. The list is on the game's page and in the overlay, with icons and descriptions.
+- The overlay also shows the Steam list for non-Steam games. What's left to do comes first.
+- Steam achievements are counted again shortly after you close a Steam game, not only when Kymera opens.

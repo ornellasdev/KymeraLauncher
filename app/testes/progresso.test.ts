@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { conquistasNaTela, contagem, lerProgresso, somarTudo } from '../src/compartilhado/progresso'
+import { conquistasNaTela, contagem, lerProgresso, mostraDaSteam, somarTudo } from '../src/compartilhado/progresso'
 import { Progresso, type JogoContado } from '../src/main/progresso'
 import { Drive } from '../src/main/saves/drive'
 import { criarDrive } from './drive-de-mentira.mjs'
@@ -168,4 +168,12 @@ describe('Google Drive', () => {
     expect(pc.progresso.total('a')).toBeNull()
     expect(JSON.parse(readFileSync(join(pasta, 'pc.json'), 'utf8')).jogos[0].nome).toBe('Farol')
   })
+})
+
+it('mostra a lista da Steam onde a conta não conta as conquistas', () => {
+  const contada = { feitas: 1, total: 10 }
+  expect(mostraDaSteam({ origem: 'manual', conquistas: contada })).toBe(true)
+  expect(mostraDaSteam({ origem: 'steam', conquistas: null })).toBe(true)
+  expect(mostraDaSteam({ origem: 'steam', conquistas: contada })).toBe(false)
+  expect(mostraDaSteam({ origem: 'emulador', conquistas: null })).toBe(false)
 })

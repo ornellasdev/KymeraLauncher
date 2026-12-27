@@ -76,11 +76,22 @@ export interface MensagemNoOverlay {
   em: string
 }
 
+/** As conquistas que o jogo aberto tem na Steam, para quando o Kymera não sabe todas as que a pessoa já fez. */
+export interface ListaNoOverlay {
+  total: number
+  secretas: number
+  /** O Kymera lê o save deste jogo, então sabe quais foram feitas. */
+  automatica: boolean
+  conquistas: { nome: string; descricao: string | null; icone: string | null; feita: boolean }[]
+}
+
 /** O que a interface do Kymera conta ao overlay. */
 export interface CenaDoOverlay {
   jogo: { id: string; nome: string; conquistas: { feitas: number; total: number } | null } | null
   /** As últimas conquistas feitas no jogo aberto. */
   conquistas: { nome: string; icone: string | null }[]
+  /** Só com o painel aberto. */
+  daSteam: ListaNoOverlay | 'buscando' | 'falhou' | null
   sala: {
     nome: string
     detalhe: string | null
@@ -105,6 +116,7 @@ export interface CenaDoOverlay {
 export const CENA_VAZIA: CenaDoOverlay = {
   jogo: null,
   conquistas: [],
+  daSteam: null,
   sala: null,
   pessoas: [],
   ligando: null,
