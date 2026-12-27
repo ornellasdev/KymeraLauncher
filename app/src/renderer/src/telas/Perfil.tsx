@@ -110,7 +110,7 @@ function PerfilConectado(props: Props & { nome: string }) {
         </div>
       </header>
       <MeusNumeros jogos={jogos} retro={retro ?? []} nivel={nivel} />
-      <BlocosDoPerfil jogos={jogos} musica={amigos?.musica.tocando} />
+      <BlocosDoPerfil jogos={jogos} daqui={amigos?.jogo} musica={amigos?.musica.tocando} />
       {conta.jogosPrivados && (
         <p className="nota">
           {t('A Steam não mostrou os jogos da sua conta. Na Steam, abra Editar perfil, Privacidade, e deixe “Detalhes dos jogos” como Público. Depois, use “Importar jogos” na biblioteca.')}

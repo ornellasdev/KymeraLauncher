@@ -48,6 +48,11 @@ export class Sessoes {
     return [...this.abertas.keys()].at(-1)
   }
 
+  /** Hora em que o jogo abriu. */
+  desde(id: string): number | undefined {
+    return this.abertas.get(id)?.desde
+  }
+
   /** Passa a contar um jogo que já está aberto. */
   comecar(id: string): void {
     const sessao = this.abertas.get(id)

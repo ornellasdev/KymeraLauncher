@@ -1,10 +1,10 @@
-import { Gamepad2, Smartphone } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { AmigosNaTela, ContaNaTela, JogoNaTela, MembroNaTela, PessoaNaTela } from '../../../compartilhado/api'
 import { ContextoDoMiniPerfil, meuJogo, resumirPessoa, useGatilho, type ResumoDaPessoa } from '../miniPerfil'
 import { useRetro } from '../useRetro'
-import { CapaPequena, ESTADOS, Foto } from './ListaAmigos'
+import { CapaDoJogo, NomeDoJogo, TempoDeJogo } from './JogoAberto'
+import { ESTADOS, Foto } from './ListaAmigos'
 import { MusicaDoSpotify } from './MusicaDoSpotify'
 import { NomeDaPessoa } from './Verificado'
 import { t } from '../../../compartilhado/idioma'
@@ -81,7 +81,7 @@ export function ProvedorDoMiniPerfil({ conta, jogos, amigos, children }: Props) 
         <Quadro
           key={aberto.pessoa.id}
           alvo={aberto.alvo}
-          resumo={resumirPessoa(aberto.pessoa, aberto.membro, { conta, amigos, jogo: meuJogo(jogos, retro?.jogando?.nome) })}
+          resumo={resumirPessoa(aberto.pessoa, aberto.membro, { conta, amigos, jogo: meuJogo(jogos, retro?.jogando?.nome, amigos?.jogo) })}
           aoEntrar={ficar}
           aoSair={controle.sair}
           aoFechar={fechar}
@@ -161,10 +161,13 @@ function Quadro({ alvo, resumo, aoEntrar, aoSair, aoFechar }: PropsDoQuadro) {
         </header>
         {jogo && (
           <Parte titulo={jogo.noCelular ? t('Jogando agora no celular') : t('Jogando agora')}>
-            <p className="jogo-do-mini-perfil">
-              {jogo.capa ? <CapaPequena key={jogo.capa} endereco={jogo.capa} /> : <Icone noCelular={jogo.noCelular} />}
-              <strong>{jogo.nome}</strong>
-            </p>
+            <div className="jogo-do-mini-perfil">
+              <CapaDoJogo jogo={jogo} classe="jogo-aberto" />
+              <div>
+                <NomeDoJogo jogo={jogo} />
+                <TempoDeJogo desde={jogo.desde} />
+              </div>
+            </div>
           </Parte>
         )}
         {musica && (
@@ -192,9 +195,6 @@ const Parte = ({ titulo, children }: { titulo: string; children: ReactNode }) =>
     {children}
   </section>
 )
-
-const Icone = ({ noCelular }: { noCelular?: boolean }) =>
-  noCelular ? <Smartphone aria-hidden size={24} /> : <Gamepad2 aria-hidden size={24} />
 
 /**
  * Ao lado de uma coluna, para não cobrir os botões dela. No resto da tela, em cima do que o abriu, para a mensagem

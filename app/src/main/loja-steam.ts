@@ -43,10 +43,12 @@ export interface ConquistaNaLoja extends ConquistaPublicada {
 export interface ItemDaLoja {
   capa: string | null
   arte: string | null
+  /** O ícone pequeno, de 32 pixels. */
+  icone: string | null
   sobre: SobreOJogo | null
 }
 
-const VAZIO: ItemDaLoja = { capa: null, arte: null, sobre: null }
+const VAZIO: ItemDaLoja = { capa: null, arte: null, icone: null, sobre: null }
 
 const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null)
 
@@ -61,6 +63,7 @@ function lerItem(item: any): ItemDaLoja {
   return {
     capa: imagem(item.assets?.library_capsule),
     arte: imagem(item.assets?.library_hero),
+    icone: /^[0-9a-f]{40}$/.test(item.assets?.community_icon) ? `${ICONES}/${item.appid}/${item.assets.community_icon}.jpg` : null,
     sobre: descricao
       ? {
           descricao,

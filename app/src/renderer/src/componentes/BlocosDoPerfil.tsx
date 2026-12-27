@@ -1,20 +1,28 @@
-import { Gamepad2 } from 'lucide-react'
-import type { JogoNaTela } from '../../../compartilhado/api'
+import type { JogoAbertoNaTela, JogoNaTela } from '../../../compartilhado/api'
 import { t } from '../../../compartilhado/idioma'
 import type { Musica } from '../../../compartilhado/musica'
 import { formatarUltimaVez } from '../formato'
 import { jogadosRecentemente } from '../jogos'
+import { meuJogo } from '../miniPerfil'
+import { CapaDoJogo, NomeDoJogo, TempoDeJogo } from './JogoAberto'
 import { MusicaDoSpotify } from './MusicaDoSpotify'
 
+interface PropsDoMeuPerfil {
+  jogos: JogoNaTela[]
+  /** O jogo aberto neste computador, com o ícone e o tempo. */
+  daqui?: JogoAbertoNaTela | null
+  musica: Musica | null | undefined
+}
+
 /** O jogo e a música, lado a lado. O que não existe não ocupa lugar. */
-export function BlocosDoPerfil({ jogos, musica }: { jogos: JogoNaTela[]; musica: Musica | null | undefined }) {
-  const aberto = jogos.find((j) => j.rodando)
+export function BlocosDoPerfil({ jogos, daqui, musica }: PropsDoMeuPerfil) {
+  const aberto = meuJogo(jogos, undefined, daqui)
   return <Blocos aberto={aberto} ultimo={aberto ? undefined : jogadosRecentemente(jogos)[0]} musica={musica} />
 }
 
 interface PropsDosBlocos {
-  aberto: { nome: string; noCelular?: boolean } | null | undefined
-  ultimo?: Pick<JogoNaTela, 'nome' | 'ultimaVez'>
+  aberto: JogoAbertoNaTela | null | undefined
+  ultimo?: Pick<JogoNaTela, 'nome' | 'capa' | 'ultimaVez'>
   musica: Musica | null | undefined
 }
 
@@ -27,14 +35,15 @@ export function Blocos({ aberto, ultimo, musica }: PropsDosBlocos) {
       {jogo && (
         <div className={aberto ? 'bloco-do-perfil jogando' : 'bloco-do-perfil'}>
           <span className="figura">
-            <Gamepad2 aria-hidden size={24} />
+            <CapaDoJogo jogo={jogo} />
           </span>
           <span>
             <small>
               {aberto ? t('Jogando agora') : t('Jogou por último')}
               {aberto?.noCelular && t(' no celular')}
             </small>
-            <strong>{jogo.nome}</strong>
+            <NomeDoJogo jogo={jogo} />
+            <TempoDeJogo desde={aberto?.desde} />
             {!aberto && ultimo && <span>{formatarUltimaVez(ultimo.ultimaVez)}</span>}
           </span>
         </div>

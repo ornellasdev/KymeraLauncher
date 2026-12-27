@@ -3,9 +3,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Musica } from '../src/compartilhado/musica'
-import { Amigos, type JogoAberto } from '../src/main/amigos'
+import { Amigos, type JogoDaqui } from '../src/main/amigos'
 
-const FAROL: JogoAberto = { nome: 'Farol', appId: '100' }
+const FAROL = { nome: 'Farol', appId: '100' }
+/** Aberto há 35 minutos. */
+const aberto = (): JogoDaqui => ({ ...FAROL, desde: Date.now() - 35 * 60_000 })
 const LISTA = {
   codigo: 'ABCD2345',
   amigos: [{ id: 'bia', nome: 'Bia', avatar: 'https://a/b.jpg', estado: 'online', jogo: FAROL }],
@@ -14,11 +16,11 @@ const LISTA = {
 }
 
 let pasta: string
-let jogo: JogoAberto | null
+let jogo: JogoDaqui | null
 let longe: boolean
 let emUso: boolean
 let pediram: string[]
-const spotify = { tocando: null as Musica | null, ligar: vi.fn() }
+const spotify = { tocando: null as Musica | null, imagem: null as string | null, ligar: vi.fn() }
 let resposta: unknown
 const pedir = vi.fn(async (_metodo: string, _caminho: string, _corpo?: unknown): Promise<any> => resposta)
 
@@ -30,6 +32,7 @@ beforeEach(() => {
   emUso = true
   pediram = []
   spotify.tocando = null
+  spotify.imagem = null
   spotify.ligar.mockClear()
   resposta = { ok: true, dados: LISTA }
   pedir.mockClear()
@@ -78,11 +81,11 @@ it('conta o jogo na hora e só fica ausente sem um jogo aberto', async () => {
   amigos.algoMudou()
   expect(pedir).toHaveBeenCalledTimes(1)
 
-  jogo = FAROL
+  jogo = aberto()
   longe = true
   amigos.algoMudou()
   await vi.advanceTimersByTimeAsync(0)
-  expect(ultimo()).toEqual({ estado: 'online', jogo: FAROL })
+  expect(ultimo()).toEqual({ estado: 'online', jogo: { ...FAROL, segundos: 2100 } })
   jogo = null
   amigos.algoMudou()
   await vi.advanceTimersByTimeAsync(0)
@@ -90,7 +93,7 @@ it('conta o jogo na hora e só fica ausente sem um jogo aberto', async () => {
 })
 
 it('respeita a escolha de esconder o jogo ou ficar invisível, também na próxima vez', async () => {
-  jogo = FAROL
+  jogo = aberto()
   const amigos = criar()
   amigos.ligar(true)
   expect(await amigos.mudarModo('sem-jogo')).toEqual({ ok: true })
@@ -123,7 +126,7 @@ it('não mostra o endereço da foto nem dá alguém por online sem conexão', as
     verificacao: null,
     descricao: '',
     estado: 'online',
-    jogo: { nome: 'Farol', capa: 'capa://jogo-de-amigo/100' },
+    jogo: { nome: 'Farol', capa: 'capa://jogo-de-amigo/100', icone: 'capa://icone-de-jogo/100' },
     musica: null
   })
   expect(amigos.avatar('bia')).toBe('https://a/b.jpg')
@@ -132,6 +135,21 @@ it('não mostra o endereço da foto nem dá alguém por online sem conexão', as
   resposta = { ok: false, erro: 'fora' }
   await vi.advanceTimersByTimeAsync(60_000)
   expect(amigos.naTela()).toMatchObject({ situacao: 'sem-conexao', amigos: [{ estado: 'offline', jogo: null }] })
+})
+
+it('conta há quanto tempo o jogo está aberto, o da pessoa e o dos amigos', async () => {
+  resposta = { ok: true, dados: { ...LISTA, amigos: [{ ...LISTA.amigos[0], jogo: { ...FAROL, segundos: 600 } }] } }
+  jogo = { nome: 'Vila', appId: null, desde: 5 }
+  const amigos = criar()
+  // Fora da conta, nada aparece.
+  expect(amigos.naTela().jogo).toBeNull()
+  amigos.ligar(true)
+  await vi.advanceTimersByTimeAsync(0)
+  const chegou = Date.now()
+  await vi.advanceTimersByTimeAsync(20_000)
+  const { jogo: daqui, amigos: [bia] } = amigos.naTela()
+  expect(daqui).toEqual({ nome: 'Vila', capa: null, icone: null, desde: 5 })
+  expect(bia!.jogo!.desde).toBe(chegou - 600_000)
 })
 
 it('ao sair, esquece a lista, avisa e ignora a resposta atrasada', async () => {
@@ -169,7 +187,12 @@ it('só lê e conta a música depois que a pessoa liga a opção, e apaga ao des
   amigos.musicaMudou()
   await vi.advanceTimersByTimeAsync(0)
   expect(ultimo()).toEqual({ estado: 'online', jogo: null, musica: MARE })
-  expect(amigos.naTela().musica).toEqual({ mostrar: true, tocando: MARE, escondida: false })
+  expect(amigos.naTela().musica).toEqual({ mostrar: true, tocando: { ...MARE, capa: MARE.faixa && `capa://musica/${MARE.faixa}` }, escondida: false })
+  // A capa que o Windows informa fica neste computador.
+  spotify.imagem = 'data:image/png;base64,iVBOR'
+  expect(amigos.naTela().musica.tocando?.capa).toBe('data:image/png;base64,iVBOR')
+  expect(JSON.stringify(ultimo())).not.toContain('data:')
+  spotify.imagem = null
 
   // Esconder o jogo não esconde a música, e ficar invisível esconde tudo.
   await amigos.mudarModo('sem-jogo')

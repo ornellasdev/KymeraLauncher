@@ -51,6 +51,7 @@ interface Opcoes {
   foto?(pessoa: string, avatar: string): string
   /** Onde a interface acha a capa de um jogo da Steam. */
   capa(appId: string): string
+  icone?(appId: string): string | null
 }
 
 const parte = (valor: string | number) => encodeURIComponent(valor)
@@ -199,7 +200,12 @@ export class Servidores implements ApiDosServidores {
           ...this.comFoto(membro),
           eu: membro.id === this.eu,
           jogo: jogo
-            ? { nome: jogo.nome, capa: jogo.appId && this.opcoes.capa(jogo.appId), ...(jogo.noCelular && { noCelular: true }) }
+            ? {
+                nome: jogo.nome,
+                capa: jogo.appId && this.opcoes.capa(jogo.appId),
+                icone: (jogo.appId && this.opcoes.icone?.(jogo.appId)) || null,
+                ...(jogo.noCelular && { noCelular: true })
+              }
             : null
         }
       })

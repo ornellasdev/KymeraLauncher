@@ -203,6 +203,62 @@ button.bloco-do-perfil:hover {
   background: var(--elevada);
 }
 
+.bloco-do-perfil .figura img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* O Spotify pede a capa inteira, sem cortes, e com cantos pequenos. */
+.bloco-do-perfil .figura:has(.capa-da-musica) {
+  background: none;
+}
+
+.bloco-do-perfil .figura .capa-da-musica,
+.capa-da-musica {
+  border-radius: 4px;
+  object-fit: contain;
+}
+
+.musica > .capa-da-musica {
+  flex: none;
+  width: 64px;
+  height: 64px;
+}
+
+.marca-do-spotify {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+}
+
+.marca-do-spotify svg {
+  flex: none;
+  color: #fff;
+}
+
+.nome-do-jogo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.nome-do-jogo > img {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+}
+
+.nome-do-jogo > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .bloco-do-perfil > span:last-child {
   display: grid;
   min-width: 0;

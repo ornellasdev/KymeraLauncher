@@ -53,5 +53,9 @@ describe('mini perfil', () => {
     expect(meuJogo(jogos, 'Outro')).toEqual({ nome: 'Farol', capa: 'capa:x' })
     expect(meuJogo([], 'Outro')).toEqual({ nome: 'Outro', capa: null })
     expect(meuJogo([], undefined)).toBeNull()
+    // Com o tempo e o ícone, a capa continua a que já está no computador.
+    const daqui = { nome: 'Farol', capa: 'capa:y', icone: 'capa:i', desde: 5 }
+    expect(meuJogo(jogos, 'Outro', daqui)).toEqual({ ...daqui, capa: 'capa:x' })
+    expect(meuJogo([], undefined, daqui)).toEqual(daqui)
   })
 })
