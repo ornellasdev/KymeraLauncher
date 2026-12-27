@@ -215,9 +215,19 @@ export interface PessoaNaTela {
 }
 
 /** O que alguém faz agora, para quem pode ver. */
+export interface JogoAbertoNaTela {
+  nome: string
+  capa: string | null
+  /** O ícone pequeno do jogo na Steam, quando pode haver um. */
+  icone?: string | null
+  /** Quando o jogo abriu, em milissegundos. Falta em quem não é amigo e nas versões que não contam. */
+  desde?: number
+  noCelular?: boolean
+}
+
 export interface SituacaoNaTela {
   estado: 'online' | 'ausente' | 'offline'
-  jogo: { nome: string; capa: string | null; noCelular?: boolean } | null
+  jogo: JogoAbertoNaTela | null
 }
 
 export interface AmigoNaTela extends PessoaNaTela, SituacaoNaTela {
@@ -229,6 +239,8 @@ export interface AmigoNaTela extends PessoaNaTela, SituacaoNaTela {
 export interface AmigosNaTela {
   situacao: 'carregando' | 'pronta' | 'sem-conexao'
   modo: Modo
+  /** O jogo que a própria pessoa tem aberto neste computador, mesmo que os amigos não o vejam. */
+  jogo?: JogoAbertoNaTela | null
   /** A música da própria pessoa. Só existe depois que ela liga a opção. */
   musica: {
     mostrar: boolean

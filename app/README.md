@@ -157,7 +157,11 @@ Os jogos da Steam são percebidos no Linux pelo processo `reaper SteamLaunch` e 
 
 Com a opção ligada em Configurações, na categoria "Atividade", `src/main/spotify.ts` olha a cada 10 segundos o que toca no aplicativo do Spotify: no Linux, pelo MPRIS, com o `busctl` do systemd; no Windows, pelos controles de mídia do sistema, com o PowerShell. O Spotify aberto no navegador não conta. No Windows não vem o número da faixa, então o link abre a busca, e um podcast pode aparecer como música.
 
-A API do Spotify ficou de fora: sem uma aprovação, ela só atende [cinco pessoas por aplicativo](https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security). A marca e o link seguem as [regras de marca do Spotify](https://developer.spotify.com/documentation/design), e a capa do álbum não aparece.
+A API do Spotify ficou de fora: sem uma aprovação, ela só atende [cinco pessoas por aplicativo](https://developer.spotify.com/blog/2026-02-06-update-on-developer-access-and-platform-security). A marca e o link seguem as [regras de marca do Spotify](https://developer.spotify.com/documentation/design). A capa do álbum vem do [oEmbed](https://developer.spotify.com/documentation/embeds/reference/oembed), que só pede o número da faixa: `src/main/capas-das-musicas.ts` a busca no aparelho de quem vê, e ela aparece inteira. No Windows, sem o número, a própria pessoa vê a imagem dos controles de mídia, e os amigos veem só o nome da música.
+
+## Jogo aberto
+
+O perfil e o mini perfil mostram a capa, o ícone e há quanto tempo o jogo está aberto. A conta começa quando o Kymera percebe o jogo. Aos amigos vão o nome, os segundos e o número do jogo na Steam, que também existe para os jogos de fora dela que a lista de saves reconhece. Os outros usam um desenho.
 
 ## Mini perfil
 

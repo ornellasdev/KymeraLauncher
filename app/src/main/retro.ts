@@ -154,7 +154,7 @@ export class Retro {
   private sincronizadoEm = 0
   private emulador: EmuladorAberto | null = null
   private abertoEm = 0
-  private jogando: { jogo: number; nome: string; console: string } | null = null
+  private jogando: { jogo: number; nome: string; console: string; desde: number } | null = null
   /** O jogo e a contagem da última pergunta. */
   private vista = ''
   private relogio: ReturnType<typeof setInterval> | undefined
@@ -189,8 +189,8 @@ export class Retro {
   }
 
   /** O jogo aberto no emulador agora, segundo o site. */
-  get jogoAberto(): string | null {
-    return this.jogando?.nome ?? null
+  get jogoAberto(): { nome: string; desde: number } | null {
+    return this.jogando && { nome: this.jogando.nome, desde: this.jogando.desde }
   }
 
   async ver(): Promise<RetroNaTela> {
@@ -457,8 +457,9 @@ export class Retro {
       const [ultimo] = lista(await this.pedir('GetUserRecentlyPlayedGames', { u: dados.ulid, c: '1' }, dados.chave))
       if (this.vez !== vez || !this.emulador) return
       const agora = ultimo && Date.now() - Date.parse(lerData(ultimo.LastPlayed) ?? '') < JOGANDO_MS
+      const desde = this.jogando?.jogo === ultimo?.GameID ? this.jogando?.desde : undefined
       this.jogando = agora
-        ? { jogo: ultimo.GameID, nome: String(ultimo.Title), console: String(ultimo.ConsoleName) }
+        ? { jogo: ultimo.GameID, nome: String(ultimo.Title), console: String(ultimo.ConsoleName), desde: desde ?? Date.now() }
         : null
       const conhecido = this.dados?.jogos.find((j) => j.id === ultimo?.GameID)
       this.avisar()

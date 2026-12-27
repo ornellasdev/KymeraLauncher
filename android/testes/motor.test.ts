@@ -72,11 +72,12 @@ function criarCelular() {
           store_items: ids.map(({ appid }: { appid: number }) => ({
             appid,
             success: appid === 10 ? 1 : 2,
-            assets: { asset_url_format: `apps/${appid}/\${FILENAME}`, library_capsule: 'c.jpg', library_hero: 'h.jpg' }
+            assets: { asset_url_format: `apps/${appid}/\${FILENAME}`, library_capsule: 'c.jpg', library_hero: 'h.jpg', community_icon: 'ab'.repeat(20) }
           }))
         }
       }
     }
+    if (url.hostname === 'open.spotify.com') return { thumbnail_url: 'https://i.scdn.co/image/ab67' }
     if (url.hostname === 'retroachievements.org') {
       const { status, corpo } = siteDoRetro.responder(url.href)
       return Response.json(corpo, { status })
@@ -114,7 +115,7 @@ function criarCelular() {
     if (caminho.startsWith('/eu/amigos')) {
       if (opcoes?.method === 'POST') return null
       const bia = { id: 'b', nome: 'Bia', avatar: null }
-      return { codigo: 'ABCD2345', amigos: [{ ...bia, estado: 'online', jogo: { nome: 'Farol', appId: '10' } }], recebidos: estado.recebidos, enviados: [] }
+      return { codigo: 'ABCD2345', amigos: [{ ...bia, estado: 'online', jogo: { nome: 'Farol', appId: '10', segundos: 600 }, musica: { nome: 'Maré', artista: 'Ana', faixa: 'a1B2c3D4e5F6g7H8i9J0k1' } }], recebidos: estado.recebidos, enviados: [] }
     }
     if (caminho === '/eu/musica') return { invisivel: false }
     if (caminho === '/eu/celular') return { invisivel: false }
@@ -332,6 +333,14 @@ describe('amigos', () => {
     await motor.verAmigos()
     await vi.waitFor(async () => expect((await motor.verAmigos()).situacao).toBe('pronta'))
     expect((await motor.verAmigos()).amigos).toMatchObject([{ nome: 'Bia', estado: 'online', jogo: { nome: 'Farol' } }])
+    // O ícone e a capa chegam depois da lista.
+    await vi.waitFor(async () => {
+      const [bia] = (await motor.verAmigos()).amigos
+      expect(bia!.jogo!.icone).toMatch(/\/apps\/10\/(ab){20}\.jpg$/)
+      expect(bia!.musica!.capa).toBe('https://i.scdn.co/image/ab67')
+      expect(Date.now() - bia!.jogo!.desde!).toBeLessThan(660_000)
+      expect(Date.now() - bia!.jogo!.desde!).toBeGreaterThanOrEqual(600_000)
+    })
     expect((await motor.adicionarAmigo('ZZZZ2222')).ok).toBe(false)
     expect(aparelho.pedidos.some((p) => p.includes('presenca'))).toBe(false)
     aparelho.estado.semInternet = true

@@ -23,6 +23,13 @@ function lerJogo(jogo: any): { nome: string; appId: string | null } | null {
   return { nome, appId: /^\d{1,10}$/.test(appId) ? appId : null }
 }
 
+/** Mais do que isso é engano do aparelho. */
+const LIMITE_DO_JOGO = 7 * 24 * 60 * 60
+
+/** Há quantos segundos o jogo está aberto, ou `null` se não veio. A hora não serve: o relógio do aparelho pode estar errado. */
+const lerSegundos = (segundos: unknown) =>
+  typeof segundos === 'number' && segundos >= 0 && segundos <= LIMITE_DO_JOGO ? Math.round(segundos) : null
+
 /** Sem um aviso novo, a música do computador some junto com a pessoa. */
 const SEGUNDOS_DA_MUSICA = 7 * 60
 /** Uma faixa mais longa do que isso é rara, e o celular avisa de novo na próxima. */
@@ -63,7 +70,8 @@ export function rotasDeAmigos({ banco, perfil, segredo, campainha, despertador }
       // Fechar o Kymera no computador não esconde o que a pessoa mostra pelo celular.
       p_estado: corpo.estado === 'invisivel' && corpo.saindo === true ? 'saiu' : corpo.estado,
       p_jogo: jogo?.nome ?? null,
-      p_jogo_steam: jogo?.appId ?? null
+      p_jogo_steam: jogo?.appId ?? null,
+      p_segundos: lerSegundos(corpo.jogo?.segundos)
     })
     // Só vem de quem ligou a opção.
     if (corpo.musica !== undefined) {
@@ -88,7 +96,11 @@ export function rotasDeAmigos({ banco, perfil, segredo, campainha, despertador }
   app.post('/celular', async (c) => {
     const corpo: any = await c.req.json().catch(() => null)
     const jogo = limpar(corpo?.jogo, 120) || null
-    const invisivel = await banco('marcar_jogo_no_celular', { p_eu: (await c.get('conta')()).id, p_jogo: jogo })
+    const invisivel = await banco('marcar_jogo_no_celular', {
+      p_eu: (await c.get('conta')()).id,
+      p_jogo: jogo,
+      p_segundos: lerSegundos(corpo?.segundos)
+    })
     return c.json({ invisivel: Boolean(invisivel) })
   })
 

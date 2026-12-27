@@ -4,10 +4,14 @@ export interface Musica {
   artista: string
   /** Número dela no Spotify. O Windows não o informa. */
   faixa: string | null
+  /** Só nas telas: o endereço da capa, quando pode haver uma. */
+  capa?: string | null
 }
+
+export const FAIXA = /^[A-Za-z0-9]{22}$/
 
 /** Onde ouvir a música. Sem o número, abre a busca. */
 export const enderecoDaMusica = ({ nome, artista, faixa }: Musica) =>
-  faixa && /^[A-Za-z0-9]{22}$/.test(faixa)
+  faixa && FAIXA.test(faixa)
     ? `https://open.spotify.com/track/${faixa}`
     : `https://open.spotify.com/search/${encodeURIComponent(`${nome} ${artista}`)}`

@@ -197,7 +197,9 @@ const adicionarPor = async (pagina, forma) => {
 
 /** Espera o aplicativo contar isto ao servidor por último. */
 const esperarPresenca = async (...esperadas) => {
-  const recebida = () => esperadas.some((esperada) => JSON.stringify(servidor.presencas.at(-1)) === JSON.stringify(esperada))
+  // Os segundos de jogo mudam a cada vez: basta que sejam um número.
+  const texto = (presenca) => JSON.stringify(presenca, (chave, valor) => (chave === 'segundos' && valor >= 0 ? 0 : valor))
+  const recebida = () => esperadas.some((esperada) => texto(servidor.presencas.at(-1)) === texto(esperada))
   for (let i = 0; i < 50; i++) {
     if (recebida()) return
     await new Promise((pronto) => setTimeout(pronto, 100))
@@ -594,6 +596,7 @@ try {
   const mini = (nome) => pagina.getByRole('group', { name: `Mini perfil de ${nome}` })
   await botao(online, 'Bia Criador de conteúdo verificado').hover()
   await mini('Bia').getByText('Farol').waitFor()
+  await mini('Bia').getByText('há 35 min').waitFor()
   await mini('Bia').getByText('Chame depois das 21h.').waitFor()
   await foto('mini-perfil-do-amigo')
   await botao(mini('Bia'), 'Ouvir no Spotify: Maré alta, de Os Faróis').hover()
@@ -610,9 +613,18 @@ try {
   const jogosDeAntes = await pagina.evaluate(() => window.kymera.listarJogos())
   const amigosDeAntes = await pagina.evaluate(() => window.kymera.verAmigos())
   await contar('jogos:mudaram', jogosDeAntes.map((j) => ({ ...j, rodando: j.nome === 'Farol' })))
-  await contar('amigos:mudaram', { ...amigosDeAntes, musica: { mostrar: true, tocando: { nome: 'Luz de proa', artista: 'Os Faróis', faixa: null }, escondida: false } })
+  // Um quadrado no lugar da capa da música e do ícone, e um retângulo em pé no da capa do jogo.
+  const desenho = (altura, cor) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="300" height="${altura}"><rect width="100%" height="100%" fill="${cor}"/><circle cx="150" cy="150" r="90" fill="#fff"/></svg>`)}`
+  const comImagens = {
+    ...amigosDeAntes,
+    jogo: { nome: 'Farol', capa: desenho(450, 'teal'), icone: desenho(300, 'navy'), desde: Date.now() - 80 * 60_000 },
+    musica: { mostrar: true, tocando: { nome: 'Luz de proa', artista: 'Os Faróis', faixa: null, capa: desenho(300, 'purple') }, escondida: false }
+  }
+  await contar('amigos:mudaram', comImagens)
   await mini('Ana Luz').getByRole('heading', { name: 'Jogando agora' }).waitFor()
+  await mini('Ana Luz').getByText('há 1 h 20 min').waitFor()
   await mini('Ana Luz').getByText('Luz de proa').waitFor()
+  assert.equal(await mini('Ana Luz').locator('.jogo-aberto, .nome-do-jogo img, .capa-da-musica').count(), 3)
   await mini('Ana Luz').getByRole('heading', { name: 'Escutando no Spotify' }).waitFor()
   await mini('Ana Luz').getByRole('heading', { name: 'Bio' }).waitFor()
   await foto('mini-perfil-proprio')
@@ -624,8 +636,18 @@ try {
   const tamanho = pagina.viewportSize()
   assert.equal(await blocos.count(), 2)
   await blocos.getByText('Jogando agora').waitFor()
+  await blocos.getByText('há 1 h 20 min').waitFor()
+  await foto('perfil-com-capas')
+  // Uma imagem que não abre dá lugar ao desenho de sempre.
+  const quebrada = 'capa://musica/nada'
+  await contar('amigos:mudaram', { ...comImagens, jogo: { ...comImagens.jogo, nome: 'Rochedo', capa: quebrada, icone: quebrada }, musica: { ...comImagens.musica, tocando: { ...comImagens.musica.tocando, capa: quebrada } } })
+  await pagina.waitForFunction(() => document.querySelectorAll('.bloco-do-perfil img').length === 0)
+  assert.equal(await blocos.locator('.figura svg').count(), 2)
+  await foto('perfil-sem-capas')
+  await contar('amigos:mudaram', comImagens)
+  await blocos.locator('img').nth(2).waitFor()
   const curtos = await pagina.evaluate(() =>
-    ['.perfil h1', '.perfil .descricao', '.bloco-do-perfil strong', 'button.bloco-do-perfil strong'].map((onde) => {
+    ['.perfil h1', '.perfil .descricao', '.nome-do-jogo > span', 'button.bloco-do-perfil strong'].map((onde) => {
       const parte = document.querySelector(onde)
       const antes = parte.textContent
       parte.firstChild.data = onde.includes('descricao') ? 'Uma descrição comprida, com tudo. '.repeat(6).slice(0, 190) : 'Umnomesemespaços'.repeat(onde.includes('h1') ? 2 : 6)
@@ -886,6 +908,9 @@ try {
   await geral.locator('.mensagem strong').first().hover()
   await mini('Bia').getByText('Maré alta').waitFor()
   await foto('mini-perfil-na-mensagem')
+  // O quadro pode cobrir a mensagem de baixo: tirar o mouse o fecha.
+  await pagina.mouse.move(640, 250)
+  await mini('Bia').waitFor({ state: 'detached' })
   // Reagir a uma mensagem, tirar a reação e pôr um emoji no texto.
   const lanterna = geral.locator('.mensagem').filter({ hasText: 'Vou levar a lanterna.' })
   await botao(lanterna, '🔥 2').click()
@@ -1288,7 +1313,7 @@ try {
     const emulador = spawn('bash', ['-c', 'exec -a retroarch sleep 60'])
     await pagina.getByText('Jogando Sonic the Hedgehog (Mega Drive) no RetroArch').waitFor({ timeout: 30_000 })
     await foto('retro')
-    await esperarPresenca({ estado: 'online', jogo: { nome: 'Sonic the Hedgehog', appId: null } })
+    await esperarPresenca({ estado: 'online', jogo: { nome: 'Sonic the Hedgehog', appId: null, segundos: 0 } })
     emulador.kill()
     await pagina.getByText('no RetroArch').waitFor({ state: 'detached', timeout: 30_000 })
   }

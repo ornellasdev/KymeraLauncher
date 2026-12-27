@@ -84,7 +84,8 @@ describe('amigos', () => {
       verificacao: null,
       descricao: '',
       estado: 'online',
-      jogo: { nome: 'Farol', appId: '100' },
+      // Os aplicativos até a versão 0.46 não contam o tempo.
+      jogo: { nome: 'Farol', appId: '100', segundos: null },
       musica: null
     })
     assert.equal(JSON.stringify(await ana.ver()).replaceAll('.jpg', '').includes(ANA), false)
@@ -98,13 +99,13 @@ describe('amigos', () => {
     assert.equal(noCelular.corpo.amigos[0].nome, 'Ana')
     const [amiga] = (await ana.ver()).amigos
     assert.equal(amiga.estado, 'online')
-    assert.deepEqual(amiga.jogo, { nome: 'Farol', appId: '100' })
+    assert.deepEqual(amiga.jogo, { nome: 'Farol', appId: '100', segundos: null })
   })
 
   it('mostra o jogo do celular sem perder o do computador', async () => {
     const { ana, bia } = await ficarAmigas()
     const verBia = async () => (await ana.ver()).amigos[0]
-    const noCelular = { nome: 'Vila', appId: null, noCelular: true }
+    const noCelular = { nome: 'Vila', appId: null, noCelular: true, segundos: null }
 
     await bia.ver('ausente')
     assert.deepEqual((await bia.pedir('POST', '/celular', { jogo: 'Vila' })).corpo, { invisivel: false })
@@ -113,12 +114,41 @@ describe('amigos', () => {
     assert.deepEqual((await verBia()).jogo, noCelular)
 
     await bia.ver('online', { nome: 'Farol', appId: '100' })
-    assert.deepEqual((await verBia()).jogo, { nome: 'Farol', appId: '100' })
+    assert.deepEqual((await verBia()).jogo, { nome: 'Farol', appId: '100', segundos: null })
     await bia.ver('online')
     assert.deepEqual((await verBia()).jogo, noCelular)
 
     await bia.pedir('POST', '/celular', { jogo: null })
     assert.equal((await verBia()).jogo, null)
+  })
+
+  it('conta há quanto tempo o jogo está aberto, no computador e no celular', async () => {
+    const { ana, bia } = await ficarAmigas()
+    const tempo = async () => (await ana.ver()).amigos[0].jogo?.segundos
+    const perto = async (esperado: number) => {
+      const segundos = await tempo()
+      assert.ok(segundos >= esperado && segundos < esperado + 30, `segundos: ${segundos}`)
+    }
+    await bia.pedir('POST', '/celular', { jogo: 'Vila', segundos: 60 })
+    await perto(60)
+    await bia.ver('online', { nome: 'Farol', appId: null, segundos: 2100.4 })
+    await perto(2100)
+    // O tempo continua contando entre um aviso e outro.
+    await pg.exec(`update public.pessoas set jogo_desde = jogo_desde - interval '1 minute'`)
+    await perto(2160)
+    await bia.ver('online')
+    await perto(60)
+    for (const segundos of [-1, 1e9, '60', null]) {
+      await bia.ver('online', { nome: 'Farol', appId: null, segundos })
+      assert.equal(await tempo(), null)
+    }
+
+    // Invisível, nada fica guardado.
+    await bia.ver('online', { nome: 'Farol', appId: null, segundos: 60 })
+    await bia.ver('invisivel')
+    assert.equal(await tempo(), undefined)
+    const { rows } = await pg.query('select from public.pessoas where jogo_desde is not null or celular_jogo_desde is not null')
+    assert.equal(rows.length, 0)
   })
 
   it('mostra aos amigos a música do computador e a do celular, sem uma apagar a outra', async () => {
@@ -240,7 +270,7 @@ describe('amigos', () => {
   it('limpa o nome do jogo e recusa uma situação inválida', async () => {
     const { ana, bia } = await ficarAmigas()
     await bia.ver('online', { nome: `\u0000 ${'á'.repeat(300)}`, appId: '1; drop' })
-    assert.deepEqual((await ana.ver()).amigos[0].jogo, { nome: 'á'.repeat(120), appId: null })
+    assert.deepEqual((await ana.ver()).amigos[0].jogo, { nome: 'á'.repeat(120), appId: null, segundos: null })
     assert.equal((await bia.pedir('POST', '/presenca', { estado: 'chefe' })).status, 400)
   })
 
