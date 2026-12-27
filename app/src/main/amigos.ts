@@ -18,14 +18,22 @@ const INTERVALO_EM_SEGUNDO_PLANO_MS = 180_000
 
 export interface JogoAberto {
   nome: string
-  /** Número do jogo na Steam, quando é de lá. */
+  /** Número do jogo na Steam, quando há um. Serve para a capa e o ícone. */
   appId: string | null
   /** Só nos amigos: o jogo está aberto no celular. */
   noCelular?: boolean
+  /** Só nos amigos: há quanto tempo o jogo está aberto. Falta em quem usa uma versão que não conta. */
+  segundos?: number | null
 }
+
+/** O jogo aberto neste computador. */
+export type JogoDaqui = Pick<JogoAberto, 'nome' | 'appId'> & { desde: number }
 
 /** A capa do jogo aberto por alguém, que a interface pede ao Kymera. */
 export const capaDoAmigo = (appId: string) => `${PROTOCOLO_CAPA}://jogo-de-amigo/${appId}`
+export const iconeDoAmigo = (appId: string) => `${PROTOCOLO_CAPA}://icone-de-jogo/${appId}`
+/** Sem o número da faixa, não dá para saber qual é a capa. */
+const comCapa = (musica: Musica): Musica => ({ ...musica, capa: musica.faixa && `${PROTOCOLO_CAPA}://musica/${musica.faixa}` })
 
 interface Pessoa {
   id: string
@@ -47,8 +55,8 @@ interface Opcoes {
   /** Onde fica a escolha de quem está na conta agora. */
   arquivo(): string
   pedir<T>(metodo: string, caminho: string, corpo?: unknown): Promise<Resposta<T>>
-  jogoAberto(): JogoAberto | null
-  spotify: { readonly tocando: Musica | null; ligar(ligado: boolean): void }
+  jogoAberto(): JogoDaqui | null
+  spotify: { readonly tocando: Musica | null; readonly imagem: string | null; ligar(ligado: boolean): void }
   /** A pessoa saiu de perto do computador. */
   longe(): boolean
   emUso(): boolean
@@ -72,6 +80,8 @@ export class Amigos {
   private avisando = false
   private avisarDeNovo = false
   private ultimoAviso = 0
+  /** Quando a lista chegou. O tempo de cada jogo conta a partir daqui. */
+  private recebidaEm = 0
   private ultimoContado: string | undefined
 
   constructor(private readonly opcoes: Opcoes) {
@@ -87,10 +97,18 @@ export class Amigos {
       // A interface não acessa a internet nem conhece o endereço da foto.
       avatar: avatar && `${PROTOCOLO_CAPA}://amigo/${id}/${encodeURIComponent(avatar.split('/').pop()!)}`
     })
+    const aqui = this.ligado ? this.opcoes.jogoAberto() : null
+    const { tocando, imagem } = this.opcoes.spotify
+    const imagens = (appId: string | null) => ({ capa: appId && capaDoAmigo(appId), icone: appId && iconeDoAmigo(appId) })
     return {
       situacao: this.falhou ? 'sem-conexao' : this.lista ? 'pronta' : 'carregando',
       modo: this.modo,
-      musica: { mostrar: this.mostraMusica, tocando: this.opcoes.spotify.tocando, escondida: this.modo === 'invisivel' },
+      jogo: aqui && { nome: aqui.nome, ...imagens(aqui.appId), desde: aqui.desde },
+      musica: {
+        mostrar: this.mostraMusica,
+        tocando: tocando && (imagem ? { ...tocando, capa: imagem } : comCapa(tocando)),
+        escondida: this.modo === 'invisivel'
+      },
       codigo,
       amigos: amigos.map((a) => ({
         ...pessoa(a),
@@ -101,11 +119,12 @@ export class Amigos {
           a.jogo && !this.falhou
             ? {
                 nome: a.jogo.nome,
-                capa: a.jogo.appId && capaDoAmigo(a.jogo.appId),
+                ...imagens(a.jogo.appId),
+                ...(typeof a.jogo.segundos === 'number' && { desde: this.recebidaEm - a.jogo.segundos * 1000 }),
                 ...(a.jogo.noCelular && { noCelular: true })
               }
             : null,
-        musica: this.falhou ? null : (a.musica ?? null)
+        musica: a.musica && !this.falhou ? comCapa(a.musica) : null
       })),
       recebidos: recebidos.map(pessoa),
       enviados: enviados.map(pessoa)
@@ -119,7 +138,11 @@ export class Amigos {
   }
 
   algumJoga(appId: string): boolean {
-    return this.lista?.amigos.some((a) => a.jogo?.appId === appId) ?? false
+    return this.opcoes.jogoAberto()?.appId === appId || (this.lista?.amigos.some((a) => a.jogo?.appId === appId) ?? false)
+  }
+
+  algumEscuta(faixa: string): boolean {
+    return this.opcoes.spotify.tocando?.faixa === faixa || (this.lista?.amigos.some((a) => a.musica?.faixa === faixa) ?? false)
   }
 
   private vez = 0
@@ -153,7 +176,10 @@ export class Amigos {
 
   /** Avisa na hora se o jogo aberto ou a música for outra. */
   algoMudou(): void {
-    if (this.ligado && this.contado() !== this.ultimoContado) void this.avisar()
+    if (!this.ligado || this.contado() === this.ultimoContado) return
+    // O perfil da própria pessoa não espera o servidor.
+    this.opcoes.aoMudar()
+    void this.avisar()
   }
 
   musicaMudou(): void {
@@ -281,7 +307,10 @@ export class Amigos {
       this.modo === 'invisivel' ? 'invisivel' : !jogo && this.opcoes.longe() ? 'ausente' : 'online'
     const resposta = await this.opcoes.pedir<Lista>('POST', '/presenca', {
       estado,
-      jogo: this.modo === 'visivel' ? jogo : null,
+      jogo:
+        this.modo === 'visivel' && jogo
+          ? { nome: jogo.nome, appId: jogo.appId, segundos: Math.max(0, Math.round((Date.now() - jogo.desde) / 1000)) }
+          : null,
       ...((this.mostraMusica || apagando) && { musica })
     })
     // A pessoa pode ter saído enquanto o servidor respondia.
@@ -289,6 +318,7 @@ export class Amigos {
     this.falhou = !resposta.ok
     if (resposta.ok) {
       this.lista = resposta.dados
+      this.recebidaEm = Date.now()
       if (apagando) this.apagarMusica = false
     }
     this.opcoes.aoMudar()

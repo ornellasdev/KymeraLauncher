@@ -1,5 +1,5 @@
 import { createContext, useContext, type MouseEvent, type PointerEvent } from 'react'
-import type { AmigosNaTela, ContaNaTela, JogoNaTela, MembroNaTela, PessoaNaTela, SituacaoNaTela } from '../../compartilhado/api'
+import type { AmigosNaTela, ContaNaTela, JogoAbertoNaTela, JogoNaTela, MembroNaTela, PessoaNaTela, SituacaoNaTela } from '../../compartilhado/api'
 import type { Musica } from '../../compartilhado/musica'
 import { t } from '../../compartilhado/idioma'
 
@@ -23,8 +23,10 @@ export interface Conhecidos {
 }
 
 /** O jogo aberto na biblioteca. Um de emulador pode estar só no RetroAchievements. */
-export function meuJogo(jogos: JogoNaTela[], retro: string | undefined): SituacaoNaTela['jogo'] {
+export function meuJogo(jogos: JogoNaTela[], retro: string | undefined, daqui?: JogoAbertoNaTela | null): JogoAbertoNaTela | null {
   const aberto = jogos.find((j) => j.rodando)
+  // A capa que já está no computador não precisa da internet.
+  if (daqui) return { ...daqui, capa: (aberto?.nome === daqui.nome && aberto.capa) || daqui.capa }
   if (aberto) return { nome: aberto.nome, capa: aberto.capa }
   return retro ? { nome: retro, capa: null } : null
 }

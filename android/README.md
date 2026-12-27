@@ -56,7 +56,7 @@ A chamada é a mesma do computador, dentro das telas do Kymera. O que é do Andr
 
 ## Jogo aberto no celular
 
-A opção começa desligada e pede o "Acesso ao uso" do Android. `JogoService.java` olha a cada 20 segundos qual aplicativo está na frente e só informa o nome dos jogos instalados pela Play Store. O nome vai para `POST /eu/celular` quando muda e a cada 3 minutos.
+A opção começa desligada e pede o "Acesso ao uso" do Android. `JogoService.java` olha a cada 20 segundos qual aplicativo está na frente e só informa o nome dos jogos instalados pela Play Store. O nome e há quantos segundos o jogo está aberto vão para `POST /eu/celular` quando o jogo muda e a cada 3 minutos.
 
 ## Música do Spotify
 

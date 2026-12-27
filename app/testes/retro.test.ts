@@ -207,7 +207,11 @@ describe('com um emulador aberto', () => {
     site.jogandoEm = new Date()
     retro.mudarEmulador(RETROARCH)
     await vi.advanceTimersByTimeAsync(0)
-    expect(retro.jogoAberto).toBe('Sonic the Hedgehog')
+    const { nome, desde } = retro.jogoAberto!
+    expect([nome, desde]).toEqual(['Sonic the Hedgehog', Date.now()])
+    // Continuar no mesmo jogo não recomeça a conta.
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(retro.jogoAberto?.desde).toBe(desde)
 
     site.feitas = 3
     site.ultima = new Date(Date.now() + 30_000)

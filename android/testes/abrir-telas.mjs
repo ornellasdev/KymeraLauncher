@@ -129,8 +129,8 @@ async function responder(url, metodo, corpo) {
         verificacao: i === 0 ? 'criador' : null,
         descricao: i === 0 ? 'Só jogo de história.\nChame depois das 21h.' : '',
         estado: ['online', 'ausente', 'offline'][i],
-        jogo: i === 0 ? { nome: 'Farol', appId: null, noCelular: true } : null,
-        musica: i < 2 ? { nome: 'Maré alta', artista: 'Os Faróis', faixa: null } : null
+        jogo: [{ nome: 'Farol', appId: null, noCelular: true, segundos: 2100 }, { nome: 'Vila do Porto', appId: '10', segundos: 4800 }][i] ?? null,
+        musica: i < 2 ? { nome: 'Maré alta', artista: 'Os Faróis', faixa: i === 1 ? 'a1B2c3D4e5F6g7H8i9J0k1' : null } : null
       })),
       recebidos: [pessoa('Edu', 8), ...(pediram ? [pessoa('Gil', 10)] : [])],
       enviados: [pessoa('Fabi', 9)]
@@ -195,7 +195,7 @@ try {
     const erros = []
     pagina.on('pageerror', (e) => erros.push(String(e)))
     pagina.on('console', (m) => m.type() === 'error' && erros.push(m.text()))
-    await pagina.route(/steamstatic|steampowered|ornsoft|github|googleapis|klipy|retroachievements/, async (rota) => {
+    await pagina.route(/steamstatic|steampowered|ornsoft|github|googleapis|klipy|retroachievements|spotify|scdn/, async (rota) => {
       const url = new URL(rota.request().url())
       if (url.hostname.includes('googleapis')) {
         const pedido = rota.request()
@@ -210,7 +210,8 @@ try {
       const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }
       if (url.hostname === 'static.klipy.com') return rota.fulfill({ body: desenharGif(url.href), contentType: 'image/svg+xml' })
       if (url.hostname === 'api.klipy.com') return rota.fulfill({ json: buscarNoKlipy(url.href), headers })
-      if (url.hostname === 'media.retroachievements.org') return rota.fulfill({ body: desenharImagem(url.pathname), contentType: 'image/svg+xml' })
+      if (url.hostname === 'open.spotify.com') return rota.fulfill({ json: { thumbnail_url: 'https://i.scdn.co/image/mare' }, headers })
+      if (['media.retroachievements.org', 'i.scdn.co'].includes(url.hostname)) return rota.fulfill({ body: desenharImagem(url.pathname), contentType: 'image/svg+xml' })
       if (url.hostname === 'retroachievements.org') {
         if (rota.request().method() === 'OPTIONS') return rota.fulfill({ headers })
         const { status, corpo } = retro.responder(url.href)
@@ -664,9 +665,18 @@ try {
     await apontar(nome === 'dex' ? linhaDaBia.locator('.abrir-conversa') : linhaDaBia.locator('.foto'))
     await mini('Bia').getByText('Chame depois das 21h.').waitFor()
     await mini('Bia').getByText('Maré alta').waitFor()
+    await mini('Bia').getByText('há 35 min').waitFor()
     await conferir('mini-perfil-do-amigo')
     await pagina.keyboard.press('Escape')
     await mini('Bia').waitFor({ state: 'detached' })
+    // Caio joga no computador um jogo da Steam e escuta uma faixa com capa.
+    const linhaDoCaio = pagina.locator('.lista-amigos li').filter({ hasText: 'Caio' })
+    await apontar(nome === 'dex' ? linhaDoCaio.locator('.abrir-conversa') : linhaDoCaio.locator('.foto'))
+    await mini('Caio').getByText('há 1 h 20 min').waitFor()
+    await mini('Caio').locator('.capa-da-musica').waitFor()
+    await conferir('mini-perfil-com-capas')
+    await pagina.keyboard.press('Escape')
+    await mini('Caio').waitFor({ state: 'detached' })
     // Um toque longo na linha, que o Android entrega como o botão direito.
     await pagina.getByRole('button', { name: 'Bia Criador de conteúdo verificado', exact: true }).click({ button: 'right' })
     await conferir('toque-longo')
@@ -716,6 +726,9 @@ try {
     await abas.getByText('2 mensagens novas').waitFor({ state: 'attached' })
     await pagina.getByRole('button', { name: 'Bia Criador de conteúdo verificado', exact: true }).click()
     await pagina.getByText('Entro às 21h').waitFor()
+    // O clique deixa um mouse parado no alto da conversa, que abre o quadro e cobre o botão. Num celular não há mouse.
+    await pagina.mouse.move(0, 0)
+    await mini('Bia').waitFor({ state: 'detached' })
     const abrirPerfil = pagina.getByTitle('Ver perfil')
     if (nome === 'dex') await abrirPerfil.click()
     else await abrirPerfil.tap()

@@ -29,6 +29,15 @@ export function formatarTempo(segundos: number): string {
   return `${Math.floor(minutos / 60).toLocaleString(localidade())} h`
 }
 
+/** Há quanto tempo o jogo está aberto. Passando de uma hora, os minutos ainda importam. */
+export function formatarDesde(desde: number, agora = Date.now()): string {
+  const minutos = Math.floor((agora - desde) / 60_000)
+  if (minutos < 1) return t('Começou agora')
+  const [horas, resto] = [Math.floor(minutos / 60), minutos % 60]
+  if (horas === 0) return t('há {minutos} min', { minutos })
+  return resto === 0 ? t('há {horas} h', { horas }) : t('há {horas} h {minutos} min', { horas, minutos: resto })
+}
+
 const inicioDoDia = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 
 export function formatarUltimaVez(iso: string | null, agora = new Date()): string {

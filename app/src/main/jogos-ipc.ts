@@ -56,7 +56,7 @@ import { procurarProgramas } from './achados'
 import { Administracao } from './administracao'
 import { enderecoDoIconeDoPerfil, PerfisDosAmigos } from './perfis'
 import { Protecao } from './protecao'
-import { Amigos, capaDoAmigo, type JogoAberto } from './amigos'
+import { Amigos, capaDoAmigo, iconeDoAmigo, type JogoDaqui } from './amigos'
 import { arquivoDaConta } from './arquivo-da-conta'
 import { Anexos } from './anexos'
 import { avisarPedido, fecharAvisosDeAmizade } from './avisos-de-amizade'
@@ -65,6 +65,7 @@ import { avisarPartida, avisoDoConvite, avisoDoLembrete, fecharAvisosDePartida }
 import { atender } from './canais'
 import { Conversas } from './conversas'
 import { Biblioteca } from './biblioteca'
+import { CapasDasMusicas } from './capas-das-musicas'
 import { Colecao } from './colecao'
 import { limparAmbiente, montarComando, sugerirNome, type Comando } from './comando'
 import { Conta, type Cofre } from './conta'
@@ -218,6 +219,7 @@ export function registrarJogos(): Jogos {
   let instalados: JogoSteam[] = []
   /** Jogo que a Steam está rodando neste computador. */
   let abertoNaSteam: string | null = null
+  let abertoNaSteamDesde = 0
   let jogosDasLojas: JogoLoja[] = []
 
   let contaAberta: string | null = null
@@ -247,14 +249,26 @@ export function registrarJogos(): Jogos {
     }
   })
 
-  const jogoAberto = (): JogoAberto | null => {
+  /** O número na Steam de um jogo que não veio dela, para os amigos verem a capa e o ícone. */
+  let naSteam: { id: string; appId: string | null } | null = null
+  const procurarNaSteam = (id: string) => {
+    if (naSteam?.id !== id) {
+      const daqui = instaladosAqui().find((j) => j.id === id && j.origem !== 'emulador')
+      naSteam = { id, appId: daqui ? catalogo.naSteam(daqui) : null }
+    }
+    return naSteam.appId
+  }
+
+  const jogoAberto = (): JogoDaqui | null => {
     const id = sessoes.atual ?? (abertoNaSteam && PREFIXO_STEAM + abertoNaSteam)
     // O jogo oculto da biblioteca também não aparece para os amigos.
     const jogo = listar().find((j) => j.id === id)
-    if (jogo) return { nome: jogo.nome, appId: jogo.origem === 'steam' ? abertoNaSteam : null }
-    return retro.jogoAberto ? { nome: retro.jogoAberto, appId: null } : null
+    if (jogo?.origem === 'steam') return { nome: jogo.nome, appId: abertoNaSteam, desde: abertoNaSteamDesde }
+    if (jogo) return { nome: jogo.nome, appId: procurarNaSteam(jogo.id), desde: sessoes.desde(jogo.id) ?? Date.now() }
+    return retro.jogoAberto && { ...retro.jogoAberto, appId: null }
   }
 
+  const capasDasMusicas = new CapasDasMusicas((url, opcoes) => net.fetch(url, opcoes))
   const spotify = new Spotify(() => amigos.musicaMudou())
   const amigos = new Amigos({
     arquivo: () => arquivo('amigos', conta.id),
@@ -349,7 +363,8 @@ export function registrarJogos(): Jogos {
     seguir: (canais) => conversas.seguir(canais),
     voz,
     foto,
-    capa: capaDoAmigo
+    capa: capaDoAmigo,
+    icone: iconeDoAmigo
   })
 
   /** Os jogos das partidas, dos jogos em comum e do perfil dos amigos podem não estar na biblioteca da pessoa. */
@@ -1339,6 +1354,17 @@ export function registrarJogos(): Jogos {
       const appId = pathname.slice(1)
       return ((amigos.algumJoga(appId) || servidores.algumJoga(appId)) && (await buscarNaLoja(appId, false))) || ausente
     }
+    if (hostname === 'icone-de-jogo') {
+      const appId = pathname.slice(1)
+      if (!amigos.algumJoga(appId) && !servidores.algumJoga(appId)) return ausente
+      const icone = (await lojaSteam.item(appId).catch(() => null))?.icone
+      return icone ? net.fetch(icone).catch(() => ausente) : ausente
+    }
+    if (hostname === 'musica') {
+      const faixa = pathname.slice(1)
+      const capa = amigos.algumEscuta(faixa) ? await capasDasMusicas.ver(faixa) : null
+      return capa ? net.fetch(capa).catch(() => ausente) : ausente
+    }
     if (hostname === 'capa-de-partida' || hostname === 'arte-de-partida') {
       const appId = pathname.slice(1)
       return (jogosDePartidas.has(appId) && (await buscarNaLoja(appId, hostname === 'arte-de-partida'))) || ausente
@@ -1395,6 +1421,7 @@ export function registrarJogos(): Jogos {
     } else if (abertoNaSteam) void saves.jogoFechou(PREFIXO_STEAM + abertoNaSteam)
     contadoPelaSteam = null
     abertoNaSteam = appId
+    abertoNaSteamDesde = Date.now()
     if (appId) contarPelaSteam(appId)
     void lerSaves()
     avisar()

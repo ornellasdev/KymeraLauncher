@@ -95,8 +95,22 @@
   flex: none;
 }
 
+.jogo-do-mini-perfil > .jogo-aberto {
+  width: 48px;
+  height: 64px;
+}
+
+.jogo-do-mini-perfil > div {
+  min-width: 0;
+}
+
 .jogo-do-mini-perfil strong {
   overflow-wrap: anywhere;
+}
+
+.tempo-de-jogo {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
 }
 
 .mini-perfil .musica.inteira {
