@@ -108,6 +108,16 @@ export function lerImagem(valor: unknown, maximo: number): Arquivo | null {
     altura = numero(8, 2)
   } else if (texto(0, 4) === 'RIFF' && texto(8, 12) === 'WEBP') {
     const forma = texto(12, 16)
+    if (numero(4, 4) !== bytes.length - 8) return null
+    let bloco = 12
+    while (bloco < bytes.length) {
+      if (bloco + 8 > bytes.length) return null
+      const nome = texto(bloco, bloco + 4)
+      const tamanho = numero(bloco + 4, 4)
+      const proximo = bloco + 8 + tamanho + (tamanho & 1)
+      if (proximo > bytes.length || nome === 'EXIF' || nome === 'XMP ') return null
+      bloco = proximo
+    }
     if (forma === 'VP8 ' && bytes.length >= 30) {
       largura = numero(26, 2) & 0x3fff
       altura = numero(28, 2) & 0x3fff
@@ -123,7 +133,47 @@ export function lerImagem(valor: unknown, maximo: number): Arquivo | null {
     }
   }
   const cabe = Math.min(largura, altura) >= 1 && Math.max(largura, altura) <= LADO_MAXIMO
+  if (tipo === 'image/gif' && !gifSemMetadados(bytes)) return null
   return cabe ? { bytes, tipo, largura, altura } : null
+}
+
+function gifSemMetadados(bytes: Uint8Array<ArrayBuffer>): boolean {
+  const numero = (onde: number, quantos: number) => {
+    let soma = 0
+    for (let i = quantos - 1; i >= 0; i--) soma = soma * 256 + (bytes[onde + i] ?? 0)
+    return soma
+  }
+  const pularBlocos = (inicio: number): number => {
+    let onde = inicio
+    while (onde < bytes.length) {
+      const tamanho = bytes[onde++]!
+      if (tamanho === 0) return onde
+      onde += tamanho
+    }
+    return -1
+  }
+
+  const packed = bytes[10]!
+  let onde = 13 + (packed & 0x80 ? 3 * 2 ** ((packed & 7) + 1) : 0)
+  while (onde < bytes.length) {
+    const marcador = bytes[onde++]!
+    if (marcador === 0x3b) return onde === bytes.length
+    if (marcador === 0x21) {
+      const tipo = bytes[onde++]!
+      if (tipo === 0xfe || tipo === 0xff) return false
+      onde = pularBlocos(onde)
+      if (onde < 0) return false
+      continue
+    }
+    if (marcador !== 0x2c || onde + 9 > bytes.length) return false
+    const tela = bytes[onde + 8]!
+    onde += 9
+    if (tela & 0x80) onde += 3 * 2 ** ((tela & 7) + 1)
+    if (onde >= bytes.length) return false
+    onde = pularBlocos(onde + 1)
+    if (onde < 0) return false
+  }
+  return false
 }
 
 export interface Gif {
