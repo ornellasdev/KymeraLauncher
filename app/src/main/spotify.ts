@@ -38,9 +38,11 @@ function Esperar($pedido, $tipo) {
   $espera.Result
 }
 $aberta = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]
+# O PowerShell não acha este método pelo nome, porque recebe a imagem como um objeto COM sem tipo.
+$abrir = [System.IO.WindowsRuntimeStreamExtensions].GetMethod('AsStreamForRead', [Type[]]@([Windows.Storage.Streams.IInputStream, Windows.Storage.Streams, ContentType = WindowsRuntime]))
 function LerImagem($referencia) {
   if (-not $referencia) { return $null }
-  $fluxo = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead((Esperar ($referencia.OpenReadAsync()) $aberta))
+  $fluxo = $abrir.Invoke($null, @(Esperar ($referencia.OpenReadAsync()) $aberta))
   try {
     $memoria = New-Object System.IO.MemoryStream
     $fluxo.CopyTo($memoria)
