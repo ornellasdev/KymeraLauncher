@@ -10,6 +10,13 @@ export type OrigemDoProgresso = (typeof ORIGENS_DO_PROGRESSO)[number]
 export const temProgresso = (origem: JogoNaTela['origem']): origem is OrigemDoProgresso =>
   ORIGENS_DO_PROGRESSO.some((o) => o === origem)
 
+/**
+ * Mostra a lista pública da Steam nos jogos de fora dela e nos que estão nela sem contagem: os que a conta ainda não
+ * informou, por serem novos, e os que não são da conta, como os da família.
+ */
+export const mostraDaSteam = ({ origem, conquistas }: Pick<JogoNaTela, 'origem' | 'conquistas'>) =>
+  temProgresso(origem) || (origem === 'steam' && conquistas === null)
+
 /** Conquistas da Steam que o save do jogo provou. */
 export interface DoSave {
   appId: string

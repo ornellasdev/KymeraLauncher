@@ -1,6 +1,5 @@
-# 0.47.0
+# 0.47.1
 
-- O jogo aberto agora aparece com a capa, o ícone e há quanto tempo você está jogando, no seu perfil, no mini perfil e no perfil dos amigos. Vale no computador e no celular.
-- A música do Spotify mostra a capa do álbum. Quando a capa não está disponível, aparece o símbolo do Spotify no lugar.
-- Jogos de fora da Steam também ganham capa e ícone quando o Kymera reconhece o título.
-- Só os amigos veem o tempo de jogo, e as opções "Online, sem mostrar o jogo" e "Ficar invisível" escondem o tempo também.
+- As conquistas agora aparecem também nos jogos da Steam que a sua conta ainda não informou, como os que você acabou de instalar. A lista fica na página do jogo e no overlay, com ícone e descrição.
+- O overlay também mostra a lista da Steam nos jogos de fora dela. O que falta fazer vem primeiro.
+- As conquistas da Steam são contadas de novo logo depois que você fecha um jogo dela, e não só quando o Kymera abre.

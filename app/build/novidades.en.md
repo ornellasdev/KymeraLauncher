@@ -1,6 +1,5 @@
-# 0.47.0
+# 0.47.1
 
-- The game you have open now shows its cover, its icon and how long you've been playing, on your profile, the mini profile and your friends' profiles. It works on the computer and on the phone.
-- Spotify music shows the album cover. When the cover isn't available, the Spotify symbol appears instead.
-- Games from outside Steam also get a cover and icon when Kymera recognizes the title.
-- Only friends see how long you've been playing, and the options "Online, without showing the game" and "Go invisible" hide the time too.
+- Achievements now also show up for Steam games your account hasn't reported yet, such as ones you just installed. The list is on the game's page and in the overlay, with icons and descriptions.
+- The overlay also shows the Steam list for non-Steam games. What's left to do comes first.
+- Steam achievements are counted again shortly after you close a Steam game, not only when Kymera opens.

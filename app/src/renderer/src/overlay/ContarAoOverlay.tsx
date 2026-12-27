@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { mostraDaSteam } from '../../../compartilhado/progresso'
 import { resumir } from '../../../compartilhado/anexos'
 import type { ConversaNaTela, JogoNaTela, MensagemNaTela, PessoaNaTela, ServidorNaTela } from '../../../compartilhado/api'
-import type { CenaDoOverlay, PedidoAoKymera, VezDoOverlay } from '../../../compartilhado/overlay'
+import type { CenaDoOverlay, ListaNoOverlay, PedidoAoKymera, VezDoOverlay } from '../../../compartilhado/overlay'
 import { maisNovas, type ConquistaComJogo } from '../colecao'
 import { canaisDeTexto } from '../componentes/Servidores'
 import { conversaCom, mensagensDoCanal, type Lugar } from '../mensagens'
@@ -54,12 +55,14 @@ function Contando({ eu, jogos, colecao, conversas, servidores, aberto }: Props &
     () => maisNovas(colecao.filter((c) => c.jogo.id === jogo?.id)).slice(0, CONQUISTAS),
     [colecao, jogo?.id]
   )
+  const daSteam = useDaSteam(aberto && jogo && mostraDaSteam(jogo) ? jogo : null)
   const quemLiga = chamadas.find((c) => c.amigo === ligando)?.pessoas.find((p) => p.id === ligando)
   const fotoDe = (id: string) => pessoas.find((p) => p.id === id)?.avatar ?? null
 
   const cena: CenaDoOverlay = {
     jogo: jogo && { id: jogo.id, nome: jogo.nome, conquistas: jogo.conquistas },
     conquistas: conquistas.map(({ nome, icone }) => ({ nome, icone })),
+    daSteam,
     sala:
       sala && estado.situacao !== 'parada'
         ? {
@@ -151,6 +154,39 @@ function Contando({ eu, jogos, colecao, conversas, servidores, aberto }: Props &
   }, [chamada])
   useEffect(() => void espelho.current?.atualizar(), [telas])
   return null
+}
+
+/** A lista da Steam do jogo aberto. Ela é pedida de novo a cada vez que o painel abre. */
+function useDaSteam(jogo: JogoNaTela | null): CenaDoOverlay['daSteam'] {
+  const id = jogo?.id ?? null
+  const feitas = jogo?.conquistas?.feitas
+  const [lida, setLida] = useState<{ id: string; lista: ListaNoOverlay | 'falhou' | null } | null>(null)
+  useEffect(() => {
+    if (id === null) return
+    let atual = true
+    void window.kymera.pagina.conquistas(id).then((resultado) => {
+      if (!atual) return
+      if (!resultado.ok) return setLida({ id, lista: 'falhou' })
+      const { lista } = resultado
+      setLida({
+        id,
+        lista: lista && {
+          total: lista.conquistas.length + lista.secretas,
+          secretas: lista.secretas,
+          automatica: lista.automatica,
+          // O que falta fazer interessa mais durante o jogo.
+          conquistas: [...lista.conquistas]
+            .sort((a, b) => Number(a.feita) - Number(b.feita))
+            .map(({ nome, descricao, icone, feita }) => ({ nome, descricao, icone, feita }))
+        }
+      })
+    })
+    return () => {
+      atual = false
+    }
+  }, [id, feitas])
+  if (id === null) return null
+  return lida?.id === id ? lida.lista : 'buscando'
 }
 
 /** As últimas mensagens de um lugar, sem as antigas. */

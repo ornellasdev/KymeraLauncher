@@ -121,6 +121,8 @@ const ESPERA_AO_FECHAR_MS = 1500
 /** O resto da mensagem a pessoa lê no Kymera. */
 const LETRAS_NO_AVISO = 200
 const ESPERA_DOS_SAVES_MS = 10_000
+/** Entre fechar um jogo da Steam e perguntar as horas e as conquistas à conta. */
+const ESPERA_DA_CONTA_MS = 60_000
 const PREFIXO_STEAM = 'steam:'
 /** As capturas, os vídeos e as capas dos mods. A interface não pode pedir mais nada por aqui. */
 const VIDEOS_STEAM = 'https://video.akamai.steamstatic.com/store_trailers/'
@@ -654,6 +656,8 @@ export function registrarJogos(): Jogos {
     noProgramaDaSteam: () => raizSteam !== null,
     midia,
     doSave: async (id, buscar) => {
+      // Nos jogos da Steam, quem conta é a conta de lá.
+      if (!jogosContados().some((j) => j.id === id)) return null
       const [save] = saves.onde((qual, chave) => qual === id && jogoComLeitor(chave) !== null)
       const appId = save && jogoComLeitor(save.chave)
       if (!appId) return null
@@ -1410,6 +1414,7 @@ export function registrarJogos(): Jogos {
     contadoPelaSteam = jogo.id
     sessoes.comecar(jogo.id)
   }
+  let esperaDaConta: NodeJS.Timeout | undefined
   const verSteam = async () => {
     // Um jogo adicionado à mão também pode ser aberto pela Steam, e o save dele precisa ser guardado.
     const olhar = (!SERVIDOR || conta.conectada) && (biblioteca.steam.ativa || biblioteca.listar().some((j) => j.tipo !== 'emulador'))
@@ -1420,6 +1425,11 @@ export function registrarJogos(): Jogos {
       sessoes.terminar(contadoPelaSteam)
     } else if (abertoNaSteam) void saves.jogoFechou(PREFIXO_STEAM + abertoNaSteam)
     contadoPelaSteam = null
+    // A Steam demora um pouco para contar as horas, e é por elas que o Kymera sabe que há conquistas novas.
+    if (abertoNaSteam && conta.conectada) {
+      clearTimeout(esperaDaConta)
+      esperaDaConta = setTimeout(() => void conta.atualizar().then(atualizarConquistas), ESPERA_DA_CONTA_MS)
+    }
     abertoNaSteam = appId
     abertoNaSteamDesde = Date.now()
     if (appId) contarPelaSteam(appId)

@@ -15,6 +15,10 @@ import { descreverFerramentas, procurarFerramentas } from './linux'
 import { ehProcessoDoOverlay, rodarProcessoDoOverlay } from './overlay/processo'
 import { Tela } from './tela'
 
+// O Node só carrega o `performance` no primeiro uso, que seria dentro do primeiro `net.fetch`. Se o depurador dos testes
+// o ler no meio disso, ele fica vazio para sempre, e nenhum pedido à internet funciona mais.
+performance.now()
+
 let janela: BrowserWindow | null = null
 /** Abre a partida de um link. Só existe depois de o aplicativo começar. */
 let abrirPartida: ((codigo: string) => void) | null = null

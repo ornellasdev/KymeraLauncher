@@ -462,6 +462,40 @@ progress::-webkit-progress-value {
   object-fit: cover;
 }
 
+.da-steam {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 34vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.da-steam li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.da-steam li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.da-steam img {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+}
+
+.da-steam p {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
 .para-assistir {
   display: flex;
   align-items: center;

@@ -1,5 +1,6 @@
 import {
   Activity,
+  Check,
   Headphones,
   HeadphoneOff,
   Maximize,
@@ -23,7 +24,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { LETRAS_POR_MENSAGEM } from '../../../compartilhado/api'
-import { OPACIDADE_MINIMA, teclasDoAtalho, type EstadoDoOverlay, type Peca, type PedidoDoOverlay, type PessoaNoOverlay } from '../../../compartilhado/overlay'
+import { OPACIDADE_MINIMA, teclasDoAtalho, type EstadoDoOverlay, type ListaNoOverlay, type Peca, type PedidoDoOverlay, type PessoaNoOverlay } from '../../../compartilhado/overlay'
 import { Foto } from '../componentes/ListaAmigos'
 import { NomeDaPessoa } from '../componentes/Verificado'
 import logo from '../logo-pequena.svg'
@@ -265,10 +266,10 @@ function Presente({ pessoa }: { pessoa: PessoaNoOverlay }) {
 }
 
 function Conquistas({ estado }: { estado: EstadoDoOverlay }) {
-  const { jogo, conquistas } = estado.cena
+  const { jogo, conquistas, daSteam } = estado.cena
   return (
     <QuadroFixavel peca="conquistas" estado={estado} titulo={t('Conquistas')} detalhe={jogo?.nome} icone={<Trophy aria-hidden size={22} className="ouro" />}>
-      {jogo?.conquistas ? (
+      {jogo?.conquistas && (
         <>
           <Progresso {...jogo.conquistas} />
           {conquistas.length > 0 && (
@@ -281,10 +282,46 @@ function Conquistas({ estado }: { estado: EstadoDoOverlay }) {
             </ul>
           )}
         </>
+      )}
+      {!jogo ? (
+        <p className="nada">{t('Abra um jogo para ver as conquistas dele.')}</p>
+      ) : daSteam === 'buscando' ? (
+        <p className="nada">{t('Buscando as conquistas…')}</p>
+      ) : daSteam === 'falhou' ? (
+        <p className="nada">{t('A Steam não respondeu. Abra o overlay de novo para tentar outra vez.')}</p>
+      ) : daSteam && daSteam.total > 0 ? (
+        <DaSteam {...daSteam} />
       ) : (
-        <p className="nada">{jogo ? t('O Kymera não tem as conquistas deste jogo.') : t('Abra um jogo para ver as conquistas dele.')}</p>
+        !jogo.conquistas && <p className="nada">{daSteam ? t('Este jogo não tem conquistas na Steam.') : t('O Kymera não tem as conquistas deste jogo.')}</p>
       )}
     </QuadroFixavel>
+  )
+}
+
+function DaSteam({ total, secretas, automatica, conquistas }: ListaNoOverlay) {
+  return (
+    <>
+      <p className="nada">
+        {automatica ? t('Conquistas na Steam: {total}', { total }) : t('Conquistas na Steam: {total}. O Kymera não sabe quais você já fez.', { total })}
+      </p>
+      <ul className="da-steam" aria-label={t('Conquistas na Steam')}>
+        {conquistas.map((c, i) => (
+          <li key={i}>
+            {c.icone ? <img src={c.icone} alt="" loading="lazy" /> : <Trophy aria-hidden size={28} />}
+            <div>
+              <strong>{c.nome}</strong>
+              {c.descricao && <p>{c.descricao}</p>}
+            </div>
+            {c.feita && <Check role="img" aria-label={t('Feita')} size={20} className="verde" />}
+          </li>
+        ))}
+      </ul>
+      {secretas > 0 && (
+        <p className="nada">
+          {secretas === 1 ? t('E mais 1 conquista secreta.') : t('E mais {quantas} conquistas secretas.', { quantas: secretas })}
+        </p>
+      )}
+    </>
   )
 }
 
