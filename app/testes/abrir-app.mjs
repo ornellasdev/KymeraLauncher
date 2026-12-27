@@ -1261,6 +1261,8 @@ try {
   await foto('retro-ligar')
   await botao(dialogo, 'Ligar').click()
   await pagina.getByText('1.245 pontos no hardcore').waitFor()
+  // A tela mostra os pontos antes de a ligação chegar à conta do Kymera.
+  for (let i = 0; i < 50 && !servidor.retro; i++) await pagina.waitForTimeout(100)
   assert.deepEqual(servidor.retro, { usuario: '00ANA', chave: CHAVE })
   await pagina.getByRole('button', { name: /^Sonic the Hedgehog/ }).click()
   await dialogo.getByText('Isso foi fácil').waitFor()
