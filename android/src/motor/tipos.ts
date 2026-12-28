@@ -7,6 +7,7 @@ import type {
   VersaoAnterior
 } from '@app/compartilhado/api'
 import type { Idioma } from '@app/compartilhado/idioma'
+import type { QuemVeRedes, Redes } from '@app/compartilhado/redes'
 import type { Motor as MotorDeAtualizacao } from '@app/main/atualizacao'
 import type { LojaSteam } from '@app/main/loja-steam'
 import type { Partidas } from '@app/main/partidas'
@@ -121,6 +122,9 @@ export interface DadosDaConta {
     fotoEscolhida?: boolean
     descricao?: string
     fundo?: string | null
+    /** Faltam nas contas salvas até a versão 0.48.0. */
+    redes?: Redes
+    redesPara?: QuemVeRedes
     /** Faltam nas contas salvas até a versão 0.23.0. */
     administra?: boolean
     assinatura?: AssinaturaNaTela | null

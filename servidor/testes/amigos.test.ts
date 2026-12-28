@@ -83,6 +83,7 @@ describe('amigos', () => {
       avatar: `https://a/${BIA}.jpg`,
       verificacao: null,
       descricao: '',
+      redes: {},
       estado: 'online',
       // Os aplicativos até a versão 0.46 não contam o tempo.
       jogo: { nome: 'Farol', appId: '100', segundos: null },

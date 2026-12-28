@@ -16,6 +16,7 @@ import type {
 } from '@app/compartilhado/api'
 import type { Idioma } from '@app/compartilhado/idioma'
 import type { Musica } from '@app/compartilhado/musica'
+import type { Rede } from '@app/compartilhado/redes'
 import { Administracao } from '@app/main/administracao'
 import { Anexos } from '@app/main/anexos'
 import { Atualizacao } from '@app/main/atualizacao'
@@ -331,6 +332,7 @@ export class Motor implements ApiDoCelular {
   copiarTexto = (texto: string): Promise<void> => navigator.clipboard.writeText(texto)
   mostrarMusica = (mostrar: boolean) => this.amigos.mostrarMusica(mostrar)
   ouvirMusica = (musica: Musica) => this.amigos.ouvirMusica(musica)
+  abrirRede = (rede: Rede, usuario: string) => this.amigos.abrirRede(rede, usuario)
 
   // Conversas
 

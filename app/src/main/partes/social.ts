@@ -16,6 +16,7 @@ import {
 import { resumir } from '../../compartilhado/anexos'
 import { t } from '../../compartilhado/idioma'
 import { enderecoDaMusica, type Musica } from '../../compartilhado/musica'
+import { enderecoDaRede } from '../../compartilhado/redes'
 import { partidasNoTexto } from '../../compartilhado/partida'
 import { Administracao } from '../administracao'
 import { Amigos, capaDoAmigo, iconeDoAmigo } from '../amigos'
@@ -160,6 +161,17 @@ export class Social {
       } catch (erro) {
         console.error('Não foi possível abrir o Spotify:', erro)
         return { ok: false, erro: 'Não foi possível abrir o Spotify.' }
+      }
+    })
+    atender(CANAIS.abrirRede, async (_, rede: unknown, usuario: unknown): Promise<Resultado> => {
+      const endereco = enderecoDaRede(rede, usuario)
+      try {
+        if (!endereco) throw new Error('fora da lista')
+        await shell.openExternal(endereco)
+        return { ok: true }
+      } catch (erro) {
+        console.error('Não foi possível abrir a rede social:', erro)
+        return { ok: false, erro: 'Não foi possível abrir a rede social.' }
       }
     })
 

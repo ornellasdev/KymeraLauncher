@@ -6,6 +6,7 @@ import { useRetro } from '../useRetro'
 import { CapaDoJogo, NomeDoJogo, TempoDeJogo } from './JogoAberto'
 import { ESTADOS, Foto } from './ListaAmigos'
 import { MusicaDoSpotify } from './MusicaDoSpotify'
+import { RedesDoPerfil } from './RedesDoPerfil'
 import { NomeDaPessoa } from './Verificado'
 import { t } from '../../../compartilhado/idioma'
 
@@ -100,7 +101,7 @@ interface PropsDoQuadro {
 }
 
 function Quadro({ alvo, resumo, aoEntrar, aoSair, aoFechar }: PropsDoQuadro) {
-  const { pessoa, estado, jogo, musica, descricao, aviso } = resumo
+  const { pessoa, estado, jogo, musica, descricao, redes, redesPara, aviso } = resumo
   const quadro = useRef<HTMLDivElement>(null)
 
   // A cada mudança, porque a música ou o jogo que chega muda a altura.
@@ -178,6 +179,11 @@ function Quadro({ alvo, resumo, aoEntrar, aoSair, aoFechar }: PropsDoQuadro) {
         {descricao && (
           <Parte titulo="Bio">
             <p className="descricao">{descricao}</p>
+          </Parte>
+        )}
+        {Object.keys(redes).length > 0 && (
+          <Parte titulo={t('Redes sociais')}>
+            <RedesDoPerfil redes={redes} para={redesPara} soIcones />
           </Parte>
         )}
         {aviso && <p className="aviso-do-mini-perfil">{aviso}</p>}

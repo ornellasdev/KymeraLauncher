@@ -12,6 +12,8 @@ import { Avatar } from './Avatar'
 import { Dialogo } from './Dialogo'
 import { Capa } from './Imagens'
 import { RecortarFoto, Zoom } from './RecortarFoto'
+import { CamposDasRedes } from './RedesDoPerfil'
+import { REDES, REGRAS, lerUsuario, type Redes } from '../../../compartilhado/redes'
 import { t } from '../../../compartilhado/idioma'
 
 interface Props {
@@ -27,6 +29,8 @@ interface Props {
 export function EditarPerfil({ conta, jogos, fundo: fundoAtual, aoSalvar, aoFechar }: Props) {
   const [nome, setNome] = useState(conta.nome)
   const [descricao, setDescricao] = useState(conta.descricao)
+  const [escritas, setEscritas] = useState(conta.redes)
+  const [redesPara, setRedesPara] = useState(conta.redesPara)
   const [fundo, setFundo] = useState(fundoAtual)
   const [nova, setNova] = useState<{ imagem: HTMLCanvasElement; recorte: Recorte } | null>(null)
   const [tirar, setTirar] = useState(false)
@@ -46,10 +50,19 @@ export function EditarPerfil({ conta, jogos, fundo: fundoAtual, aoSalvar, aoFech
   }
 
   const salvar = async () => {
+    const redes: Redes = {}
+    for (const rede of REDES) {
+      if (!escritas[rede]?.trim()) continue
+      const usuario = lerUsuario(rede, escritas[rede])
+      if (!usuario) return { ok: false as const, erro: t('Confira o seu nome de usuário em {rede}.', { rede: REGRAS[rede].nome }) }
+      redes[rede] = usuario
+    }
     const mudancas: MudancasDoPerfil = {
       // Sem mudança, o nome continua acompanhando o da Steam.
       ...(nome.trim() !== conta.nome && { nome }),
       ...(descricao.trim() !== conta.descricao && { descricao }),
+      ...(REDES.some((rede) => redes[rede] !== conta.redes[rede]) && { redes }),
+      ...(redesPara !== conta.redesPara && { redesPara }),
       ...(fundo !== conta.fundo && { fundo }),
       ...(nova ? { foto: gerarFoto(nova.imagem, nova.recorte) } : tirar && { foto: null })
     }
@@ -134,6 +147,7 @@ export function EditarPerfil({ conta, jogos, fundo: fundoAtual, aoSalvar, aoFech
           </span>
         </p>
       </div>
+      <CamposDasRedes escritas={escritas} para={redesPara} aoEscrever={setEscritas} aoMudarPara={setRedesPara} />
       {jogos.length > 0 && <EscolherFundo jogos={jogos} fundo={fundo} aoEscolher={setFundo} />}
     </Dialogo>
   )

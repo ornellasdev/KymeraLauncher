@@ -1,6 +1,7 @@
 import type { AmigosNaTela, PessoaNaTela, Resultado } from '@app/compartilhado/api'
 import { t } from '@app/compartilhado/idioma'
 import { enderecoDaMusica, type Musica } from '@app/compartilhado/musica'
+import { enderecoDaRede, lerRedes, type Rede, type Redes } from '@app/compartilhado/redes'
 import { CapasDasMusicas } from '@app/main/capas-das-musicas'
 import { PedidosNovos } from '@app/main/pedidos-novos'
 import { Avisos } from './avisos'
@@ -14,6 +15,7 @@ interface ListaDeAmigos {
   amigos: (PessoaNaTela & {
     /** Falta nos servidores mais antigos. */
     descricao?: string
+    redes?: Redes
     estado: 'online' | 'ausente' | 'offline'
     jogo: { nome: string; appId: string | null; noCelular?: boolean; segundos?: number | null } | null
     musica?: Musica | null
@@ -136,6 +138,17 @@ export class AmigosDoCelular {
     }
   }
 
+  async abrirRede(rede: Rede, usuario: string): Promise<Resultado> {
+    const endereco = enderecoDaRede(rede, usuario)
+    try {
+      if (!endereco) throw new Error('fora da lista')
+      await this.partes.opcoes.celular.abrirFora({ endereco })
+      return { ok: true }
+    } catch {
+      return { ok: false, erro: t('Não foi possível abrir a rede social.') }
+    }
+  }
+
   private avisar(): void {
     this.mudaram.enviar(this.naTela())
   }
@@ -189,6 +202,7 @@ export class AmigosDoCelular {
       amigos: amigos.map(({ estado, jogo, musica, ...pessoa }) => ({
         ...pessoa,
         descricao: pessoa.descricao ?? '',
+        redes: lerRedes(pessoa.redes),
         // Sem conexão, não dá para saber quem está online.
         estado: this.falhou ? 'offline' : estado,
         jogo:

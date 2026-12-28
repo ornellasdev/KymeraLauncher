@@ -11,6 +11,7 @@ import { Arte } from '@app/renderer/src/componentes/Imagens'
 import { ListaAtividade } from '@app/renderer/src/componentes/ListaAtividade'
 import { SeloDoPlano } from '@app/renderer/src/componentes/Plano'
 import { TituloDoPerfil } from '@app/renderer/src/componentes/Verificado'
+import { RedesDoPerfil } from '@app/renderer/src/componentes/RedesDoPerfil'
 import { Progresso } from '@app/renderer/src/componentes/Progresso'
 import { iniciais } from '@app/renderer/src/formato'
 import { contarConquistas, maisJogados } from '@app/renderer/src/jogos'
@@ -68,6 +69,7 @@ export function Perfil(props: Props) {
           <SeloDoPlano assinatura={conta.assinatura} />
         </div>
         {conta.descricao && <p className="descricao">{conta.descricao}</p>}
+        <RedesDoPerfil redes={conta.redes} para={conta.redesPara} />
       </header>
       <BlocosDoPerfil jogos={jogos} musica={musica} />
       <MeusNumeros jogos={jogos} retro={retro ?? []} nivel={nivel} />

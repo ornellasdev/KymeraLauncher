@@ -7,6 +7,7 @@ import {
   type ResultadoLogin
 } from '@app/compartilhado/api'
 import { idioma, t } from '@app/compartilhado/idioma'
+import { lerRedes } from '@app/compartilhado/redes'
 import type { DadosDoRetro } from '@app/main/retro'
 import { Avisos } from './avisos'
 import type { Colecao } from './conquistas'
@@ -486,6 +487,8 @@ export class ContaDoCelular {
       fotoEscolhida: perfil?.fotoEscolhida ?? false,
       descricao: perfil?.descricao ?? '',
       fundo: perfil?.fundo ?? null,
+      redes: lerRedes(perfil?.redes),
+      redesPara: perfil?.redesPara ?? 'amigos',
       administra: perfil?.administra ?? false,
       assinatura: perfil?.assinatura ?? null,
       verificacao: perfil?.verificacao ?? null,
