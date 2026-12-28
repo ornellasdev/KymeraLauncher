@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -109,6 +109,18 @@ describe('Biblioteca', () => {
     expect(b.favoritos).toEqual(['steam:100'])
     b.favoritar('steam:100', false)
     expect(new Biblioteca(arquivo).favoritos).toEqual([])
+  })
+
+  it('não apaga um arquivo ilegível que não deu para guardar', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    writeFileSync(arquivo, 'ilegível')
+    // Uma pasta no lugar da cópia faz as duas tentativas falharem.
+    vi.spyOn(Date, 'now').mockReturnValue(1)
+    mkdirSync(`${arquivo}.com-erro-1`)
+    const b = new Biblioteca(arquivo)
+    expect(b.listar()).toEqual([])
+    expect(b.adicionar('A', '/a').ok).toBe(false)
+    expect(readFileSync(arquivo, 'utf8')).toBe('ilegível')
   })
 
   it('guarda uma cópia quando o arquivo está corrompido', () => {

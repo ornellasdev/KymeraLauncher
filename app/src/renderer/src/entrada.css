@@ -173,3 +173,18 @@
 .humano [role='alert'] {
   font-weight: 400;
 }
+
+.outros-aparelhos {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: 16px;
+}
+
+.outros-aparelhos p {
+  margin: 0;
+}
+
+.outros-aparelhos p:empty {
+  display: none;
+}

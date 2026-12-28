@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 
 /** Distância mínima entre o quadro e a borda da janela. */
 const MARGEM = 8
+/** Quanto o botão pode andar com a lista antes de o quadro solto, que fica parado, fechar. */
+const LONGE = 80
 
 interface Props {
   nome: string
@@ -67,13 +69,21 @@ export function Menu({ nome, icone, aviso = false, naLinha = false, semBotao = f
       setAberto(false)
       caixa.current?.querySelector('button')?.focus()
     }
+    const altura = () => caixa.current?.getBoundingClientRect().top ?? 0
+    const inicio = altura()
+    // A própria conversa pode rolar um pouco quando as opções da mensagem aparecem.
+    const rolou = () => {
+      if (ponto && Math.abs(altura() - inicio) > LONGE) setAberto(false)
+    }
     window.addEventListener('pointerdown', fora)
+    window.addEventListener('scroll', rolou, true)
     window.addEventListener('keydown', tecla, true)
     return () => {
       window.removeEventListener('pointerdown', fora)
+      window.removeEventListener('scroll', rolou, true)
       window.removeEventListener('keydown', tecla, true)
     }
-  }, [aberto])
+  }, [aberto, ponto])
 
   return (
     <div className={paraCima ? 'menu para-cima' : 'menu'} ref={caixa}>

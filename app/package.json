@@ -1,7 +1,7 @@
 {
   "name": "kymera",
   "productName": "Kymera",
-  "version": "0.47.1",
+  "version": "0.48.0",
   "private": true,
   "desktopName": "kymera.desktop",
   "description": "Launcher social para PC",
@@ -41,5 +41,21 @@
   },
   "engines": {
     "node": ">=24"
+  },
+  "overrides": {
+    "app-builder-lib": {
+      "minimatch": "11.0.12",
+      "semver": "7.8.6",
+      "glob": {
+        "minimatch": "^3.1.5"
+      }
+    },
+    "@electron/universal": {
+      "minimatch": "11.0.12"
+    },
+    "electron-updater": {
+      "semver": "7.8.6"
+    },
+    "tar": "8.1.8"
   }
 }

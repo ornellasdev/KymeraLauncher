@@ -20,3 +20,17 @@ export function acompanhar<T>(
     cancelar()
   }
 }
+
+/** Busca quantas vezes for preciso, e só a resposta do último pedido vale. Uma mais velha pode chegar depois. */
+export function soOUltimo<T>(ver: () => Promise<T>, receber: (valor: T) => void): { buscar(): void; parar(): void } {
+  let vez = 0
+  return {
+    buscar: () => {
+      const esta = ++vez
+      void ver().then((valor) => {
+        if (esta === vez) receber(valor)
+      })
+    },
+    parar: () => void vez++
+  }
+}

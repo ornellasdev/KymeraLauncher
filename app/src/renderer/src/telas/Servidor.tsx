@@ -25,7 +25,7 @@ import type { SalaAberta } from '../voz/chamada'
 import { t } from '../../../compartilhado/idioma'
 
 /** A partir desta largura, a coluna dos membros cabe ao lado das mensagens. */
-const CABEM_OS_MEMBROS = '(min-width: 1181px)'
+const cabemOsMembros = () => window.matchMedia('(min-width: 1181px)').matches
 
 interface Props {
   entrou: boolean
@@ -114,7 +114,7 @@ interface PropsDoCanal {
 function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
   const [membrosFechados, setMembrosFechados] = useGuardado('membros-fechados')
   const [lateral, setLateral] = useState<Lateral | null>(
-    membrosFechados === null && window.matchMedia(CABEM_OS_MEMBROS).matches ? 'membros' : null
+    membrosFechados === null && cabemOsMembros() ? 'membros' : null
   )
   const [alvo, setAlvo] = useState<{ id: number } | null>(null)
   const membro = (id: string) => lidos.membros?.find((m) => m.id === id)
@@ -144,7 +144,8 @@ function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
   const mudarLateral = (nova: Lateral | null) => {
     setLateral(nova)
     // Fechar os membros vale para todos os canais. Trocar pela busca, só por agora.
-    if (lateral === 'membros' && nova === null) setMembrosFechados('sim')
+    // Em uma janela estreita, eles nem abrem sozinhos.
+    if (lateral === 'membros' && nova === null && cabemOsMembros()) setMembrosFechados('sim')
     if (nova === 'membros') setMembrosFechados(null)
   }
   return (
@@ -166,7 +167,7 @@ function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
           qual={lateral}
           membros={lidos}
           aoIr={(id) => setAlvo({ id })}
-          aoFechar={() => mudarLateral(membrosFechados === null ? 'membros' : null)}
+          aoFechar={() => mudarLateral(lateral !== 'membros' && membrosFechados === null && cabemOsMembros() ? 'membros' : null)}
           aoFalhar={aoFalhar}
         />
       )}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   LETRAS_NA_DENUNCIA,
   MOTIVOS_DA_DENUNCIA,
@@ -48,13 +48,18 @@ export function ProvedorDeProtecao({ entrou, aoFalhar, children }: { entrou: boo
   const [denuncias, setDenuncias] = useState<DenunciaNaTela[]>([])
   const [aberto, setAberto] = useState<Aberto | null>(null)
 
+  /** Muda quando a pessoa entra ou sai, para a resposta de uma conta não chegar à outra. */
+  const conta = useRef(0)
+
   const buscarBloqueadas = useCallback(async () => {
+    const esta = conta.current
     const r = await api().bloqueadas()
-    if (r.ok) setBloqueadas(r.pessoas)
+    if (r.ok && esta === conta.current) setBloqueadas(r.pessoas)
   }, [])
   const buscarDenuncias = useCallback(async () => {
+    const esta = conta.current
     const r = await api().denuncias()
-    if (!r.ok) return
+    if (!r.ok || esta !== conta.current) return
     setDenuncias(r.denuncias)
     // Uma decisão nova aparece sozinha, mas não por cima do que a pessoa está fazendo.
     if (r.denuncias.some((d) => d.nova) && !document.querySelector('dialog[open]')) setAberto('denuncias')
@@ -64,7 +69,13 @@ export function ProvedorDeProtecao({ entrou, aoFalhar, children }: { entrou: boo
     void buscarBloqueadas()
     void buscarDenuncias()
     const espera = setInterval(() => document.visibilityState === 'visible' && void buscarDenuncias(), INTERVALO_MS)
-    return () => clearInterval(espera)
+    return () => {
+      clearInterval(espera)
+      conta.current++
+      setBloqueadas([])
+      setDenuncias([])
+      setAberto(null)
+    }
   }, [entrou, buscarBloqueadas, buscarDenuncias])
 
   const bloquear = async (pessoa: PessoaNaTela): Promise<Resultado> => {
@@ -253,7 +264,6 @@ function DialogoDenuncias({ denuncias, aoMudar, aoFechar }: PropsDasDenuncias) {
           if (!r.ok) return r
           await aoMudar()
           setContestando(null)
-          setTexto('')
           return r
         }}
         aoFechar={aoFechar}
@@ -281,7 +291,10 @@ function DialogoDenuncias({ denuncias, aoMudar, aoFechar }: PropsDasDenuncias) {
             {d.trecho && <blockquote>{d.trecho}</blockquote>}
             {d.explicacao && !d.emAnalise && <p>{t('Motivo da decisão: {explicacao}', { explicacao: d.explicacao })}</p>}
             {d.podeContestar && (
-              <button type="button" className="secundario" onClick={() => setContestando(d)}>
+              <button type="button" className="secundario" onClick={() => {
+                  setTexto('')
+                  setContestando(d)
+                }}>
                 {t('Contestar')}
               </button>
             )}

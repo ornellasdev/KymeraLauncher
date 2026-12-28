@@ -65,15 +65,13 @@ export function FormasDeEntrar({ conta, aoFalhar }: Props) {
           </>
         )
       )}
-      <p className="nota">
-        {t('Perdeu um aparelho ou usou um que não é seu?')}{' '}
+      <div className="outros-aparelhos">
+        <p className="nota">{t('Perdeu um aparelho ou usou um que não é seu?')}</p>
         <button type="button" className="mais" onClick={() => setSaindo(true)}>
           {t('Sair dos outros aparelhos')}
         </button>
-      </p>
-      <p className="nota" role="status">
-        {saiu && t('Pronto. Agora a sua conta só está aberta aqui.')}
-      </p>
+        <p role="status">{saiu && t('Pronto. Agora a sua conta só está aberta aqui.')}</p>
+      </div>
       {saindo && (
         <Dialogo
           titulo={t('Sair dos outros aparelhos?')}

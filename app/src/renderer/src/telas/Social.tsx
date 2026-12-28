@@ -52,20 +52,6 @@ export function Social({ amigos, conversas, aberta, aoAbrir, lugar, aoIrPara, ab
       </Vazio>
     )
   }
-  if (amigos.amigos.length === 0 && !lugar) {
-    return amigos.situacao === 'pronta' ? (
-      <Vazio icone={Users} titulo={t('Nenhum amigo ainda')} texto={t('As conversas aparecem aqui quando alguém aceitar o seu pedido.')}>
-        <div className="acoes">
-          <button type="button" className="secundario" onClick={abrirPerfil}>
-            {t('Ir para o perfil')}
-          </button>
-        </div>
-      </Vazio>
-    ) : (
-      <p role="status">{t('Buscando os amigos…')}</p>
-    )
-  }
-
   // Quem já conversou vem primeiro, na ordem das conversas.
   const linhas = amigos.amigos
     .map((amigo) => {
@@ -153,8 +139,18 @@ export function Social({ amigos, conversas, aberta, aoAbrir, lugar, aoIrPara, ab
             {conversa}
           </section>
         )
-      ) : (
+      ) : amigos.amigos.length > 0 ? (
         <Vazio icone={MessagesSquare} titulo={t('Escolha um amigo')} texto={t('As mensagens aparecem aqui.')} />
+      ) : amigos.situacao === 'pronta' ? (
+        <Vazio icone={Users} titulo={t('Nenhum amigo ainda')} texto={t('As conversas aparecem aqui quando alguém aceitar o seu pedido.')}>
+          <div className="acoes">
+            <button type="button" className="secundario" onClick={abrirPerfil}>
+              {t('Ir para o perfil')}
+            </button>
+          </div>
+        </Vazio>
+      ) : (
+        <p role="status">{t('Buscando os amigos…')}</p>
       )}
     </div>
   )

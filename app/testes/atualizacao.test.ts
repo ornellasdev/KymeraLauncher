@@ -1,13 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import {
   Atualizacao,
-  hashPublicado,
   ErroAtualizacao,
   INTERVALO_PROCURA_MS,
   type Motor,
   type VersaoNova,
   urlDoFeedDeTeste
 } from '../src/main/atualizacao'
+import { hashPublicado } from '../src/main/integridade'
 
 it('ignora um feed arbitrário em uma compilação empacotada de produção', () => {
   const ambiente = { KYMERA_ATUALIZACOES: 'https://atacante.exemplo/atualizacoes' }

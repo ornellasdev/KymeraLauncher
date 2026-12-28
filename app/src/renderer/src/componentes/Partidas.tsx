@@ -12,6 +12,7 @@ import {
 } from '../../../compartilhado/api'
 import { chaveDoJogo, formatarQuando } from '../../../compartilhado/partida'
 import { matiz } from '../formato'
+import { soOUltimo } from '../acompanhar'
 import { ContextoDasPartidas, useListaDePartidas, usePartidas, type Rascunho } from '../usePartidas'
 import { useMeusServidores } from '../useServidores'
 import { BotaoJogar } from './BotaoJogar'
@@ -145,12 +146,11 @@ export function CartaoDaPartida({ partida, aoFalhar }: { partida: PartidaNaTela;
 export function PartidaDoLink({ codigo, aoFalhar }: { codigo: string; aoFalhar: (erro: string) => void }) {
   const [resultado, setResultado] = useState<ResultadoCom<{ partida: PartidaNaTela }> | null>(null)
   useEffect(() => {
-    let atual = true
-    const buscar = () => void acoes().ver(codigo).then((r) => atual && setResultado(r))
+    const { buscar, parar } = soOUltimo(() => acoes().ver(codigo), setResultado)
     buscar()
     const cancelar = window.kymera.aoMudarPartida((mudou) => mudou === codigo && buscar())
     return () => {
-      atual = false
+      parar()
       cancelar()
     }
   }, [codigo])

@@ -1,4 +1,5 @@
 import type { Procura } from './aprender'
+import { caber } from './drive'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
@@ -181,13 +182,16 @@ function acima(pasta: string, casa: string): string[] {
   return pastas.filter((p) => !PASTAS_COMUNS.has(basename(p).toLowerCase()))
 }
 
-/** O mesmo jogo tem a mesma chave em qualquer computador e loja. */
+/**
+ * O mesmo jogo tem a mesma chave em qualquer computador e loja. Ela cabe na propriedade `jogo` do Google Drive, que corta o
+ * resto: com um nome muito comprido, a cópia voltaria de lá com outra chave.
+ */
 export function chaveDoJogo(jogo: JogoInstalado, dados: DadosDoJogo | null): string {
   if (dados?.steam) return `steam:${dados.steam[0]}`
   if (dados?.gog) return `gog:${dados.gog[0]}`
   if (jogo.origem === 'steam' || jogo.origem === 'gog') return jogo.id
-  if (jogo.origem === 'emulador') return `emulador:${simplificar(jogo.nome) || jogo.id}`
-  return `nome:${simplificar(dados?.nome ?? jogo.nome) || jogo.id}`
+  if (jogo.origem === 'emulador') return caber('jogo', `emulador:${simplificar(jogo.nome) || jogo.id}`)
+  return caber('jogo', `nome:${simplificar(dados?.nome ?? jogo.nome) || jogo.id}`)
 }
 
 /** Pastas do sistema em que os jogos guardam saves. */

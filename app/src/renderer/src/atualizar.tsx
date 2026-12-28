@@ -19,7 +19,8 @@ export function useJanelaDaAtualizacao(atualizacao: AtualizacaoNaTela | null): J
   const [pedida, setPedida] = useState<string | null>(null)
   /** Etapa que a pessoa deixou para depois. Quando o download termina, há um aviso novo. */
   const [adiada, setAdiada] = useState<string | null>(null)
-  const [dispensada, setDispensada] = useState(false)
+  /** Versão que a pessoa mandou instalar pelo botão do topo. Uma mais nova avisa de novo. */
+  const [dispensada, setDispensada] = useState<string | null>(null)
 
   const etapa =
     estado === 'disponivel' || estado === 'baixando'
@@ -28,20 +29,20 @@ export function useJanelaDaAtualizacao(atualizacao: AtualizacaoNaTela | null): J
         ? 'instalar'
         : null
   const aviso = etapa && `${etapa} ${versao}`
-  const sozinha = etapa === 'instalar' ? !dispensada : avisar
+  const sozinha = etapa === 'instalar' ? dispensada !== versao : avisar
   return {
     etapa,
     aberta: aviso !== null && aviso !== adiada && (pedida === versao || sozinha),
     abrir: () => {
       setPedida(versao)
       setAdiada(null)
-      setDispensada(false)
+      setDispensada(null)
     },
     fechar: () => {
       setPedida(null)
       setAdiada(aviso)
     },
-    dispensar: () => setDispensada(true)
+    dispensar: () => setDispensada(versao)
   }
 }
 

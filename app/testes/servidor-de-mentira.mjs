@@ -69,6 +69,8 @@ const PREFIXO = '/functions/v1/kymera'
 export async function criarServidor() {
   /** Com `steamFora`, a lista de jogos falha como no servidor de verdade. */
   const servidorFalso = { steamFora: false, retro: null }
+  /** O KLIPY já falhou uma vez. */
+  let caiu = false
   /** A pessoa saiu, e a sessão não vale mais. */
   let encerrada = false
   let desafio = ''
@@ -157,6 +159,7 @@ export async function criarServidor() {
       return json({ token: 'sessao-certa' })
     }
     if (url.pathname.startsWith('/klipy/')) {
+      if (url.search.includes('inst%C3%A1vel') && !caiu) return json({ result: !(caiu = true) }, 500)
       const achados = buscarNoKlipy(`http://klipy${pedido.url.slice('/klipy'.length)}`)
       return json(achados ?? { result: false }, achados ? 200 : 404)
     }

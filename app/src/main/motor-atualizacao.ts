@@ -4,8 +4,9 @@ import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type { AppUpdater } from 'electron-updater'
-import { ErroAtualizacao, hashPublicado, urlDoFeedDeTeste, type Motor } from './atualizacao'
+import { ErroAtualizacao, urlDoFeedDeTeste, type Motor } from './atualizacao'
 import { limparAmbiente } from './comando'
+import { hashPublicado } from './integridade'
 
 declare const __KYMERA_TESTE_ATUALIZACOES__: boolean
 

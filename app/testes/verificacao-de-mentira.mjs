@@ -38,7 +38,8 @@ export async function mostrarVerificacao(contexto, deOnde = 'https://localhost')
     return rota.fulfill({
       headers: nome === 'verificar' ? cabecalhos(deOnde) : {},
       contentType: TIPOS[arquivo.split('.').at(-1)],
-      body: readFileSync(new URL(arquivo, SITE))
+      // O código também só entrega o token ao aplicativo do celular, que aqui está em outro endereço.
+      body: nome === 'verificar.js' ? readFileSync(new URL(arquivo, SITE), 'utf8').replace('https://localhost', deOnde) : readFileSync(new URL(arquivo, SITE))
     })
   })
 }
