@@ -1651,3 +1651,5 @@ export const CANAIS = {
 
 /** Protocolo interno que entrega imagens à interface, que não acessa a internet. */
 export const PROTOCOLO_CAPA = 'capa'
+/** Endereço da própria interface no computador. O site só deixa este e o do celular mostrarem a verificação humana. */
+export const PROTOCOLO_DA_INTERFACE = 'kymera-app'

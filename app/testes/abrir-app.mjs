@@ -59,7 +59,12 @@ async function abrir() {
   const app = await _electron.launch(
     executavel ? { executablePath: executavel, args, env } : { args: ['.', ...args], env }
   )
-  const pagina = await app.firstWindow()
+  let pagina = await app.firstWindow()
+  // A janela que traz as preferências do endereço antigo abre e fecha antes.
+  for (let n = 0; n < 150 && !pagina.url().includes('/index.html'); n++) {
+    await new Promise((pronto) => setTimeout(pronto, 100))
+    pagina = app.windows().find((janela) => janela.url().includes('/index.html')) ?? pagina
+  }
   pagina.setDefaultTimeout(15_000)
   // A tela do Windows no GitHub é pequena, e janelas estreitas escondem a coluna de amigos.
   await pagina.setViewportSize({ width: 1280, height: 800 })
@@ -290,10 +295,25 @@ try {
   await titulo(pagina, 'Minha biblioteca')
   await pagina.getByRole('heading', { name: 'Órbita' }).waitFor()
 
+  // Até a 0.48.0, a interface abria por `file:`, e as preferências de lá precisam chegar ao endereço novo.
+  await pagina.evaluate(() => localStorage.setItem('teste-novo', 'novo'))
+  await app.evaluate(async ({ app, BrowserWindow }) => {
+    const antiga = new BrowserWindow({ show: false })
+    await antiga.loadFile(`${app.getAppPath()}/out/renderer/vazia.html`)
+    await antiga.webContents.executeJavaScript("localStorage.setItem('teste-antigo', 'antigo'); localStorage.setItem('teste-novo', 'antigo')")
+    antiga.destroy()
+  })
+  rmSync(join(pasta, 'dados', 'interface-propria'))
+
   // A biblioteca continua lá depois de fechar, e o último jogo vai para o início.
   await app.close()
   ;({ app, pagina } = await abrir())
   await titulo(pagina, 'Órbita')
+  assert.ok(pagina.url().startsWith('kymera-app://app/'), pagina.url())
+  assert.deepEqual(
+    await pagina.evaluate(() => ['teste-antigo', 'teste-novo'].map((chave) => localStorage.getItem(chave))),
+    ['antigo', 'novo']
+  )
   await foto('inicio')
 
   rmSync(jogo)
