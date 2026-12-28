@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { acompanhar } from '../src/renderer/src/acompanhar'
+import { acompanhar, soOUltimo } from '../src/renderer/src/acompanhar'
 
 it('não troca um aviso novo pela leitura que chegou atrasada', async () => {
   let responder = (_: string) => {}
@@ -33,4 +33,21 @@ it('não troca um aviso novo pela leitura que chegou atrasada', async () => {
   responder('depois de fechar')
   await Promise.resolve()
   expect(receber).not.toHaveBeenCalled()
+})
+
+it('só vale a resposta do último pedido', async () => {
+  const respostas: ((valor: string) => void)[] = []
+  const receber = vi.fn()
+  const { buscar, parar } = soOUltimo<string>(() => new Promise((pronto) => respostas.push(pronto)), receber)
+  buscar()
+  buscar()
+  respostas[1]!('novo')
+  respostas[0]!('antigo')
+  await Promise.resolve()
+  expect(receber.mock.calls).toEqual([['novo']])
+  buscar()
+  parar()
+  respostas[2]!('depois de fechar')
+  await Promise.resolve()
+  expect(receber).toHaveBeenCalledOnce()
 })

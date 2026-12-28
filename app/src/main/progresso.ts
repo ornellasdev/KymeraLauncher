@@ -17,6 +17,7 @@ import {
   type Registro,
   type Total
 } from '../compartilhado/progresso'
+import { porDeLado } from './ilegivel'
 import type { ConquistaNaLoja } from './loja-steam'
 import type { Drive } from './saves/drive'
 import { simplificar } from './saves/lugares'
@@ -50,7 +51,7 @@ interface Dados extends ProgressoDoComputador {
 const chaveDe = ({ id, nome }: JogoContado) => (ID_DE_LOJA.test(id) ? id : `nome:${simplificar(nome) || id}`)
 const diaLocal = (quando: Date) => quando.toLocaleDateString('sv-SE')
 
-function lerDados(arquivo: string): Dados {
+function lerDados(arquivo: string): Dados & { presa?: boolean } {
   const novos: Dados = { computador: randomUUID(), jogos: [], deFora: [] }
   if (!existsSync(arquivo)) return novos
   try {
@@ -59,31 +60,35 @@ function lerDados(arquivo: string): Dados {
     if (!daqui) throw new Error('formato inesperado')
     return { ...daqui, deFora: (lidos.deFora ?? []).map(lerProgresso).filter((p) => p !== null) }
   } catch (erro) {
-    const copia = `${arquivo}.com-erro-${Date.now()}`
-    console.error(`Progresso ilegível, guardado em ${copia}:`, erro)
-    renameSync(arquivo, copia)
-    return novos
+    return { ...novos, presa: !porDeLado(arquivo, erro) }
   }
 }
 
 /** Conquistas e tempo dos jogos de fora da Steam, somando os computadores da pessoa. Nada do jogo é lido. */
 export class Progresso {
   private arquivo: string
-  private dados: Dados
+  private dados!: Dados
+  /** O arquivo ilegível continua no lugar, e gravar o apagaria. */
+  private presa = false
 
   constructor(private readonly opcoes: Opcoes) {
     this.arquivo = opcoes.arquivo
-    this.dados = lerDados(this.arquivo)
-    this.acertar()
+    this.abrir()
   }
 
   /** Troca para o progresso de outra conta. A biblioteca dela já precisa estar aberta. */
   usar(arquivo: string): void {
     if (arquivo === this.arquivo) return
     this.arquivo = arquivo
-    this.dados = lerDados(arquivo)
-    this.acertar()
+    this.abrir()
     this.opcoes.aoMudar()
+  }
+
+  private abrir(): void {
+    const { presa = false, ...dados } = lerDados(this.arquivo)
+    this.dados = dados
+    this.presa = presa
+    this.acertar()
   }
 
   /** O que a pessoa já fez em um jogo da biblioteca. */
@@ -219,6 +224,7 @@ export class Progresso {
   }
 
   private gravar(): void {
+    if (this.presa) return
     try {
       mkdirSync(dirname(this.arquivo), { recursive: true })
       const temporario = `${this.arquivo}.tmp`

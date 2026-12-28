@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { dirname } from 'node:path'
 import type { ComoAbrir, Jogo, Resultado } from '../compartilhado/api'
 import { ID_DE_LOJA } from '../compartilhado/progresso'
+import { porDeLado } from './ilegivel'
 
 const TAMANHO_MAXIMO_NOME = 120
 const OK: Resultado = { ok: true }
@@ -102,6 +103,8 @@ function lerFavoritos(v: unknown): string[] {
 
 /** Lista de jogos guardada em um arquivo JSON neste computador. */
 export class Biblioteca {
+  /** O arquivo ilegível continua no lugar, e gravar o apagaria. */
+  private presa!: boolean
   private estado: Estado
 
   constructor(private arquivo: string) {
@@ -221,6 +224,7 @@ export class Biblioteca {
   }
 
   private ler(): Estado {
+    this.presa = false
     if (!existsSync(this.arquivo)) return ESTADO_INICIAL
     try {
       const dados: unknown = JSON.parse(readFileSync(this.arquivo, 'utf8'))
@@ -233,10 +237,7 @@ export class Biblioteca {
         favoritos: lerFavoritos(favoritos)
       }
     } catch (erro) {
-      // Guarda o arquivo com problema em vez de apagá-lo na próxima gravação.
-      const copia = `${this.arquivo}.com-erro-${Date.now()}`
-      console.error(`Biblioteca ilegível, guardada em ${copia}:`, erro)
-      renameSync(this.arquivo, copia)
+      this.presa = !porDeLado(this.arquivo, erro)
       return ESTADO_INICIAL
     }
   }
@@ -245,6 +246,7 @@ export class Biblioteca {
   private gravar(mudanca: Partial<Estado>): Resultado {
     const estado = { ...this.estado, ...mudanca }
     try {
+      if (this.presa) throw new Error('o arquivo ilegível continua no lugar')
       mkdirSync(dirname(this.arquivo), { recursive: true })
       const temporario = `${this.arquivo}.tmp`
       writeFileSync(temporario, JSON.stringify({ versao: 5, ...estado }, null, 2))

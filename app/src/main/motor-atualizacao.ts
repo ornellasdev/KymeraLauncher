@@ -1,16 +1,20 @@
 import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { createReadStream, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type { AppUpdater } from 'electron-updater'
-import { ErroAtualizacao, type Motor } from './atualizacao'
+import { ErroAtualizacao, urlDoFeedDeTeste, type Motor } from './atualizacao'
 import { limparAmbiente } from './comando'
+import { hashPublicado } from './integridade'
+
+declare const __KYMERA_TESTE_ATUALIZACOES__: boolean
 
 type Instalacao = 'appimage' | 'pacman' | 'nsis'
 
 /** Como esta cópia foi instalada, ou `null` se ela não se atualiza sozinha. */
 function descobrirInstalacao(): Instalacao | null {
-  // Vazia, a variável desliga a procura. Com um endereço, troca o lugar das versões, para testes.
+  // Vazia, a variável desliga a procura. Com um endereço, troca o lugar das versões nas compilações de teste.
   if (!app.isPackaged || process.env.KYMERA_ATUALIZACOES === '') return null
   // A Microsoft Store atualiza sozinha o que instala.
   if (process.platform === 'win32') return process.windowsStore ? null : 'nsis'
@@ -52,9 +56,16 @@ async function criarAtualizador(instalacao: Instalacao): Promise<AppUpdater> {
   atualizador.autoInstallOnAppQuit = false
   // Sem alguém ouvindo, um erro derrubaria o aplicativo. Quem chama já recebe a falha.
   atualizador.on('error', () => {})
-  const endereco = process.env.KYMERA_ATUALIZACOES
+  const buildDeTeste = typeof __KYMERA_TESTE_ATUALIZACOES__ !== 'undefined' && __KYMERA_TESTE_ATUALIZACOES__
+  const endereco = urlDoFeedDeTeste(process.env, app.isPackaged, buildDeTeste)
   if (endereco) atualizador.setFeedURL({ provider: 'generic', url: endereco })
   return atualizador
+}
+
+async function hashSha512(arquivo: string): Promise<Buffer> {
+  const hash = createHash('sha512')
+  for await (const parte of createReadStream(arquivo)) hash.update(parte)
+  return hash.digest()
 }
 
 export function criarMotor(): Motor | null {
@@ -63,7 +74,15 @@ export function criarMotor(): Motor | null {
 
   let carregado: Promise<AppUpdater> | undefined
   const carregar = () => (carregado ??= criarAtualizador(instalacao))
-  let baixado = ''
+  let publicados: { url: string; sha512?: string }[] = []
+  let baixado: { arquivo: string; hash: Buffer } | null = null
+
+  /** O arquivo espera no disco até a pessoa instalar, então é conferido ao chegar e outra vez antes de abrir. */
+  async function conferir(): Promise<string> {
+    if (baixado && (await hashSha512(baixado.arquivo).catch(() => null))?.equals(baixado.hash)) return baixado.arquivo
+    baixado = null
+    throw new ErroAtualizacao('A atualização não passou pela verificação de integridade.')
+  }
 
   return {
     pedeSenha: instalacao === 'pacman',
@@ -71,7 +90,8 @@ export function criarMotor(): Motor | null {
     async procurar() {
       const resposta = await (await carregar()).checkForUpdates()
       if (!resposta?.isUpdateAvailable) return null
-      const { version, releaseNotes } = resposta.updateInfo
+      const { version, releaseNotes, files } = resposta.updateInfo
+      publicados = files
       return { versao: version, notas: typeof releaseNotes === 'string' ? releaseNotes : '' }
     },
 
@@ -80,7 +100,13 @@ export function criarMotor(): Motor | null {
       const ouvir = ({ percent }: { percent: number }) => aoProgredir(percent)
       atualizador.on('download-progress', ouvir)
       try {
-        baixado = (await atualizador.downloadUpdate())[0] ?? ''
+        // Uma busca de rotina pode trocar a lista no meio do download.
+        const lista = publicados
+        const arquivo = (await atualizador.downloadUpdate())[0] ?? ''
+        const hash = hashPublicado(lista, arquivo)
+        if (!hash) throw new ErroAtualizacao('Não foi possível verificar a integridade da atualização.')
+        baixado = { arquivo, hash }
+        await conferir()
       } finally {
         atualizador.off('download-progress', ouvir)
       }
@@ -88,8 +114,9 @@ export function criarMotor(): Motor | null {
 
     async instalar() {
       const atualizador = await carregar()
+      const arquivo = await conferir()
       if (instalacao === 'pacman') {
-        await instalarComPacman(baixado)
+        await instalarComPacman(arquivo)
         app.relaunch()
         app.quit()
         return

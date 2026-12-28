@@ -1,0 +1,27 @@
+name: Auditoria
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  pull_request:
+    paths: ['**/package.json', '**/package-lock.json', '.github/workflows/auditoria.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependencias:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        pasta: ['.', app, android, servidor]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm audit --audit-level=high
+        working-directory: ${{ matrix.pasta }}

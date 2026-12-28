@@ -5,6 +5,8 @@ import { limparAmbiente } from './comando'
 
 const executar = promisify(execFile)
 const OLHAR_MS = 10_000
+/** O PowerShell pode cair quando o Windows reinicia os controles de mídia. */
+const ESPERA_PARA_REABRIR_MS = 60_000
 const LIMITE_DA_IMAGEM = 1024 * 1024
 
 /** O endereço padrão dos tocadores no Linux: https://specifications.freedesktop.org/mpris-spec/latest/ */
@@ -126,12 +128,15 @@ export class Spotify {
   private relogio: NodeJS.Timeout | undefined
   private roteiro: ChildProcess | null = null
 
-  constructor(private readonly aoMudar: () => void) {}
+  constructor(
+    private readonly aoMudar: () => void,
+    private readonly abrir = abrirRoteiro
+  ) {}
 
   ligar(ligado: boolean): void {
     if (ligado === this.ligado) return
     this.ligado = ligado
-    clearInterval(this.relogio)
+    clearTimeout(this.relogio)
     this.roteiro?.kill()
     this.roteiro = null
     this.tocando = null
@@ -152,7 +157,7 @@ export class Spotify {
   }
 
   private ouvirWindows(): void {
-    const roteiro = abrirRoteiro()
+    const roteiro = this.abrir()
     this.roteiro = roteiro
     let resto = ''
     roteiro.stdout.on('data', (dados: Buffer) => {
@@ -163,7 +168,9 @@ export class Spotify {
     roteiro.stderr.on('data', (erro: Buffer) => console.error('Spotify:', erro.toString()))
     roteiro.once('error', (erro) => console.error('Spotify:', erro))
     roteiro.once('close', () => {
-      if (this.roteiro === roteiro) this.mudar(null)
+      if (this.roteiro !== roteiro) return
+      this.mudar(null)
+      this.relogio = setTimeout(() => this.ouvirWindows(), ESPERA_PARA_REABRIR_MS)
     })
   }
 

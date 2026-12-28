@@ -2,7 +2,7 @@
 
 Faz o login com a Steam, entrega o perfil, a biblioteca completa e as conquistas da conta ao aplicativo e cuida dos amigos. É uma [Edge Function](https://supabase.com/docs/guides/functions) do Supabase, em TypeScript, no projeto Kymera. O aplicativo chega a ela por `https://kymera.ornsoft.com.br/api`, que o [`site/`](../site/README.md) repassa ao Supabase.
 
-O código fica em `supabase/functions/kymera`. Os testes rodam no Node.js 22.18 ou mais novo e no Deno, que o Supabase usa:
+O código fica em `supabase/functions/kymera`. Os testes rodam no Node.js 24 ou mais novo e no Deno, que o Supabase usa:
 
 ```sh
 npm install
@@ -66,7 +66,13 @@ O servidor confere cada token com o Cloudflare: ele vale uma vez, por 5 minutos,
 
 Tudo isso só liga com `TURNSTILE_SECRET` salvo, e apagá-lo desliga. A chave secreta fica no [painel do Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile), em "Kymera login". A pública está em `site/publico/verificar.js`. Antes de salvar a secreta, publique o site e a versão do aplicativo que mostra a página. Em `/saude`, `"humano":true` diz que a verificação está ligada.
 
-As respostas da Steam ficam na memória por até 5 minutos. Como a sessão é só um texto assinado, sair apaga a sessão do computador, mas não a invalida no servidor antes do prazo.
+As respostas da Steam ficam na memória por até 5 minutos. 
+
+A sessão é um texto assinado, com a conta e o prazo. Sair a encerra também aqui: `POST /eu/sessao/encerrar` guarda um resumo dela, que não serve para entrar, até o dia em que ela venceria. `POST /eu/sessoes/encerrar` encerra todas as outras da conta, para quem perdeu um aparelho. Uma sessão encerrada recebe 401.
+
+As sessões são assinadas com a chave secreta do Supabase. Para trocá-la sem desconectar ninguém, salve a chave antiga no segredo `SEGREDO_ANTERIOR`: as novas saem com a chave nova, e as antigas valem até vencer. Depois de 90 dias, apague-o. Se a chave antiga vazou, não use `SEGREDO_ANTERIOR`, porque quem a tem conseguiria criar sessões. O que está cifrado com ela, como a permissão do Google Drive e a chave do RetroAchievements, precisa ser ligado de novo.
+
+Cada resposta leva um número em `Kymera-Pedido`. Uma falha vai para os registros do Supabase em uma linha de JSON com esse número, o método e o molde da rota, sem o endereço nem a conta.
 
 ## Contas
 
@@ -74,7 +80,7 @@ A conta do Kymera é uma linha em `pessoas`, e cada forma de entrar é uma linha
 
 Se o login já for de outra conta, o servidor recusa e o aplicativo pergunta se deve juntar as duas. Só dá para juntar quem provou que entra nas duas, e só se elas não tiverem logins do mesmo tipo. Os amigos e os logins vêm para a conta aberta, e a outra é apagada.
 
-As sessões das versões até a 0.15.0 só dizem o SteamID. Elas continuam valendo e levam à conta que tem essa Steam.
+As sessões das versões até a 0.15.0 só dizem o SteamID. Elas continuam valendo e levam à conta que tem essa Steam, até vencerem. As últimas são de dezembro de 2026 e vencem até o fim de março de 2027. Então, esse caminho pode sair do código.
 
 ## Perfil
 

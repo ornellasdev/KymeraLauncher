@@ -16,6 +16,8 @@ export function EscolherGif({ aoEscolher }: { aoEscolher: (gif: GifNaTela) => vo
   /** Muda a cada busca, para uma resposta atrasada não valer. */
   const vez = useRef(0)
   const proxima = useRef<number | null>(null)
+  /** A página que falhou, para pedir de novo. */
+  const [falhou, setFalhou] = useState(1)
 
   const buscar = async (termo: string, pagina: number) => {
     const esta = vez.current
@@ -23,7 +25,7 @@ export function EscolherGif({ aoEscolher }: { aoEscolher: (gif: GifNaTela) => vo
     const resultado = await window.kymera.anexos.buscarGifs(termo, pagina)
     if (esta !== vez.current) return
     setErro(resultado.ok ? null : resultado.erro)
-    if (!resultado.ok) return
+    if (!resultado.ok) return setFalhou(pagina)
     proxima.current = resultado.temMais ? pagina + 1 : null
     setAchados((antes) => {
       if (pagina === 1 || !antes) return resultado.gifs
@@ -42,6 +44,10 @@ export function EscolherGif({ aoEscolher }: { aoEscolher: (gif: GifNaTela) => vo
   }, [termo])
   useEffect(() => () => void vez.current++, [])
 
+  const tentarDeNovo = () => {
+    setErro(null)
+    return buscar(termo, falhou)
+  }
   const aoRolar = () => {
     const { scrollTop, clientHeight, scrollHeight } = lista.current!
     if (proxima.current && scrollTop + clientHeight > scrollHeight - PERTO_DO_FIM) void buscar(termo, proxima.current)
@@ -75,7 +81,15 @@ export function EscolherGif({ aoEscolher }: { aoEscolher: (gif: GifNaTela) => vo
         ))}
         {!achados && !erro && <p role="status">{t('Buscando GIFs…')}</p>}
         {achados?.length === 0 && <p role="status">{t('Nenhum GIF com esse nome.')}</p>}
-        {erro && <p role="alert">{erro}</p>}
+        {erro && (
+          // Os cliques daqui não escolhem nada, então o quadro continua aberto.
+          <div role="alert" onClick={(e) => e.stopPropagation()}>
+            <p>{erro}</p>
+            <button type="button" className="secundario" onClick={() => void tentarDeNovo()}>
+              {t('Tentar de novo')}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

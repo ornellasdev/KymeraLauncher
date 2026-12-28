@@ -31,6 +31,8 @@ test('repassa caminho, consulta, método, corpo e sessão', async () => {
   assert.equal(pedidos[0].headers.get('Authorization'), 'Bearer xyz')
   assert.equal(await pedidos[0].text(), '{"codigo":"c"}')
   assert.deepEqual(await resposta.json(), { token: 'abc' })
+  assert.equal(resposta.headers.get('Strict-Transport-Security'), 'max-age=31536000; includeSubDomains')
+  assert.equal(resposta.headers.get('Permissions-Policy'), 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
 })
 
 test('entrega o redirecionamento ao navegador em vez de segui-lo', async () => {
@@ -48,6 +50,40 @@ test('não troca cookies entre o domínio e o Supabase', async () => {
   )
   assert.equal(pedidos[0].headers.get('Cookie'), null)
   assert.equal(resposta.headers.get('Set-Cookie'), null)
+})
+
+test('aplica limites por IP nas rotas públicas e caras e responde com 429 claro', async () => {
+  const tentativas = []
+  const bloqueio = { limit: async ({ key }) => (tentativas.push(key), { success: false }) }
+  const pedidos = servidorFalso(Response.json({ ok: true }))
+  const resposta = await worker.fetch(
+    new Request('https://kymera.ornsoft.com.br/api/email', { headers: { 'CF-Connecting-IP': '192.0.2.1', 'Kymera-Idioma': 'en' } }),
+    { AUTENTICACAO: bloqueio }
+  )
+  assert.equal(resposta.status, 429)
+  assert.equal(resposta.headers.get('Retry-After'), '60')
+  assert.match((await resposta.json()).erro, /Wait a minute/)
+  assert.deepEqual(tentativas, ['AUTENTICACAO:192.0.2.1'])
+  assert.equal(pedidos.length, 0)
+})
+
+test('cada caminho tem o seu limite, e o login no navegador recebe texto', async () => {
+  servidorFalso(Response.json({ ok: true }))
+  const nomes = ['AUTENTICACAO', 'BIBLIOTECA', 'CONQUISTAS', 'IMAGENS']
+  const limiteDe = async (caminho) => {
+    let usado = null
+    const env = Object.fromEntries(nomes.map((nome) => [nome, { limit: async () => ((usado = nome), { success: false }) }]))
+    const resposta = await worker.fetch(new Request(`https://kymera.ornsoft.com.br${caminho}`), env)
+    return [usado, resposta.status, resposta.headers.get('Content-Type')?.split(';')[0]]
+  }
+  assert.deepEqual(await limiteDe('/api/entrar?porta=1'), ['AUTENTICACAO', 429, 'text/plain'])
+  assert.deepEqual(await limiteDe('/api/email/conferir'), ['AUTENTICACAO', 429, 'application/json'])
+  assert.deepEqual(await limiteDe('/api/eu/jogos'), ['BIBLIOTECA', 429, 'application/json'])
+  assert.deepEqual(await limiteDe('/api/eu/conquistas/620'), ['CONQUISTAS', 429, 'application/json'])
+  assert.deepEqual(await limiteDe('/api/eu/imagens'), ['IMAGENS', 429, 'application/json'])
+  assert.deepEqual((await limiteDe('/api/eu/amigos')).slice(0, 2), [null, 200])
+  // A volta do login vem do provedor, e perdê-la obrigaria a pessoa a começar de novo.
+  assert.equal((await limiteDe('/api/entrar/volta'))[0], null)
 })
 
 test('fora de /api/ responde 404 sem chamar o servidor', async () => {

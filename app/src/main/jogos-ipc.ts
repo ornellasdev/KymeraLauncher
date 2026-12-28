@@ -1208,11 +1208,13 @@ export function registrarJogos(): Jogos {
     conta.sair()
   }
   atender(CANAIS.sair, () => {
-    // O pedido já leva a sessão, então a saída não precisa esperar.
-    void amigos.despedir()
-    void voz.despedir()
+    // Os pedidos já levam a sessão, então a saída não precisa esperar. Ela só é encerrada depois deles.
+    const { sessao } = conta
+    const despedidas = Promise.allSettled([amigos.despedir(), voz.despedir()])
+    if (sessao) void despedidas.then(() => conta.encerrar(sessao))
     sair()
   })
+  atender(CANAIS.sairDosOutros, () => conta.sairDosOutros())
 
   atender(CANAIS.verAmigos, (): AmigosNaTela => amigos.naTela())
   atender(CANAIS.adicionarAmigo, (_, codigo: unknown) => amigos.adicionar(String(codigo)))

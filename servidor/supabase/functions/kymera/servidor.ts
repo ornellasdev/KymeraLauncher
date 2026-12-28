@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
+import { routePath } from 'hono/route'
 import { secureHeaders } from 'hono/secure-headers'
 import { rotasDeAdministracao } from './administracao.ts'
 import { rotasDeAmigos } from './amigos.ts'
@@ -40,6 +42,9 @@ import {
 /** Nome da função, que o Supabase mantém no começo do caminho. */
 export const PREFIXO = '/kymera'
 
+/** Cabeçalho com o número de cada pedido, que também vai para os registros. */
+const PEDIDO = 'Kymera-Pedido'
+
 const MINUTO = 60
 const DIA = 24 * 60 * MINUTO
 
@@ -51,6 +56,8 @@ const LISTA_DE_JOGOS = /^\d{1,10}(,\d{1,10}){0,19}$/
 export interface Configuracao {
   chaveSteam: string
   segredo: string
+  /** O segredo de antes, durante uma troca. As sessões assinadas com ele continuam valendo. */
+  segredoAnterior?: string | null
   /** Endereço em que a internet vê este servidor, sem barra no fim. */
   enderecoPublico: string
   banco: Banco
@@ -88,9 +95,18 @@ function enderecoDoAplicativo(estado: Record<string, string>, resposta: { codigo
   return `${base}?${new URLSearchParams(resposta)}`
 }
 
+/** Uma falha em uma linha só, para achar nos registros. Leva o molde da rota, e nunca o endereço, que pode dizer quem é. */
+function registrar(c: Context, erro: unknown): void {
+  const { name, message, stack } = erro instanceof Error ? erro : new Error(String(erro))
+  console.error(
+    JSON.stringify({ pedido: c.res.headers.get(PEDIDO), metodo: c.req.method, rota: routePath(c, -1), erro: name, mensagem: message, pilha: stack })
+  )
+}
+
 export function criarServidor({
   chaveSteam,
   segredo,
+  segredoAnterior = null,
   enderecoPublico,
   banco,
   provedores = {},
@@ -105,7 +121,7 @@ export function criarServidor({
   gifs = null,
   buscar = fetch
 }: Configuracao) {
-  const selo = new Selo(segredo)
+  const selo = new Selo(segredo, segredoAnterior)
   const steam = new ApiSteam(chaveSteam, buscar)
   const perfis = new Memoria<PerfilSteam>(5 * MINUTO * 1000)
   const jogos = new Memoria<JogoDaConta[] | null>(5 * MINUTO * 1000)
@@ -128,6 +144,10 @@ export function criarServidor({
     c.header('Cross-Origin-Resource-Policy', 'cross-origin')
   })
   app.use(secureHeaders({ referrerPolicy: 'no-referrer' }))
+  app.use((c, next) => {
+    c.header(PEDIDO, randomUUID())
+    return next()
+  })
   // Uma mensagem de 2.000 letras com emojis, aspas e um GIF passa de 8 KB.
   const limite = bodyLimit({ maxSize: 32 * 1024 })
   // A descrição de uma conexão com voz e tela pode passar de 8 KB.
@@ -152,10 +172,10 @@ export function criarServidor({
   app.onError((erro, c) => {
     if (erro instanceof HTTPException) return erro.getResponse()
     if (erro instanceof ErroSteam) {
-      console.error('Steam:', erro.message)
+      registrar(c, erro)
       return c.json({ erro: 'A Steam não respondeu. Tente de novo em alguns minutos.' }, 502)
     }
-    console.error(erro)
+    registrar(c, erro)
     return c.json({ erro: 'O servidor falhou.' }, 500)
   })
 
@@ -286,9 +306,11 @@ export function criarServidor({
     const token = /^Bearer (\S+)$/.exec(c.req.header('Authorization') ?? '')?.[1]
     const sessao = token && selo.ler('sessao', token)
     if (!sessao) throw falha(401, 'Entre de novo na sua conta.')
+    const identificada = selo.identificar(token)
+    c.set('sessao', identificada)
     const conta = async () => {
-      const aberta = await contas.abrir(sessao)
-      if (!aberta) throw falha(401, 'Entre de novo na sua conta.')
+      const aberta = await contas.abrir(sessao, identificada)
+      if (!aberta || aberta.encerrada) throw falha(401, 'Entre de novo na sua conta.')
       // Com 401, o aplicativo sai da conta.
       if (aberta.suspensa) throw falha(401, avisoDeSuspensao(aberta))
       return aberta

@@ -1,6 +1,7 @@
 import { Bell, BellOff, Pin, Search, Users, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import type { CanalNaTela, MembroNaTela, MensagemNaTela, ServidorNaTela } from '../../../compartilhado/api'
+import { soOUltimo } from '../acompanhar'
 import { corDoNome, formatarDia, formatarHora } from '../mensagens'
 import { Miniaturas } from './Anexos'
 import { Foto } from './ListaAmigos'
@@ -81,14 +82,13 @@ export function LateralDoCanal({ servidor, canal, qual, membros, aoIr, aoFechar,
     <aside className="lateral-do-canal" aria-label={NOMES[qual]}>
       <header>
         <h2>{NOMES[qual]}</h2>
-        {qual === 'membros' ? (
-          <BotaoConvidar servidor={servidor} />
-        ) : (
-          // O gesto de voltar do celular fecha por este botão.
+        <div>
+          {qual === 'membros' && <BotaoConvidar servidor={servidor} />}
+          {/* O gesto de voltar do celular fecha por este botão. */}
           <button type="button" className="icone" data-volta aria-label={t('Fechar')} title={t('Fechar')} onClick={aoFechar}>
             <X aria-hidden size={22} />
           </button>
-        )}
+        </div>
       </header>
       {qual === 'membros' && <MembrosDoServidor servidor={servidor} {...membros} aoFalhar={aoFalhar} />}
       {qual === 'fixadas' && <Fixadas canal={canal} cuida={servidor.papel !== 'membro'} aoIr={aoIr} />}
@@ -101,17 +101,17 @@ function Fixadas({ canal, cuida, aoIr }: { canal: CanalNaTela; cuida: boolean; a
   const [mensagens, setMensagens] = useState<MensagemNaTela[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
-    let atual = true
-    const buscar = async () => {
-      const resultado = await window.kymera.servidores.verFixadas(canal.id)
-      if (!atual) return
-      setErro(resultado.ok ? null : resultado.erro)
-      if (resultado.ok) setMensagens(resultado.mensagens)
-    }
-    void buscar()
-    const cancelar = window.kymera.aoMudarCanal((mudou) => mudou === canal.id && void buscar())
+    const { buscar, parar } = soOUltimo(
+      () => window.kymera.servidores.verFixadas(canal.id),
+      (resultado) => {
+        setErro(resultado.ok ? null : resultado.erro)
+        if (resultado.ok) setMensagens(resultado.mensagens)
+      }
+    )
+    buscar()
+    const cancelar = window.kymera.aoMudarCanal((mudou) => mudou === canal.id && buscar())
     return () => {
-      atual = false
+      parar()
       cancelar()
     }
   }, [canal.id])

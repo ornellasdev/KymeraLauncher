@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import type { Resultado } from '../../compartilhado/api'
 import {
@@ -63,6 +63,7 @@ export class Overlay implements ApiDoOverlay {
   private experimentando = false
   /** As janelas não abriram para este jogo, e não adianta insistir. */
   private falhou = false
+  private gravando: Promise<Resultado> = Promise.resolve({ ok: true })
   private aberto = false
   private atalhoOcupado = false
   private cena: CenaDoOverlay = CENA_VAZIA
@@ -309,10 +310,19 @@ export class Overlay implements ApiDoOverlay {
     this.avisos = this.avisos.filter((a) => a.id !== id)
   }
 
-  private async gravar(): Promise<Resultado> {
+  /** Uma gravação espera a outra, para a última escolha ser a que fica. */
+  private gravar(): Promise<Resultado> {
+    this.gravando = this.gravando.then(() => this.gravarAgora())
+    return this.gravando
+  }
+
+  private async gravarAgora(): Promise<Resultado> {
     try {
       await mkdir(dirname(this.opcoes.arquivo), { recursive: true })
-      await writeFile(this.opcoes.arquivo, JSON.stringify(this.config))
+      // Troca o arquivo de uma vez, para uma queda não deixar metade dele.
+      const temporario = `${this.opcoes.arquivo}.tmp`
+      await writeFile(temporario, JSON.stringify(this.config))
+      await rename(temporario, this.opcoes.arquivo)
       return { ok: true }
     } catch (erro) {
       console.error('Não foi possível guardar os ajustes do overlay:', erro)

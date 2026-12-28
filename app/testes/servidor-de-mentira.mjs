@@ -69,6 +69,10 @@ const PREFIXO = '/functions/v1/kymera'
 export async function criarServidor() {
   /** Com `steamFora`, a lista de jogos falha como no servidor de verdade. */
   const servidorFalso = { steamFora: false, retro: null }
+  /** O KLIPY já falhou uma vez. */
+  let caiu = false
+  /** A pessoa saiu, e a sessão não vale mais. */
+  let encerrada = false
   let desafio = ''
   let provedor = 'steam'
   /** Verificações já usadas, porque cada uma vale uma vez. */
@@ -151,15 +155,19 @@ export async function criarServidor() {
       }
       if (!ligando) Object.assign(conta, { id: `conta-${provedor}`, nome: 'Jogador', logins: [], semNome: true })
       entrarCom(provedor)
+      encerrada = false
       return json({ token: 'sessao-certa' })
     }
     if (url.pathname.startsWith('/klipy/')) {
+      if (url.search.includes('inst%C3%A1vel') && !caiu) return json({ result: !(caiu = true) }, 500)
       const achados = buscarNoKlipy(`http://klipy${pedido.url.slice('/klipy'.length)}`)
       return json(achados ?? { result: false }, achados ? 200 : 404)
     }
-    if (pedido.headers.authorization !== 'Bearer sessao-certa') {
+    if (encerrada || pedido.headers.authorization !== 'Bearer sessao-certa') {
       return json({ erro: 'Entre de novo na sua conta.' }, 401)
     }
+    if (url.pathname === `${PREFIXO}/eu/sessao/encerrar`) return json({ ok: (encerrada = true) })
+    if (url.pathname === `${PREFIXO}/eu/sessoes/encerrar`) return json({ ok: true })
     if (url.pathname.startsWith(`${PREFIXO}/eu/logins/`)) {
       conta.logins = conta.logins.filter((l) => !url.pathname.endsWith(`/${l.provedor}`))
       return json({ token: 'sessao-certa' })

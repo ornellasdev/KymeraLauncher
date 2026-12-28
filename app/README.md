@@ -1,6 +1,6 @@
 # Kymera Launcher
 
-Launcher em Electron, React e TypeScript para Windows e Linux. Requer Node.js 22.
+Launcher em Electron, React e TypeScript para Windows e Linux. Requer Node.js 24.
 
 ```sh
 npm install
@@ -79,7 +79,7 @@ O Kymera procura uma versão nova 5 segundos depois de abrir e a cada 15 minutos
 
 Para publicar uma versão, mude `version` em `package.json` e escreva as novidades em `build/novidades.md`, com o número da versão no título. As novidades que estavam ali passam para o começo de `build/historico.md`, que o aplicativo mostra em "Versões anteriores". Quando a mudança chega à `main`, o fluxo "Publicar versão" gera os pacotes e cria a versão no GitHub. As mesmas novidades aparecem no pop-up do aplicativo.
 
-`KYMERA_ATUALIZACOES` troca o endereço das versões ou, vazia, desliga a procura.
+`KYMERA_ATUALIZACOES`, vazia, desliga a procura de versões. Com um endereço, troca o lugar delas, e só em desenvolvimento ou em uma compilação feita com `KYMERA_TESTE_ATUALIZACOES=1`: as publicadas ignoram o endereço.
 
 ## Linux
 

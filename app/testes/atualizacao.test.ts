@@ -1,5 +1,34 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { Atualizacao, ErroAtualizacao, INTERVALO_PROCURA_MS, type Motor, type VersaoNova } from '../src/main/atualizacao'
+import {
+  Atualizacao,
+  ErroAtualizacao,
+  INTERVALO_PROCURA_MS,
+  type Motor,
+  type VersaoNova,
+  urlDoFeedDeTeste
+} from '../src/main/atualizacao'
+import { hashPublicado } from '../src/main/integridade'
+
+it('ignora um feed arbitrário em uma compilação empacotada de produção', () => {
+  const ambiente = { KYMERA_ATUALIZACOES: 'https://atacante.exemplo/atualizacoes' }
+  expect(urlDoFeedDeTeste(ambiente, true, false)).toBeUndefined()
+  expect(urlDoFeedDeTeste(ambiente, true, true)).toBe(ambiente.KYMERA_ATUALIZACOES)
+  expect(urlDoFeedDeTeste(ambiente, false, false)).toBe(ambiente.KYMERA_ATUALIZACOES)
+})
+
+it('confere o pacote que foi baixado, e não o primeiro da lista', () => {
+  const [appimage, pacman] = [Buffer.alloc(64, 1), Buffer.alloc(64, 2)]
+  const lista = [
+    { url: 'Kymera-9.0.0.AppImage', sha512: appimage.toString('base64') },
+    { url: 'https://exemplo.com/v9/Kymera%209.0.0.pacman?a=1', sha512: pacman.toString('base64') }
+  ]
+  expect(hashPublicado(lista, '/cache/pending/Kymera-9.0.0.AppImage')).toEqual(appimage)
+  expect(hashPublicado(lista, '/cache/pending/Kymera 9.0.0.pacman')).toEqual(pacman)
+  expect(hashPublicado(lista, '/cache/pending/outro-nome.pacman')).toEqual(pacman)
+  expect(hashPublicado(lista, '/cache/pending/Kymera.exe')).toBeNull()
+  expect(hashPublicado([{ url: 'a.exe', sha512: 'curto' }], '/a.exe')).toBeNull()
+  expect(hashPublicado([{ url: 'a.exe' }], '/a.exe')).toBeNull()
+})
 
 function preparar(trocas: Partial<Motor> = {}, jogoAberto = false) {
   const motor: Motor = {

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Catalogo, chaveDoJogo, lugaresDoJogo, type JogoInstalado, type Sistema } from '../src/main/saves/lugares'
+import { caber } from '../src/main/saves/drive'
 
 const catalogo = new Catalogo(join(import.meta.dirname, '../dados/lugares-dos-saves.json'))
 const jogo = (dados: Partial<JogoInstalado>): JogoInstalado => ({
@@ -129,4 +130,13 @@ describe('lugaresDoJogo', () => {
     expect(raizes(sistema('win32'))).toEqual(new Set(['winLocalAppDataLow']))
     expect(raizes(sistema('linux'))).toEqual(new Set(['winLocalAppDataLow', 'xdgConfig']))
   })
+})
+
+it('a chave de um nome muito comprido volta igual do Google Drive', () => {
+  const nome = 'Aventura em uma terra distante '.repeat(8)
+  for (const origem of ['manual', 'emulador'] as const) {
+    const chave = chaveDoJogo({ id: 'x', origem, nome, pasta: null, prefixo: null }, null)
+    expect(caber('jogo', chave)).toBe(chave)
+    expect(chave).toMatch(/^(nome|emulador):aventura/)
+  }
 })

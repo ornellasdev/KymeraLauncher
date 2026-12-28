@@ -10,6 +10,20 @@ import { banco, limparBanco, montarBanco, pg } from './banco-de-teste.ts'
 const SEGREDO = 'segredo-de-teste-com-mais-de-32-letras'
 const JOGO = 620
 const FOTO = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(60), Buffer.from([0xff, 0xd9])]).toString('base64')
+const GIF = (() => {
+  const bytes = Buffer.alloc(28)
+  bytes.write('GIF89a', 0)
+  bytes.writeUInt16LE(200, 6)
+  bytes.writeUInt16LE(100, 8)
+  bytes[13] = 0x2c
+  bytes.writeUInt16LE(200, 18)
+  bytes.writeUInt16LE(100, 20)
+  bytes[23] = 2
+  bytes[24] = 1
+  bytes[25] = 0x44
+  bytes[27] = 0x3b
+  return bytes.toString('base64')
+})()
 
 const guardados = new Set<string>()
 let semCopias = false
@@ -77,11 +91,7 @@ const lerCanal = async (quem: Pessoa) => (await quem.eu('GET', `/canais/${canal}
 const naConversa = async (de: Pessoa, para: Pessoa, corpo: object) =>
   (await de.eu('POST', `/conversas/${para.id}`, { chave: randomUUID(), ...corpo })).corpo.id as number
 const imagem = async (quem: Pessoa) => {
-  const gif = Buffer.alloc(20)
-  gif.write('GIF89a', 0)
-  gif.writeUInt16LE(200, 6)
-  gif.writeUInt16LE(100, 8)
-  return (await quem.eu('POST', '/imagens', { imagem: gif.toString('base64') })).corpo.id as string
+  return (await quem.eu('POST', '/imagens', { imagem: GIF })).corpo.id as string
 }
 const denunciar = (quem: Pessoa, tipo: string, alvo: string | number, mais: object = {}) =>
   quem.eu('POST', '/denuncias', { tipo, alvo, motivo: 'assedio', texto: '', ...mais })

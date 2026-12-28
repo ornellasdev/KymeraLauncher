@@ -16,17 +16,22 @@ function webp(largura: number, altura: number, { sobra = 0, camera = false } = {
   bytes.write('RIFF', 0)
   bytes.writeUInt32LE(bytes.length - 8, 4)
   bytes.write('WEBPVP8X', 8)
-  bytes.writeUInt32LE(10, 16)
+  bytes.writeUInt32LE(10 + sobra, 16)
   bytes[20] = camera ? 0x08 : 0
   bytes.writeUIntLE(largura - 1, 24, 3)
   bytes.writeUIntLE(altura - 1, 27, 3)
   return bytes.toString('base64')
 }
 function gif(largura: number, altura: number): string {
-  const bytes = Buffer.alloc(20)
+  const bytes = Buffer.alloc(28)
   bytes.write('GIF89a', 0)
   bytes.writeUInt16LE(largura, 6)
   bytes.writeUInt16LE(altura, 8)
+  bytes[13] = 0x2c
+  bytes[23] = 2
+  bytes[24] = 1
+  bytes[25] = 0x44
+  bytes[27] = 0x3b
   return bytes.toString('base64')
 }
 
@@ -247,7 +252,6 @@ describe('imagens e GIFs nas mensagens', () => {
     await recusada(null)
     await recusada({ imagem: 'não é base64' })
     await recusada({ imagem: Buffer.from('<svg onload="x">').toString('base64') })
-    await recusada({ imagem: webp(10, 10, { camera: true }) })
     await recusada({ imagem: webp(20_000, 10) })
     await recusada({ imagem: gif(0, 10) })
     await recusada({ imagem: webp(10, 10, { sobra: 3 * 1024 * 1024 }) })
@@ -264,12 +268,55 @@ describe('imagens e GIFs nas mensagens', () => {
     }
     // Feitos pelo Chromium: com perda, 33 por 17, e sem perda, 5 por 300.
     const perda = Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBPVP8 \0\0\0\0'), Buffer.from([0x30, 1, 0, 0x9d, 1, 0x2a, 33, 0, 17, 0])])
-    const semPerda = Buffer.from('RIFF\0\0\0\0WEBPVP8L\0\0\0\0\x2f\0\0\0\0', 'latin1')
+    perda.writeUInt32LE(perda.length - 8, 4)
+    perda.writeUInt32LE(10, 16)
+    const semPerda = Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBPVP8L\0\0\0\0\x2f\0\0\0\0', 'latin1'), Buffer.from([0])])
+    semPerda.writeUInt32LE(semPerda.length - 8, 4)
+    semPerda.writeUInt32LE(5, 16)
     semPerda.writeUInt32LE(4 + 299 * 2 ** 14, 21)
     assert.deepEqual(lados(perda.toString('base64')), [33, 17])
     assert.deepEqual(lados(semPerda.toString('base64')), [5, 300])
     assert.deepEqual(lados(webp(16_384, 1)), [16_384, 1])
     assert.deepEqual(lados(gif(498, 280)), [498, 280])
+  })
+
+  it('tira os dados da câmera e o que vem depois da imagem de um WebP', () => {
+    const parte = (nome: string, dados: string) => {
+      const bytes = Buffer.alloc(8 + dados.length + (dados.length % 2))
+      bytes.write(nome + '....' + dados, 'latin1')
+      bytes.writeUInt32LE(dados.length, 4)
+      return bytes
+    }
+    const base = Buffer.from(webp(10, 10, { camera: true }), 'base64')
+    const quadro = parte('ANMF', 'quadro')
+    const bytes = Buffer.concat([base, parte('EXIF', 'lugar'), quadro, parte('XMP ', 'autora'), parte('NOTA', 'x')])
+    for (const marca of [0x08, 0]) {
+      bytes[20] = marca
+      bytes.writeUInt32LE(bytes.length - 8, 4)
+      const lida = lerImagem(Buffer.concat([bytes, Buffer.from('escondido')]).toString('base64'), 1000)!
+      const esperada = Buffer.concat([Buffer.from(webp(10, 10), 'base64'), quadro])
+      esperada.writeUInt32LE(esperada.length - 8, 4)
+      assert.deepEqual(Buffer.from(lida.bytes), esperada)
+    }
+    // Um tamanho maior que o arquivo quer dizer que ele foi cortado.
+    assert.equal(lerImagem(bytes.subarray(0, -3).toString('base64'), 1000), null)
+  })
+
+  it('tira comentários e metadados de um GIF, e a animação continua se repetindo', () => {
+    const blocos = (rotulo: number, ...partes: string[]) =>
+      Buffer.concat([Buffer.from([0x21, rotulo]), ...partes.map((p) => Buffer.from(String.fromCharCode(p.length) + p, 'latin1')), Buffer.from([0])])
+    const base = Buffer.from(gif(10, 10), 'base64')
+    const [inicio, quadro] = [base.subarray(0, 13), base.subarray(13, -1)]
+    const repete = blocos(0xff, 'NETSCAPE2.0', '\x01\0\0')
+    const tempo = blocos(0xf9, '\0\x05\0\0')
+    const fim = Buffer.from([0x3b])
+    const sujo = Buffer.concat([
+      inicio, blocos(0xfe, 'feito por Ana'), repete, blocos(0xff, 'XMP DataXMP', '<x:xmpmeta>'), tempo, quadro, Buffer.from([0]), tempo, quadro,
+      blocos(0xfe, 'x'), fim, Buffer.from('escondido')
+    ])
+    const lida = lerImagem(sujo.toString('base64'), 1000)!
+    assert.deepEqual(Buffer.from(lida.bytes), Buffer.concat([inicio, repete, tempo, quadro, tempo, quadro, fim]))
+    assert.equal(lerImagem(sujo.subarray(0, 20).toString('base64'), 1000), null)
   })
 
   it('só aceita GIFs do KLIPY', () => {

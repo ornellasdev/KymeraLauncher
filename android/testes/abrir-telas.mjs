@@ -112,6 +112,7 @@ async function responder(url, metodo, corpo) {
   if (pathname.endsWith('/releases/latest')) {
     return { tag_name: publicada, body: '- Uma novidade.', assets: [{ name: 'k.apk', browser_download_url: 'x' }] }
   }
+  if (/\/eu\/(sessao|sessoes)\/encerrar$/.test(pathname)) return { ok: true }
   if (pathname.endsWith('/eu/perfil') && metodo === 'PUT') {
     const { foto, ...resto } = corpo
     perfil = { ...perfil, ...resto, ...(foto && { avatar: `data:image/jpeg;base64,${foto}`, fotoEscolhida: true }) }
@@ -952,8 +953,14 @@ try {
     await pagina.getByRole('button', { name: 'Perfil', exact: true }).click()
     await pagina.getByRole('button', { name: 'Configurações' }).click()
     await abrirCategoria('Conta')
+    await pagina.getByRole('button', { name: 'Sair dos outros aparelhos' }).click()
+    await pagina.getByRole('dialog').getByRole('button', { name: 'Sair' }).click()
+    await pagina.getByText('Pronto. Agora a sua conta só está aberta aqui.').waitFor()
+    await conferir('saiu-dos-outros-aparelhos')
+    const encerrou = pagina.waitForRequest(/\/eu\/sessao\/encerrar$/)
     await pagina.getByRole('button', { name: 'Sair', exact: true }).click()
     await pagina.getByRole('dialog').getByRole('button', { name: 'Sair' }).click()
+    await encerrou
     await pagina.getByRole('button', { name: 'Entrar com a Steam' }).waitFor()
 
     assert.deepEqual(erros, [], `${nome}: erros na página`)

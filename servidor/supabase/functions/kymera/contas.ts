@@ -34,12 +34,22 @@ export interface Conta {
   /** Plano que vale agora. Sem `ate`, ele não vence. */
   assinatura: { plano: 'lite' | 'plus' | 'pro'; ate: string | null } | null
   /** O selo que vale agora. Só a administração dá. */
+  /** A identidade foi confirmada, mesmo que outro selo apareça no lugar. */
+  identidade: boolean
+  /** A pessoa saiu da conta no aparelho desta sessão, ou saiu dos outros aparelhos. */
+  encerrada: boolean
   verificacao: 'criador' | 'personalidade' | 'parceiro' | 'staff' | 'identidade' | null
   steamId: string | null
   logins: { provedor: NomeDoProvedor; rotulo: string | null }[]
 }
 
-export type Variaveis = { conta: () => Promise<Conta>; steamId: () => Promise<string | null> }
+/** Uma sessão que o servidor já conferiu, sem o token. */
+export interface SessaoAberta {
+  resumo: string
+  vence: Date
+}
+
+export type Variaveis = { sessao: SessaoAberta; conta: () => Promise<Conta>; steamId: () => Promise<string | null> }
 
 const CONTATO = 'kymera@ornsoft.com.br'
 
@@ -123,7 +133,8 @@ export class Contas {
   }
 
   criarSessao(pessoa: string): string {
-    return this.#opcoes.selo.criar('sessao', { pessoa }, VALIDADE_SESSAO)
+    // O número deixa cada sessão diferente, para sair de um aparelho não encerrar outra aberta no mesmo segundo.
+    return this.#opcoes.selo.criar('sessao', { pessoa, numero: randomUUID() }, VALIDADE_SESSAO)
   }
 
   /** Quem fez o login, ou `null` se o código venceu ou é de outro aplicativo. */
@@ -161,9 +172,16 @@ export class Contas {
   }
 
   /** Conta da sessão, ou `null` se ela foi apagada. As sessões antigas só dizem o SteamID. */
-  async abrir(sessao: Record<string, string>): Promise<Conta | null> {
+  async abrir(sessao: Record<string, string>, aberta?: SessaoAberta): Promise<Conta | null> {
     const { banco } = this.#opcoes
-    const conta = await banco('ver_conta', { p_id: sessao.pessoa ?? null, p_steam: sessao.steamId ?? null })
+    const conta = await banco('ver_conta', {
+      p_id: sessao.pessoa ?? null,
+      p_steam: sessao.steamId ?? null,
+      ...(aberta && {
+        p_resumo: aberta.resumo,
+        p_emitida: new Date(aberta.vence.getTime() - VALIDADE_SESSAO * 1000).toISOString()
+      })
+    })
     if (conta || !sessao.steamId) return conta
     const id = await this.entrar('steam', { sujeito: sessao.steamId, rotulo: null, nome: null })
     return banco('ver_conta', { p_id: id, p_steam: null })
@@ -238,7 +256,7 @@ export class Contas {
     const app = new Hono<{ Variables: Variaveis }>()
 
     app.get('/perfil', async (c) => {
-      const { id, steamId, logins, nomeEscolhido, fotoEscolhida, descricao, fundo, administra, assinatura, verificacao: selo, suspensa: _, suspensaAte: _ate, suspensaPor: _por, ...guardado } = await c.get('conta')()
+      const { id, steamId, logins, nomeEscolhido, fotoEscolhida, descricao, fundo, administra, assinatura, verificacao: selo, identidade, encerrada: _encerrada, suspensa: _, suspensaAte: _ate, suspensaPor: _por, ...guardado } = await c.get('conta')()
       let { nome, avatar } = guardado
       if (steamId) {
         // Com a Steam fora do ar, vale o que o banco guardou.
@@ -250,7 +268,7 @@ export class Contas {
       }
       const semNome = !nomeEscolhido && !steamId
       // O selo é do nome guardado, menos o de identidade. Um nome novo da Steam ainda não foi confirmado.
-      const verificacao = nome === guardado.nome || selo === 'identidade' ? selo : null
+      const verificacao = nome === guardado.nome ? selo : identidade ? 'identidade' : null
       return c.json({ id, steamId, nome, avatar, logins, semNome, fotoEscolhida, descricao, fundo, administra, assinatura, verificacao })
     })
 
@@ -320,6 +338,19 @@ export class Contas {
       const desligado = await banco('desligar_login', { p_eu: id, p_provedor: c.req.param('provedor') })
       if (!desligado) return c.json({ erro: 'Este é o seu único login. Ligue outro antes de desligar.' }, 409)
       return c.json({ token: this.criarSessao(id) })
+    })
+
+    /** A pessoa saiu da conta neste aparelho. */
+    app.post('/sessao/encerrar', async (c) => {
+      const { resumo, vence } = c.get('sessao')
+      await banco('encerrar_sessao', { p_eu: (await c.get('conta')()).id, p_resumo: resumo, p_vence: vence.toISOString() })
+      return c.json({ ok: true })
+    })
+
+    /** Sai da conta em todos os outros aparelhos. */
+    app.post('/sessoes/encerrar', async (c) => {
+      await banco('encerrar_outras_sessoes', { p_eu: (await c.get('conta')()).id, p_resumo: c.get('sessao').resumo })
+      return c.json({ ok: true })
     })
 
     return app

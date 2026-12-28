@@ -63,11 +63,11 @@ export function Analises({ pagina: { appId, nome, notaDaSteam }, jogo, aoFalhar 
   const [dialogo, setDialogo] = useState<'escrever' | { apagar: AnaliseNaTela } | null>(null)
   const [buscandoMais, setBuscandoMais] = useState(false)
   const api = window.kymera.pagina
-  /** Para uma resposta demorada não entrar na lista de outro filtro. */
-  const filtroAtual = useRef(filtro)
-  filtroAtual.current = filtro
+  /** Para uma resposta demorada não entrar em outra lista, nem na mesma depois de recarregada. */
+  const listaAtual = useRef('')
 
   const fonte = escolhida ?? (doKymera?.total === 0 && notaDaSteam ? 'steam' : 'kymera')
+  listaAtual.current = JSON.stringify([appId, filtro, fonte, fonte === 'kymera' && [vez, quantasBloqueadas]])
   const recarregar = () => setVez((v) => v + 1)
 
   useEffect(() => {
@@ -102,8 +102,8 @@ export function Analises({ pagina: { appId, nome, notaDaSteam }, jogo, aoFalhar 
   }, [appId, filtro, fonte])
 
   const verMais = async () => {
-    const pedido = filtro
-    const mudou = () => filtroAtual.current !== pedido
+    const pedido = listaAtual.current
+    const mudou = () => listaAtual.current !== pedido
     setBuscandoMais(true)
     if (fonte === 'steam') {
       const resposta = await api.analisesDaSteam(appId, filtro, daSteam!.proxima!)

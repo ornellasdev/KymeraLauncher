@@ -3,6 +3,7 @@ import { mostraDaSteam } from '../../../compartilhado/progresso'
 import { resumir } from '../../../compartilhado/anexos'
 import type { ConversaNaTela, JogoNaTela, MensagemNaTela, PessoaNaTela, ServidorNaTela } from '../../../compartilhado/api'
 import type { CenaDoOverlay, ListaNoOverlay, PedidoAoKymera, VezDoOverlay } from '../../../compartilhado/overlay'
+import { acompanhar } from '../acompanhar'
 import { maisNovas, type ConquistaComJogo } from '../colecao'
 import { canaisDeTexto } from '../componentes/Servidores'
 import { conversaCom, mensagensDoCanal, type Lugar } from '../mensagens'
@@ -25,9 +26,11 @@ interface Props {
 export function ContarAoOverlay(props: Props) {
   const [vez, setVez] = useState<VezDoOverlay>({ ativo: false, aberto: false })
   useEffect(() => {
-    const cancelar = window.kymera.aoMudarVezDoOverlay(setVez)
-    void window.kymera.overlay.vez().then(setVez)
-    return cancelar
+    return acompanhar(
+      () => window.kymera.overlay.vez(),
+      (avisar) => window.kymera.aoMudarVezDoOverlay(avisar),
+      setVez
+    )
   }, [])
   return vez.ativo ? <Contando {...props} aberto={vez.aberto} /> : null
 }

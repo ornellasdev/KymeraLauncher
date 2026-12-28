@@ -411,8 +411,17 @@ async function limitar(envio: RTCRtpSender, limite: Cota): Promise<void> {
 function esperarCaminhos(pc: RTCPeerConnection, oculto: boolean): Promise<void> {
   if (pc.iceGatheringState === 'complete') return Promise.resolve()
   return new Promise((pronto) => {
-    setTimeout(pronto, oculto ? ESPERA_CAMINHOS_MS.oculta : ESPERA_CAMINHOS_MS.direta)
-    if (oculto) pc.addEventListener('icecandidate', ({ candidate }) => candidate && setTimeout(pronto, FOLGA_DO_RELE_MS))
-    pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && pronto())
+    const fim = new AbortController()
+    const relogios: ReturnType<typeof setTimeout>[] = []
+    const terminar = () => {
+      fim.abort()
+      relogios.forEach(clearTimeout)
+      pronto()
+    }
+    const esperar = (ms: number) => relogios.push(setTimeout(terminar, ms))
+    const { signal } = fim
+    esperar(oculto ? ESPERA_CAMINHOS_MS.oculta : ESPERA_CAMINHOS_MS.direta)
+    if (oculto) pc.addEventListener('icecandidate', ({ candidate }) => candidate && esperar(FOLGA_DO_RELE_MS), { signal })
+    pc.addEventListener('icegatheringstatechange', () => pc.iceGatheringState === 'complete' && terminar(), { signal })
   })
 }

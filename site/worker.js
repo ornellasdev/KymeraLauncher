@@ -7,6 +7,14 @@ const CONVITE = /^\/convite\/([A-Z0-9]{4})-?([A-Z0-9]{4})\/?$/i
 /** O código de uma partida marcada. */
 const PARTIDA = /^\/partida\/([A-Z0-9]{8})\/?$/i
 const DOWNLOADS = 'https://github.com/ornellasdev/KymeraLauncher/releases/latest'
+/** Quantos pedidos cada um aceita por minuto está em `wrangler.jsonc`. */
+const LIMITES = [
+  { rota: /^\/api\/(entrar|sessao|email|email\/conferir)$/, binding: 'AUTENTICACAO' },
+  { rota: /^\/api\/eu\/jogos$/, binding: 'BIBLIOTECA' },
+  // O aplicativo faz um pedido por jogo ao montar a coleção, então o limite só segura uma enxurrada.
+  { rota: /^\/api\/eu\/conquistas(\/|$)/, binding: 'CONQUISTAS' },
+  { rota: /^\/api\/eu\/imagens(\/|$)/, binding: 'IMAGENS' }
+]
 /** Os mesmos de `publico/_headers`, que não vale para o que sai daqui. */
 const CABECALHOS = {
   'Content-Type': 'text/html; charset=utf-8',
@@ -15,7 +23,9 @@ const CABECALHOS = {
     "default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
-  'X-Robots-Tag': 'noindex'
+  'X-Robots-Tag': 'noindex',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
 }
 
 /** Leva ao aplicativo quem abriu um link. Só ele mostra o que há nele, depois do login. */
@@ -72,7 +82,7 @@ const responderPagina = (pedido, corpo) => {
 
 export default {
   /** Repassa /api/* ao servidor e mostra os convites de servidores e partidas. As outras páginas saem de `publico/` sem passar por aqui. */
-  async fetch(pedido) {
+  async fetch(pedido, env = {}) {
     const { pathname, search } = new URL(pedido.url)
     const convite = CONVITE.exec(pathname)
     if (convite) {
@@ -94,6 +104,23 @@ export default {
       return new Response('Pedido inválido.', { status: 400, headers: CABECALHOS_TEXTO })
     }
 
+    const limite = LIMITES.find((l) => l.rota.test(pathname))
+    const rateLimiter = limite && env[limite.binding]
+    if (rateLimiter) {
+      const { success } = await rateLimiter.limit({
+        key: `${limite.binding}:${pedido.headers.get('CF-Connecting-IP') ?? 'local'}`
+      })
+      if (!success) {
+        const ingles = pedido.headers.get('Kymera-Idioma') === 'en'
+        const erro = ingles
+          ? 'Too many requests in a short time. Wait a minute and try again.'
+          : 'Muitos pedidos em pouco tempo. Espere um minuto e tente de novo.'
+        // Esta abre no navegador, e não no aplicativo.
+        if (pathname === '/api/entrar') return new Response(erro, { status: 429, headers: { ...CABECALHOS_TEXTO, 'Retry-After': '60' } })
+        return Response.json({ erro }, { status: 429, headers: { ...CABECALHOS_JSON, 'Retry-After': '60' } })
+      }
+    }
+
     const repasse = new Request(`${SERVIDOR}/${caminho}${search}`, pedido)
     // O navegador pode mandar cookies de outros sites em ornsoft.com.br, que não interessam ao Supabase.
     repasse.headers.delete('Cookie')
@@ -103,6 +130,8 @@ export default {
       const resposta = await fetch(new Request(repasse, { redirect: 'manual' }))
       const saida = new Response(resposta.body, resposta)
       saida.headers.delete('Set-Cookie')
+      saida.headers.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+      saida.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()')
       return saida
     } catch (erro) {
       console.error(JSON.stringify({ mensagem: 'O Supabase não respondeu', erro: String(erro) }))

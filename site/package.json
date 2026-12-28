@@ -6,7 +6,7 @@
   "description": "Página do Kymera e endereço público do servidor",
   "license": "SEE LICENSE IN ../LICENSE",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=24"
   },
   "scripts": {
     "teste": "node --test \"testes/*.test.js\""

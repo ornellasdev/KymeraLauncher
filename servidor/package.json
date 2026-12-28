@@ -6,7 +6,7 @@
   "description": "Servidor do Kymera",
   "license": "SEE LICENSE IN ../LICENSE",
   "engines": {
-    "node": ">=22.18"
+    "node": ">=24"
   },
   "scripts": {
     "tipos": "tsc && deno check supabase/functions/kymera/index.ts",

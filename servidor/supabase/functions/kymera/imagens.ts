@@ -85,45 +85,117 @@ interface Arquivo {
   altura: number
 }
 
+/** Os pedaços de um WebP que mudam o que aparece. Os outros levam dados da câmera, do programa ou de quem fez a imagem. */
+const DO_WEBP = ['VP8X', 'VP8 ', 'VP8L', 'ALPH', 'ANIM', 'ANMF', 'ICCP']
+/** Os blocos de aplicativo de um GIF que só dizem como a animação se repete. */
+const REPETICAO = ['NETSCAPE2.0', 'ANIMEXTS1.0']
+
+const letras = (bytes: Uint8Array, de: number, ate: number) => String.fromCharCode(...bytes.subarray(de, ate))
+/** Um número com o byte menos importante primeiro, como nos dois formatos. */
+const numero = (bytes: Uint8Array, onde: number, quantos: number) => {
+  let soma = 0
+  for (let i = quantos - 1; i >= 0; i--) soma = soma * 256 + (bytes[onde + i] ?? 0)
+  return soma
+}
+
+/** O mesmo WebP só com os pedaços da imagem, ou `null` se ele estiver cortado. */
+function limparWebp(bytes: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> | null {
+  // O que vem depois do tamanho escrito no começo não é da imagem.
+  const fim = numero(bytes, 4, 4) + 8
+  if (fim > bytes.length) return null
+  const partes: Uint8Array[] = [bytes.subarray(0, 12)]
+  for (let onde = 12; onde < fim; ) {
+    if (onde + 8 > fim) return null
+    const tamanho = numero(bytes, onde + 4, 4)
+    const proximo = onde + 8 + tamanho + (tamanho & 1)
+    if (proximo > fim) return null
+    if (DO_WEBP.includes(letras(bytes, onde, onde + 4))) partes.push(bytes.subarray(onde, proximo))
+    onde = proximo
+  }
+  const limpo = juntar(partes)
+  new DataView(limpo.buffer).setUint32(4, limpo.length - 8, true)
+  const [EXIF, XMP] = [0x08, 0x04]
+  if (letras(limpo, 12, 16) === 'VP8X') limpo[20]! &= ~(EXIF | XMP)
+  return limpo
+}
+
+/** O mesmo GIF sem comentários nem metadados, ou `null` se ele estiver cortado. */
+function limparGif(bytes: Uint8Array<ArrayBuffer>): Uint8Array<ArrayBuffer> | null {
+  const cores = (marcas: number) => (marcas & 0x80 ? 3 * 2 ** ((marcas & 7) + 1) : 0)
+  /** Onde termina uma fila de blocos, que acaba em um vazio. */
+  const depoisDosBlocos = (inicio: number): number => {
+    let onde = inicio
+    while (onde < bytes.length && bytes[onde] !== 0) onde += bytes[onde]! + 1
+    return onde + 1
+  }
+  let onde = 13 + cores(bytes[10] ?? 0)
+  const partes: Uint8Array[] = [bytes.subarray(0, onde)]
+  while (onde < bytes.length && bytes[onde] !== 0x3b) {
+    const inicio = onde
+    let fica = true
+    if (bytes[onde] === 0x21) {
+      const tipo = bytes[onde + 1]
+      const repete = tipo === 0xff && bytes[onde + 2] === 11 && REPETICAO.includes(letras(bytes, onde + 3, onde + 14))
+      fica = tipo === 0xf9 || repete
+      onde = depoisDosBlocos(onde + 2)
+    } else if (bytes[onde] === 0x2c) {
+      onde = depoisDosBlocos(onde + 11 + cores(bytes[onde + 9] ?? 0))
+    } else if (bytes[onde] === 0) {
+      // Alguns programas deixam um byte vazio entre os blocos.
+      fica = false
+      onde++
+    } else return null
+    if (onde > bytes.length) return null
+    if (fica) partes.push(bytes.subarray(inicio, onde))
+  }
+  return juntar([...partes, new Uint8Array([0x3b])])
+}
+
+function juntar(partes: Uint8Array[]): Uint8Array<ArrayBuffer> {
+  const tudo = new Uint8Array(partes.reduce((soma, p) => soma + p.length, 0))
+  let onde = 0
+  for (const parte of partes) {
+    tudo.set(parte, onde)
+    onde += parte.length
+  }
+  return tudo
+}
+
 /**
- * Lê uma imagem em base64, ou `null` se ela não for das que os aplicativos enviam. O WebP que o navegador faz não
- * leva os dados da câmera, como o lugar da foto, e um que leve não entra.
+ * Lê uma imagem em base64, ou `null` se ela não for das que os aplicativos enviam. As que se mexem chegam como a pessoa
+ * as escolheu, então daqui saem sem os dados da câmera, como o lugar da foto, nem comentários.
  */
 export function lerImagem(valor: unknown, maximo: number): Arquivo | null {
   if (typeof valor !== 'string' || valor.length > Math.ceil(maximo / 3) * 4) return null
-  const bytes = new Uint8Array(Buffer.from(valor, 'base64'))
-  const texto = (de: number, ate: number) => String.fromCharCode(...bytes.subarray(de, ate))
-  const numero = (onde: number, quantos: number) => {
-    let soma = 0
-    for (let i = quantos - 1; i >= 0; i--) soma = soma * 256 + (bytes[onde + i] ?? 0)
-    return soma
-  }
+  const inteira = new Uint8Array(Buffer.from(valor, 'base64'))
+  let bytes: Uint8Array<ArrayBuffer> | null = null
   let tipo: Arquivo['tipo'] = 'image/webp'
   let largura = 0
   let altura = 0
-  // Cabeçalhos cortados davam lados lidos de bytes que nem existem.
-  if (/^GIF8[79]a$/.test(texto(0, 6)) && bytes.length >= 10) {
+  if (/^GIF8[79]a$/.test(letras(inteira, 0, 6))) {
+    bytes = limparGif(inteira)
     tipo = 'image/gif'
-    largura = numero(6, 2)
-    altura = numero(8, 2)
-  } else if (texto(0, 4) === 'RIFF' && texto(8, 12) === 'WEBP') {
-    const forma = texto(12, 16)
+    largura = numero(inteira, 6, 2)
+    altura = numero(inteira, 8, 2)
+  } else if (letras(inteira, 0, 4) === 'RIFF' && letras(inteira, 8, 12) === 'WEBP') {
+    bytes = limparWebp(inteira)
+    if (!bytes) return null
+    // Cabeçalhos cortados davam lados lidos de bytes que nem existem.
+    const forma = letras(bytes, 12, 16)
     if (forma === 'VP8 ' && bytes.length >= 30) {
-      largura = numero(26, 2) & 0x3fff
-      altura = numero(28, 2) & 0x3fff
+      largura = numero(bytes, 26, 2) & 0x3fff
+      altura = numero(bytes, 28, 2) & 0x3fff
     } else if (forma === 'VP8L' && bytes.length >= 25) {
-      const lados = numero(21, 4)
+      const lados = numero(bytes, 21, 4)
       largura = (lados % 2 ** 14) + 1
       altura = (Math.floor(lados / 2 ** 14) % 2 ** 14) + 1
     } else if (forma === 'VP8X' && bytes.length >= 30) {
-      const [EXIF, XMP] = [0x08, 0x04]
-      if (bytes[20]! & (EXIF | XMP)) return null
-      largura = numero(24, 3) + 1
-      altura = numero(27, 3) + 1
+      largura = numero(bytes, 24, 3) + 1
+      altura = numero(bytes, 27, 3) + 1
     }
   }
   const cabe = Math.min(largura, altura) >= 1 && Math.max(largura, altura) <= LADO_MAXIMO
-  return cabe ? { bytes, tipo, largura, altura } : null
+  return bytes && cabe ? { bytes, tipo, largura, altura } : null
 }
 
 export interface Gif {

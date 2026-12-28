@@ -37,15 +37,19 @@ export function Saves({ motor, jogos, aoVoltar, aoFalhar }: Props) {
       ) : ligado ? (
         <Lista saves={saves} jogos={jogos} aoAtualizar={() => falar(window.kymera.saves.atualizar())} />
       ) : (
-        <Ligar saves={saves} aoLigar={() => falar(window.kymera.saves.ligar())} />
+        <Ligar saves={saves} aoLigar={() => falar(window.kymera.saves.ligar())} aoTentar={() => void motor.buscarProvedores()} />
       )}
     </div>
   )
 }
 
-function Ligar({ saves: { drive, erro }, aoLigar }: { saves: SavesNaTela; aoLigar: () => void }) {
+function Ligar({ saves: { drive, erro }, aoLigar, aoTentar }: { saves: SavesNaTela; aoLigar: () => void; aoTentar: () => void }) {
   if (drive === 'indisponivel') {
-    return <Vazio icone={Save} titulo={t('Os saves estão fora do ar')} texto={t('O servidor do Kymera não está falando com o Google Drive.')} />
+    return <Vazio icone={Save} titulo={t('Os saves estão fora do ar')} texto={t('O servidor do Kymera não está falando com o Google Drive.')}>
+        <button type="button" className="secundario" onClick={aoTentar}>
+          {t('Tentar de novo')}
+        </button>
+      </Vazio>
   }
   const ligando = drive === 'ligando'
   return (

@@ -9,9 +9,20 @@ Cuida de <https://kymera.ornsoft.com.br> em um [Worker](https://developers.cloud
 
 O plano grátis aceita 100 mil pedidos por dia em `/api`, somados todos os Workers da conta. Os registros do Cloudflare guardam só os erros do Worker, sem os endereços pedidos, porque o do login traz a conta Steam da pessoa.
 
+O Worker limita os pedidos de cada IP por minuto, com os bindings `ratelimits` de `wrangler.jsonc`:
+
+| Caminho | Por minuto | Por quê |
+| --- | --- | --- |
+| `/api/entrar`, `/api/sessao`, `/api/email` e `/api/email/conferir` | 20 | Segura quem tenta adivinhar códigos. Uma casa com várias pessoas entrando ao mesmo tempo ainda cabe |
+| `/api/eu/jogos` | 30 | Cada um consulta a Steam |
+| `/api/eu/conquistas` | 1.200 | O aplicativo faz um pedido por jogo ao montar a coleção, e há contas com mais de 500 jogos |
+| `/api/eu/imagens` | 60 | O servidor já limita a 60 imagens por hora por pessoa |
+
+Acima disso, a resposta é 429 com `Retry-After: 60` e uma mensagem que os aplicativos mostram. A contagem é de cada centro de dados do Cloudflare e aproximada, então não serve de cota exata. Os números de `namespace_id` precisam ser únicos na conta do Cloudflare.
+
 ## Testar
 
-Com o Node.js 22.18 ou mais novo, sem instalar nada:
+Com o Node.js 24 ou mais novo, sem instalar nada:
 
 ```sh
 npm run teste

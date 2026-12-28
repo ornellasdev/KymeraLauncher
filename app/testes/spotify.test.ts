@@ -1,10 +1,11 @@
 import { execFileSync } from 'node:child_process'
+import { EventEmitter } from 'node:events'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { expect, it, vi } from 'vitest'
 import { enderecoDaMusica } from '../src/compartilhado/musica'
 import { CapasDasMusicas } from '../src/main/capas-das-musicas'
-import { abrirRoteiro, AJUDANTES, lerDoLinux, lerDoWindows } from '../src/main/spotify'
+import { abrirRoteiro, AJUDANTES, lerDoLinux, lerDoWindows, Spotify } from '../src/main/spotify'
 
 const FAIXA = 'a1B2c3D4e5F6g7H8i9J0k1'
 const doLinux = (id: string, situacao = 'Playing', artistas = ['Os Faróis', 'Ana']) =>
@@ -107,4 +108,31 @@ it('abre só endereços do Spotify', () => {
   expect(enderecoDaMusica({ nome: 'Maré/?', artista: 'Os Faróis', faixa: '../../x' })).toBe(
     'https://open.spotify.com/search/Mar%C3%A9%2F%3F%20Os%20Far%C3%B3is'
   )
+})
+
+it('volta a ouvir o Windows se o PowerShell cair, e para quando a pessoa desliga', () => {
+  vi.useFakeTimers()
+  const plataforma = Object.getOwnPropertyDescriptor(process, 'platform')!
+  Object.defineProperty(process, 'platform', { value: 'win32' })
+  try {
+    const abertos: EventEmitter[] = []
+    const abrir = vi.fn(() => {
+      const roteiro = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter(), kill: vi.fn() })
+      abertos.push(roteiro)
+      return roteiro as unknown as ReturnType<typeof abrirRoteiro>
+    })
+    const spotify = new Spotify(() => {}, abrir)
+    spotify.ligar(true)
+    abertos[0]!.emit('close')
+    expect(abrir).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(60_000)
+    expect(abrir).toHaveBeenCalledTimes(2)
+    abertos[1]!.emit('close')
+    spotify.ligar(false)
+    vi.advanceTimersByTime(120_000)
+    expect(abrir).toHaveBeenCalledTimes(2)
+  } finally {
+    Object.defineProperty(process, 'platform', plataforma)
+    vi.useRealTimers()
+  }
 })

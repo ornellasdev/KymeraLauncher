@@ -17,6 +17,12 @@ export interface Motor {
   instalar(): Promise<void>
 }
 
+/** Só as compilações de teste aceitam outro endereço. Nas publicadas, ele deixaria outro programa trocar o Kymera. */
+export function urlDoFeedDeTeste(ambiente: NodeJS.ProcessEnv, empacotado: boolean, buildDeTeste: boolean): string | undefined {
+  if (empacotado && !buildDeTeste) return undefined
+  return ambiente.KYMERA_ATUALIZACOES || undefined
+}
+
 /** Erro com uma mensagem para a pessoa. */
 export class ErroAtualizacao extends Error {}
 

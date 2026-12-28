@@ -744,6 +744,18 @@ dialog .resumo-do-convite {
   background: var(--superficie);
 }
 
+.quadro .gifs [role='alert'] {
+  width: 100%;
+  text-align: center;
+}
+
+.quadro .gifs [role='alert'] button {
+  width: auto;
+  height: auto;
+  min-height: 40px;
+  padding: 0 16px;
+}
+
 .gifs button:is(:hover, :focus-visible) {
   outline: 2px solid var(--destaque);
 }
@@ -1057,6 +1069,11 @@ header.capa-do-servidor > h1 {
   align-items: center;
   justify-content: space-between;
   min-height: 66px;
+}
+
+.lateral-do-canal > header > div {
+  display: flex;
+  align-items: center;
 }
 
 .lateral-do-canal h2 {

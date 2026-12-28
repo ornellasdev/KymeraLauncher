@@ -60,7 +60,9 @@ function NoComputador({ api, jogo, aoFalhar }: { api: ApiDosMods; jogo: JogoNaTe
   useEffect(() => void ler(), [ler, jogo.instalado])
 
   const escolher = async (tipo: 'zip' | 'pasta') => {
+    setOcupado(true)
     const resultado = await api.escolher(jogo.id, tipo)
+    setOcupado(false)
     if (resultado.ok) setEscolhido(resultado.mod)
     else aoFalhar(resultado.erro)
   }
@@ -79,11 +81,11 @@ function NoComputador({ api, jogo, aoFalhar }: { api: ApiDosMods; jogo: JogoNaTe
         <h2>{t('No seu computador')}</h2>
         {instalado && (
           <div className="acoes">
-            <button type="button" className="secundario" onClick={() => void escolher('pasta')}>
+            <button type="button" className="secundario" disabled={ocupado} onClick={() => void escolher('pasta')}>
               <FolderOpen aria-hidden size={18} />
               {t('Incluir uma pasta')}
             </button>
-            <button type="button" className="principal" onClick={() => void escolher('zip')}>
+            <button type="button" className="principal" disabled={ocupado} onClick={() => void escolher('zip')}>
               <FileArchive aria-hidden size={18} />
               {t('Incluir um .zip')}
             </button>
@@ -221,18 +223,22 @@ function Oficina({ appId, abrirFora }: { appId: string; abrirFora: (lugar: Lugar
   const [lista, setLista] = useState<{ total: number; mods: ModNaTela[] } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [tentativa, setTentativa] = useState(0)
+  const [buscando, setBuscando] = useState(true)
 
   useEffect(() => {
     let atual = true
+    setBuscando(true)
     const prazo = setTimeout(
       () =>
         void window.kymera.pagina.mods(appId, busca.trim(), pagina).then((resposta) => {
           if (!atual) return
+          setBuscando(false)
           setErro(resposta.ok ? null : resposta.erro)
           if (!resposta.ok) return
           setLista((antes) => ({
             total: resposta.total,
-            mods: pagina > 1 && antes ? [...antes.mods, ...resposta.mods] : resposta.mods
+            // A ordem pode mudar entre um pedido e outro, e um mod vir de novo.
+            mods: pagina > 1 && antes ? [...antes.mods, ...resposta.mods.filter((novo) => !antes.mods.some((m) => m.id === novo.id))] : resposta.mods
           }))
         }),
       busca && pagina === 1 ? ESPERA_DA_BUSCA_MS : 0
@@ -299,7 +305,7 @@ function Oficina({ appId, abrirFora }: { appId: string; abrirFora: (lugar: Lugar
           </ul>
           {lista.total === 0 && <p className="nota">{t('Nenhum mod encontrado.')}</p>}
           {lista.mods.length > 0 && pagina * MODS_POR_PAGINA < lista.total && (
-            <button type="button" className="secundario mostrar" onClick={() => setPagina(pagina + 1)}>
+            <button type="button" className="secundario mostrar" disabled={buscando} onClick={() => setPagina(pagina + 1)}>
               {t('Mostrar mais')}
             </button>
           )}

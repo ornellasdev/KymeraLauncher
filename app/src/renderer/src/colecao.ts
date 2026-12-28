@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { ConquistaFeita, JogoNaTela } from '../../compartilhado/api'
+import { acompanhar } from './acompanhar'
 
 export interface ConquistaComJogo extends Omit<ConquistaFeita, 'jogo'> {
   jogo: JogoDaConquista
@@ -12,9 +13,7 @@ export type JogoDaConquista = Pick<JogoNaTela, 'id' | 'nome' | 'capa'>
 export function useColecao(jogos: JogoNaTela[] | null): ConquistaComJogo[] {
   const [colecao, setColecao] = useState<ConquistaFeita[]>([])
   useEffect(() => {
-    const cancelar = window.kymera.aoMudarColecao(setColecao)
-    void window.kymera.verColecao().then(setColecao)
-    return cancelar
+    return acompanhar(() => window.kymera.verColecao(), (avisar) => window.kymera.aoMudarColecao(avisar), setColecao)
   }, [])
   return useMemo(() => {
     const porId = new Map(jogos?.map((j) => [j.id, j]))

@@ -271,3 +271,13 @@ describe('overlay', () => {
     expect(pecasNaTela(ultimo())).toEqual(['desempenho', 'voz'])
   })
 })
+
+it('com várias mudanças seguidas, guarda a última e não deixa o arquivo pela metade', async () => {
+  const { overlay, arquivo } = criar()
+  const pedidos = Array.from({ length: 30 }, (_, i) =>
+    overlay.guardar({ ...CONFIG_PADRAO, atalho: `Control+F${(i % 12) + 1}`, jogos: i % 2 ? {} : { farol: AJUSTES_PADRAO } })
+  )
+  expect((await Promise.all(pedidos)).every((r) => r.ok)).toBe(true)
+  expect(lerConfig(JSON.parse(readFileSync(arquivo, 'utf8')))).toEqual({ ...CONFIG_PADRAO, atalho: 'Control+F6' })
+  expect(existsSync(`${arquivo}.tmp`)).toBe(false)
+})
