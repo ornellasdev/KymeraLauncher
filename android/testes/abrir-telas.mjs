@@ -317,7 +317,7 @@ try {
     await pagina.getByRole('button', { name: 'Enviar código' }).click()
     await pagina.getByRole('textbox', { name: 'Código', exact: true }).waitFor()
     await pagina.getByRole('button', { name: 'Cancelar' }).click()
-    await pagina.evaluate(() => window.kymera.mudarAbrindo(true))
+    await pagina.evaluate(() => window.kymera.conta.mudarAbrindo(true))
     await pagina.getByRole('heading', { name: 'Abrindo a sua biblioteca' }).waitFor()
     await conferir('abrindo')
     let soltar
