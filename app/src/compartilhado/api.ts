@@ -1462,6 +1462,8 @@ export interface ApiKymera {
   editarPerfil(mudancas: MudancasDoPerfil): Promise<Resultado>
   cancelarEntrada(): Promise<void>
   sair(): Promise<void>
+  /** Encerra a conta em todos os aparelhos, menos neste. */
+  sairDosOutros(): Promise<Resultado>
   aoMudarConta(avisar: (conta: ContaNaTela) => void): () => void
   verAmigos(): Promise<AmigosNaTela>
   aoMudarAmigos(avisar: (amigos: AmigosNaTela) => void): () => void
@@ -1585,6 +1587,7 @@ export const CANAIS = {
   editarPerfil: 'conta:editar-perfil',
   cancelarEntrada: 'conta:cancelar',
   sair: 'conta:sair',
+  sairDosOutros: 'conta:sair-dos-outros',
   contaMudou: 'conta:mudou',
   verAmigos: 'amigos:ver',
   amigosMudaram: 'amigos:mudaram',

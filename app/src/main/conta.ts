@@ -393,6 +393,18 @@ export class Conta {
     this.opcoes.aoMudar()
   }
 
+  /** Encerra no servidor uma sessão de que a pessoa já saiu aqui. Sem internet, ela vence no prazo. */
+  async encerrar(token: string): Promise<void> {
+    await this.pedir('/eu/sessao/encerrar', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch((erro) =>
+      console.error('Saída da conta:', erro)
+    )
+  }
+
+  async sairDosOutros(): Promise<Resultado> {
+    const resposta = await this.pedirComSessao('POST', '/sessoes/encerrar')
+    return resposta.ok ? { ok: true } : resposta
+  }
+
   /** Busca de novo o perfil e os jogos. */
   async atualizar(): Promise<Resultado> {
     const token = this.guardado?.token

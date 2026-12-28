@@ -132,9 +132,9 @@ export class Contas {
     return this.#opcoes.selo.criar('codigo', dados, VALIDADE_CODIGO)
   }
 
-  criarSessao(pessoa: string, agora = Date.now()): string {
+  criarSessao(pessoa: string): string {
     // O número deixa cada sessão diferente, para sair de um aparelho não encerrar outra aberta no mesmo segundo.
-    return this.#opcoes.selo.criar('sessao', { pessoa, numero: randomUUID() }, VALIDADE_SESSAO, agora)
+    return this.#opcoes.selo.criar('sessao', { pessoa, numero: randomUUID() }, VALIDADE_SESSAO)
   }
 
   /** Quem fez o login, ou `null` se o código venceu ou é de outro aplicativo. */
@@ -347,13 +347,10 @@ export class Contas {
       return c.json({ ok: true })
     })
 
-    /** Sai da conta em todos os outros aparelhos. Este recebe uma sessão nova. */
+    /** Sai da conta em todos os outros aparelhos. */
     app.post('/sessoes/encerrar', async (c) => {
-      const { id } = await c.get('conta')()
-      // As sessões contam em segundos. No próximo, nenhuma das antigas foi aberta, nem as deste mesmo segundo.
-      const desde = (Math.floor(Date.now() / 1000) + 1) * 1000
-      await banco('encerrar_outras_sessoes', { p_eu: id, p_desde: new Date(desde).toISOString() })
-      return c.json({ token: this.criarSessao(id, desde) })
+      await banco('encerrar_outras_sessoes', { p_eu: (await c.get('conta')()).id, p_resumo: c.get('sessao').resumo })
+      return c.json({ ok: true })
     })
 
     return app

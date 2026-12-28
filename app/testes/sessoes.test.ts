@@ -77,6 +77,18 @@ describe('Sessoes', () => {
     expect(segundos()).toBe(0)
   })
 
+  it('o fim de um jogo da conta anterior não termina o da atual', async () => {
+    void sessoes.abrir(id, iniciar)
+    processo.emit('spawn')
+    sessoes.esquecer()
+    const antigo = processo
+    processo = new EventEmitter()
+    void sessoes.abrir(id, iniciar)
+    processo.emit('spawn')
+    antigo.emit('exit')
+    expect(sessoes.rodando(id)).toBe(true)
+  })
+
   it('resolve a abertura esquecida se o processo emitir error depois', async () => {
     const abrindo = sessoes.abrir(id, iniciar)
     sessoes.esquecer()

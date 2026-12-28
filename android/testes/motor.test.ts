@@ -87,7 +87,7 @@ function criarCelular() {
       const { codigo, verificador } = JSON.parse(String(opcoes?.body))
       const desafio = createHash('sha256').update(verificador).digest('base64url')
       const certo = codigo === 'certo' && desafio === paginas.at(-1)?.searchParams.get('desafio')
-      return certo ? { token: 'sessao-certa' } : null
+      return certo ? { token: (estado.sessao = 'sessao-certa') } : null
     }
     if (caminho === '/eu/logins') {
       const { codigo, juntar } = JSON.parse(String(opcoes?.body))
@@ -103,6 +103,8 @@ function criarCelular() {
       if (estado.driveVencido) return Response.json({ erro: 'Ligue o Google Drive de novo.' }, { status: 409 })
       return { acesso: 'acesso-certo', segundos: 3600 }
     }
+    if (caminho === '/eu/sessao/encerrar') return { ok: Boolean((estado.sessao = 'nenhuma')) }
+    if (caminho === '/eu/sessoes/encerrar') return { ok: true }
     if (caminho === '/eu/logins/google') return { token: (estado.sessao = 'sessao-sem-google') }
     if (caminho === '/entrar/opcoes') return { provedores: ['steam', 'email', 'outro'], drive: true, humano: 'https://k.exemplo/verificar?em=app' }
     if (caminho === '/email') return JSON.parse(String(opcoes?.body)).humano === 'email-1' ? { ok: true } : null
@@ -528,6 +530,23 @@ describe('biblioteca', () => {
 })
 
 describe('saída', () => {
+  it('encerra a sessão no servidor ao sair, e não quando ela já venceu', async () => {
+    const motor = aparelho.abrir()
+    await entrar(motor)
+    expect(await motor.sairDosOutros()).toEqual({ ok: true })
+    expect(aparelho.cofre.sessao).toBe('sessao-certa')
+    await motor.sair()
+    expect(aparelho.cofre.sessao).toBeNull()
+    await vi.waitFor(() => expect(aparelho.estado.sessao).toBe('nenhuma'))
+
+    await entrar(motor)
+    aparelho.pedidos.length = 0
+    aparelho.estado.vencida = true
+    expect((await motor.atualizar()).ok).toBe(false)
+    expect(aparelho.cofre.sessao).toBeNull()
+    expect(aparelho.pedidos).not.toContain('/api/eu/sessao/encerrar')
+  })
+
   it('liga outro login à conta aberta, junta as contas quando a pessoa confirma e desliga', async () => {
     const motor = aparelho.abrir()
     await entrar(motor)

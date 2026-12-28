@@ -269,3 +269,23 @@ it('pede o Google Drive só para quem entrou, e aceita a pessoa desistir', async
   setTimeout(() => parada.cancelar(), 100)
   expect(await pedido).toEqual({ ok: true, dados: null })
 })
+
+it('encerra no servidor a sessão de quem saiu', async () => {
+  const conta = criar()
+  await conta.entrar('steam')
+  const token = conta.sessao!
+  expect(await conta.sairDosOutros()).toEqual({ ok: true })
+  expect(conta.sessao).toBe(token)
+
+  const outra = criar()
+  await outra.carregar()
+  conta.sair()
+  await conta.encerrar(token)
+  expect((await outra.atualizar()).ok).toBe(false)
+  expect(outra.conectada).toBe(false)
+
+  // Sem resposta do servidor, a pessoa sai do mesmo jeito.
+  const erros = vi.spyOn(console, 'error').mockImplementation(() => {})
+  await conta.encerrar(token)
+  expect(erros).toHaveBeenCalled()
+})

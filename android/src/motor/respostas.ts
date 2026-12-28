@@ -16,7 +16,7 @@ export function traduzirRespostas<T extends object>(motor: T): T {
       if (typeof valor === 'function') {
         pronto = (...dados: unknown[]) => {
           const argumentos =
-            (nome === 'aoMudarSaves' || nome === 'aoMudarRetro') && typeof dados[0] === 'function'
+            typeof nome === 'string' && nome.startsWith('ao') && typeof dados[0] === 'function'
               ? [(resposta: unknown) => (dados[0] as (valor: unknown) => void)(traduzirErros(resposta)), ...dados.slice(1)]
               : dados
           const resposta: unknown = valor.apply(alvo, argumentos)

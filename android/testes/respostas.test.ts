@@ -4,7 +4,7 @@ import { traduzirRespostas } from '../src/motor/respostas'
 
 afterEach(() => definirIdioma('pt'))
 
-it('traduz erros enviados por callbacks de saves e RetroAchievements', () => {
+it('traduz os erros que chegam pelos avisos', () => {
   definirIdioma('en')
   const callbacks = new Map<string, (resposta: unknown) => void>()
   const motor = traduzirRespostas({

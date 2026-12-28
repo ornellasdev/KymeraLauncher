@@ -120,7 +120,10 @@ export class Sessoes {
         this.comecar(id)
         concluir({ ok: true })
       })
-      processo.once('exit', () => this.fechou(id, continuar))
+      processo.once('exit', () => {
+        // Outra conta pode ter aberto o mesmo jogo depois deste.
+        if (this.abertas.get(id) === sessao) this.fechou(id, continuar)
+      })
     })
   }
 

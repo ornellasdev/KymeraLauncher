@@ -10,8 +10,8 @@ create index sessoes_encerradas_vence on public.sessoes_encerradas (vence);
 alter table public.sessoes_encerradas enable row level security;
 revoke all on public.sessoes_encerradas from public, anon, authenticated;
 
--- As sessões abertas antes desta hora não valem mais. Nulo até a pessoa sair dos outros aparelhos.
-alter table public.pessoas add sessoes_desde timestamptz;
+-- As sessões abertas antes desta hora não valem mais, menos a do aparelho em que a pessoa pediu isso. Nulos até lá.
+alter table public.pessoas add sessoes_desde timestamptz, add sessao_mantida text;
 
 -- Como antes, e agora também com a identidade confirmada e se a sessão já foi encerrada. Quem ainda chama só com os dois
 -- primeiros continua funcionando.
@@ -23,7 +23,7 @@ returns jsonb language sql stable set search_path = '' as $$
     'fotoEscolhida', p.foto_escolhida, 'descricao', p.descricao, 'fundo', p.fundo,
     'administra', p.administra, 'verificacao', public.selo_da_pessoa(p), 'identidade', p.identidade_verificada,
     'suspensa', public.esta_suspensa(p), 'suspensaAte', p.suspensa_ate, 'suspensaPor', p.suspensa_por, 'assinatura', public.plano_da_pessoa(p.id),
-    'encerrada', coalesce(p_emitida < p.sessoes_desde, false)
+    'encerrada', coalesce(p_emitida < p.sessoes_desde and p.sessao_mantida is distinct from p_resumo, false)
       or exists (select from public.sessoes_encerradas where resumo = p_resumo),
     'steamId', (select sujeito from public.logins where pessoa = p.id and provedor = 'steam'),
     'logins', (
@@ -42,13 +42,14 @@ returns void language sql set search_path = '' as $$
   on conflict (resumo) do nothing;
 $$;
 
-create function public.encerrar_outras_sessoes(p_eu uuid, p_desde timestamptz)
+create function public.encerrar_outras_sessoes(p_eu uuid, p_resumo text)
 returns void language sql set search_path = '' as $$
-  update public.pessoas set sessoes_desde = greatest(sessoes_desde, p_desde) where id = p_eu;
+  -- As sessões contam em segundos. A partir do próximo, nenhuma das antigas foi aberta, nem as deste mesmo segundo.
+  update public.pessoas set sessoes_desde = date_trunc('second', now()) + interval '1 second', sessao_mantida = p_resumo where id = p_eu;
 $$;
 
 revoke all on function
   public.ver_conta(uuid, text, text, timestamptz),
   public.encerrar_sessao(uuid, text, timestamptz),
-  public.encerrar_outras_sessoes(uuid, timestamptz)
+  public.encerrar_outras_sessoes(uuid, text)
 from public, anon, authenticated;

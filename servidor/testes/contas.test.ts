@@ -550,16 +550,16 @@ describe('sessões', () => {
     assert.ok(!celular.includes(guardadas.rows[0]!.resumo))
   })
 
-  it('sair dos outros aparelhos encerra todas, menos a deste, que recebe uma nova', async () => {
+  it('sair dos outros aparelhos encerra todas, menos a deste', async () => {
     const aqui = await sessao(await codigoDe('google', 'g1'))
     const { id } = await verPerfil(aqui)
     const antes = abertaAntes(id)
     const de = await sessao(await codigoDe('google', 'g2'))
     assert.equal(await situacao(antes), 200)
-    const { corpo } = await pedir('POST', '/eu/sessoes/encerrar', {}, aqui)
-    assert.deepEqual([await situacao(antes), await situacao(aqui), await situacao(corpo.token)], [401, 401, 200])
+    assert.equal((await pedir('POST', '/eu/sessoes/encerrar', {}, aqui)).status, 200)
+    assert.deepEqual([await situacao(antes), await situacao(aqui)], [401, 200])
     assert.equal(await situacao(de), 200)
-    // Vale também para as sessões só com o SteamID, e entrar de novo continua funcionando.
+    // Entrar de novo continua funcionando.
     await new Promise((pronto) => setTimeout(pronto, 1100))
     assert.equal(await situacao(await sessao(await codigoDe('google', 'g1'))), 200)
   })

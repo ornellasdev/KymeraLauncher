@@ -7,10 +7,13 @@ const CONVITE = /^\/convite\/([A-Z0-9]{4})-?([A-Z0-9]{4})\/?$/i
 /** O código de uma partida marcada. */
 const PARTIDA = /^\/partida\/([A-Z0-9]{8})\/?$/i
 const DOWNLOADS = 'https://github.com/ornellasdev/KymeraLauncher/releases/latest'
+/** Quantos pedidos cada um aceita por minuto está em `wrangler.jsonc`. */
 const LIMITES = [
-  { rota: (p) => p === '/api/entrar' || p === '/api/sessao' || p.startsWith('/api/email'), binding: 'AUTENTICACAO' },
-  { rota: (p) => /^\/api\/eu\/(jogos|conquistas)(?:\/|$)/.test(p), binding: 'CONSULTAS_STEAM' },
-  { rota: (p) => p === '/api/eu/imagens' || p.startsWith('/api/eu/imagens/'), binding: 'IMAGENS' }
+  { rota: /^\/api\/(entrar|sessao|email|email\/conferir)$/, binding: 'AUTENTICACAO' },
+  { rota: /^\/api\/eu\/jogos$/, binding: 'BIBLIOTECA' },
+  // O aplicativo faz um pedido por jogo ao montar a coleção, então o limite só segura uma enxurrada.
+  { rota: /^\/api\/eu\/conquistas(\/|$)/, binding: 'CONQUISTAS' },
+  { rota: /^\/api\/eu\/imagens(\/|$)/, binding: 'IMAGENS' }
 ]
 /** Os mesmos de `publico/_headers`, que não vale para o que sai daqui. */
 const CABECALHOS = {
@@ -101,7 +104,7 @@ export default {
       return new Response('Pedido inválido.', { status: 400, headers: CABECALHOS_TEXTO })
     }
 
-    const limite = LIMITES.find((l) => l.rota(pathname))
+    const limite = LIMITES.find((l) => l.rota.test(pathname))
     const rateLimiter = limite && env[limite.binding]
     if (rateLimiter) {
       const { success } = await rateLimiter.limit({
@@ -109,14 +112,12 @@ export default {
       })
       if (!success) {
         const ingles = pedido.headers.get('Kymera-Idioma') === 'en'
-        return Response.json(
-          {
-            erro: ingles
-              ? 'Too many requests in a short time. Wait a minute and try again.'
-              : 'Muitas tentativas em pouco tempo. Aguarde um minuto e tente novamente.'
-          },
-          { status: 429, headers: { ...CABECALHOS_JSON, 'Retry-After': '60' } }
-        )
+        const erro = ingles
+          ? 'Too many requests in a short time. Wait a minute and try again.'
+          : 'Muitos pedidos em pouco tempo. Espere um minuto e tente de novo.'
+        // Esta abre no navegador, e não no aplicativo.
+        if (pathname === '/api/entrar') return new Response(erro, { status: 429, headers: { ...CABECALHOS_TEXTO, 'Retry-After': '60' } })
+        return Response.json({ erro }, { status: 429, headers: { ...CABECALHOS_JSON, 'Retry-After': '60' } })
       }
     }
 

@@ -23,6 +23,8 @@ export function SeusDados() {
 export function FormasDeEntrar({ conta, aoFalhar }: Props) {
   const [juntando, setJuntando] = useState(false)
   const [desligando, setDesligando] = useState<Provedor | null>(null)
+  const [saindo, setSaindo] = useState(false)
+  const [saiu, setSaiu] = useState(false)
   const faltam = conta.provedores.filter((p) => !conta.logins.some((l) => l.provedor === p))
 
   const aoTerminar = (resultado: ResultadoLogin) => {
@@ -62,6 +64,30 @@ export function FormasDeEntrar({ conta, aoFalhar }: Props) {
             <BotoesDeLogin provedores={faltam} humano={conta.humano} verbo="Ligar" aoTerminar={aoTerminar} />
           </>
         )
+      )}
+      <p className="nota">
+        {t('Perdeu um aparelho ou usou um que não é seu?')}{' '}
+        <button type="button" className="mais" onClick={() => setSaindo(true)}>
+          {t('Sair dos outros aparelhos')}
+        </button>
+      </p>
+      <p className="nota" role="status">
+        {saiu && t('Pronto. Agora a sua conta só está aberta aqui.')}
+      </p>
+      {saindo && (
+        <Dialogo
+          titulo={t('Sair dos outros aparelhos?')}
+          confirmar={t('Sair')}
+          perigo
+          aoConfirmar={async () => {
+            const resultado = await window.kymera.sairDosOutros()
+            setSaiu(resultado.ok)
+            return resultado
+          }}
+          aoFechar={() => setSaindo(false)}
+        >
+          <p>{t('A sua conta continua aberta aqui. Nos outros computadores e celulares, você precisa entrar de novo.')}</p>
+        </Dialogo>
       )}
       {juntando && <DialogoJuntar aoFechar={() => setJuntando(false)} />}
       {desligando && (

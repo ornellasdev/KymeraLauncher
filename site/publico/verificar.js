@@ -5,17 +5,8 @@ const pedido = new URLSearchParams(location.search)
 /** Dentro do aplicativo, no login por e-mail. Nos outros logins, a página abre no navegador. */
 const noAplicativo = pedido.get('em') === 'app'
 if (noAplicativo) document.body.classList.add('no-app')
-const origemPai = (() => {
-  const esperada = pedido.get('origem')
-  if (!noAplicativo || !esperada) return null
-  try {
-    const url = new URL(esperada)
-    if ((url.protocol === 'https:' && url.host === 'localhost') || (url.protocol === 'kymera-app:' && url.host === 'app') || (url.protocol === 'http:' && url.hostname === 'localhost')) {
-      return `${url.protocol}//${url.host}`
-    }
-  } catch {}
-  return null
-})()
+/** De onde os aplicativos abrem esta página: o do computador e o do celular. O token não vai para mais ninguém. */
+const APLICATIVOS = ['file://', 'https://localhost']
 
 /** O aplicativo diz o idioma dele. Sem dizer, é português. */
 const emIngles = pedido.get('idioma') === 'en'
@@ -43,9 +34,9 @@ if (emIngles) {
 
 const situacao = document.getElementById('situacao')
 
-/** O token só serve ao servidor do Kymera, e `_headers` diz quem pode mostrar esta página. */
+/** O navegador só entrega o recado se a página de fora for daquele endereço. */
 const avisar = (token) => {
-  if (origemPai) parent.postMessage({ kymera: 'humano', token }, origemPai)
+  if (noAplicativo) for (const origem of APLICATIVOS) parent.postMessage({ kymera: 'humano', token }, origem)
 }
 
 function falhar() {

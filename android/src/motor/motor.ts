@@ -137,6 +137,7 @@ export type ApiDoCelular = Pick<
   | 'aoAvisarVoz'
   | 'copiarTexto'
   | 'sair'
+  | 'sairDosOutros'
   | 'verAtualizacao'
   | 'procurarAtualizacao'
   | 'baixarAtualizacao'
@@ -592,7 +593,7 @@ export class Motor implements ApiDoCelular {
       await this.trocarSessao(sessao, token)
       return { ok: true }
     } catch (erro) {
-      if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.sair()
+      if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.limparConta()
       return { ok: false, erro: this.mensagem(erro) }
     }
   }
@@ -613,7 +614,7 @@ export class Motor implements ApiDoCelular {
     if (!resultado.ok) return resultado
     await this.saves.desligar()
     await this.retro.esquecer()
-    await this.sair()
+    await this.limparConta()
     return resultado
   }
 
@@ -697,7 +698,7 @@ export class Motor implements ApiDoCelular {
         return await this.trocarSessao(sessao, token)
       } catch (erro) {
         if (erro instanceof ErroServidor && erro.juntar) this.aJuntar = comprovante
-        if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.sair()
+        if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.limparConta()
         throw erro
       }
     }
@@ -741,6 +742,18 @@ export class Motor implements ApiDoCelular {
   }
 
   async sair(): Promise<void> {
+    const { sessao } = this
+    await this.limparConta()
+    // A pessoa já saiu daqui. Sem internet, a sessão vence no prazo.
+    if (sessao) this.pedir('/eu/sessao/encerrar', sessao, comCorpo('POST')).catch((erro) => console.error('Saída da conta:', erro))
+  }
+
+  async sairDosOutros(): Promise<Resultado> {
+    return this.pedirPelaPessoa('POST', '/sessoes/encerrar')
+  }
+
+  /** Tira deste celular a sessão e o que veio com ela. */
+  private async limparConta(): Promise<void> {
     await this.opcoes.celular.apagarSessao()
     await this.esquecer()
     this.avisarTudo()
@@ -794,7 +807,7 @@ export class Motor implements ApiDoCelular {
       void this.completar()
       return { ok: true }
     } catch (erro) {
-      if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.sair()
+      if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.limparConta()
       // Sem internet, vale o que já se sabe.
       this.mostrarNivel()
       return { ok: false, erro: this.mensagem(erro) }
@@ -856,7 +869,7 @@ export class Motor implements ApiDoCelular {
     try {
       return { ok: true, conquistas: (await this.listarConquistas(this.appId(id), sessao)).conquistas }
     } catch (erro) {
-      if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.sair()
+      if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.limparConta()
       return { ok: false, erro: this.mensagem(erro) }
     }
   }
@@ -1088,7 +1101,7 @@ export class Motor implements ApiDoCelular {
     } catch (erro) {
       if (this.sessao !== sessao) return
       if (erro instanceof ErroServidor && erro.sessaoVencida) {
-        await this.sair()
+        await this.limparConta()
         return
       }
       console.error('Amigos:', erro)
@@ -1348,7 +1361,7 @@ export class Motor implements ApiDoCelular {
     try {
       return { ok: true, dados: await this.pedir<T>(`/eu${caminho}`, sessao, comCorpo(metodo, corpo)) }
     } catch (erro) {
-      if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.sair()
+      if (erro instanceof ErroServidor && erro.sessaoVencida && this.sessao === sessao) await this.limparConta()
       const status = erro instanceof ErroServidor ? erro.status : undefined
       return { ok: false, erro: this.mensagem(erro), ...(status !== undefined && { status }) }
     }

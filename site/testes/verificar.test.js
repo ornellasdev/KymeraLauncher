@@ -6,8 +6,8 @@ import { runInNewContext } from 'node:vm'
 const ler = (arquivo) => readFileSync(new URL(`../publico/${arquivo}`, import.meta.url), 'utf8')
 
 /** Roda a página com um Turnstile de mentira, ou sem ele, e devolve o que ela fez. */
-function abrir(search, comTurnstile = true) {
-  const feito = { recados: [], origens: [], destino: null, opcoes: null, classes: [], situacao: '', textos: {} }
+function abrir(search, { comTurnstile = true, origem = 'file://' } = {}) {
+  const feito = { recados: [], destino: null, opcoes: null, classes: [], situacao: '', textos: {} }
   const situacao = {
     set textContent(texto) {
       feito.situacao = texto
@@ -15,7 +15,6 @@ function abrir(search, comTurnstile = true) {
     append: ({ textContent }) => (feito.situacao += textContent)
   }
   const mundo = {
-    URL,
     URLSearchParams,
     location: { search, href: `https://kymera.ornsoft.com.br/verificar${search}`, replace: (d) => (feito.destino = d) },
     document: {
@@ -25,7 +24,8 @@ function abrir(search, comTurnstile = true) {
       getElementById: () => situacao,
       createElement: () => ({})
     },
-    parent: { postMessage: (recado, origem) => { feito.recados.push(recado.token); feito.origens.push(origem) } }
+    // Como o navegador, só entrega o recado feito para a origem de quem mostra a página.
+    parent: { postMessage: (recado, alvo) => (alvo === '*' || alvo === origem) && feito.recados.push(recado.token) }
   }
   if (comTurnstile) mundo.turnstile = { render: (_, opcoes) => (feito.opcoes = opcoes) }
   mundo.window = mundo
@@ -42,34 +42,25 @@ test('no navegador, volta ao login com o mesmo pedido e o token', () => {
 })
 
 test('dentro do aplicativo, entrega o token e avisa quando ele vence', () => {
-  const pagina = abrir('?em=app&origem=https%3A%2F%2Flocalhost')
+  const pagina = abrir('?em=app')
   assert.equal(pagina.opcoes.action, 'email')
   pagina.opcoes.callback('t1')
   pagina.opcoes['expired-callback']()
   assert.deepEqual(pagina.recados, [null, 't1', null])
-  assert.deepEqual(pagina.origens, ['https://localhost', 'https://localhost', 'https://localhost'])
   assert.deepEqual(pagina.classes, ['no-app'])
   assert.equal(pagina.destino, null)
 })
 
-test('no aplicativo, só envia mensagens para origens controladas', () => {
-  for (const [origemInformada, origem] of [
-    ['kymera-app://app/index.html', 'kymera-app://app'],
-    ['http://localhost:5173/', 'http://localhost:5173']
-  ]) {
-    const pagina = abrir(`?em=app&origem=${encodeURIComponent(origemInformada)}`)
-    pagina.opcoes.callback('token')
-    assert.ok(pagina.origens.every((alvo) => alvo === origem))
-  }
-  for (const origemInformada of ['file:///tmp/pagina.html', 'https://exemplo.com/', 'kymera-app://outro/']) {
-    const pagina = abrir(`?em=app&origem=${encodeURIComponent(origemInformada)}`)
-    pagina.opcoes.callback('token')
-    assert.deepEqual(pagina.recados, [])
+test('só o aplicativo do computador e o do celular recebem o token', () => {
+  for (const [origem, recebe] of [['file://', true], ['https://localhost', true], ['https://exemplo.com', false], ['http://localhost', false]]) {
+    const pagina = abrir('?em=app', { origem })
+    pagina.opcoes.callback('t1')
+    assert.deepEqual(pagina.recados, recebe ? [null, 't1'] : [], origem)
   }
 })
 
 test('avisa quando o Turnstile não carrega ou falha', () => {
-  assert.match(abrir('?em=app', false).situacao, /não carregou.*Tentar de novo/)
+  assert.match(abrir('?em=app', { comTurnstile: false }).situacao, /não carregou.*Tentar de novo/)
   const pagina = abrir('?porta=50000&desafio=abc')
   assert.equal(pagina.opcoes['error-callback'](), true)
   assert.match(pagina.situacao, /não carregou/)
@@ -85,8 +76,7 @@ test('só esta página troca as regras de segurança do site', () => {
   const [geral, daPagina] = ler('_headers').split('\n/verificar\n')
   assert.match(geral, /frame-ancestors 'none'/)
   assert.match(daPagina, /! Content-Security-Policy\n/)
-  assert.match(daPagina, /frame-ancestors kymera-app:\/\/app https:\/\/localhost http:\/\/localhost:\*\n/)
-  assert.doesNotMatch(daPagina, /frame-ancestors file:/)
+  assert.match(daPagina, /frame-ancestors file: https:\/\/localhost\n/)
   assert.match(geral, /Strict-Transport-Security: max-age=31536000/)
   assert.match(geral, /Permissions-Policy: camera=\(\), microphone=\(\)/)
 })
