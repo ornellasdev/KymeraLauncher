@@ -529,3 +529,88 @@ describe('uma conta, vários logins', () => {
     for (const tabela of ['pessoas', 'logins', 'codigos_email']) assert.equal(await contar(tabela), 0, tabela)
   })
 })
+
+describe('sessões', () => {
+  const situacao = async (token: string) => (await pedir('GET', '/eu/perfil', undefined, token)).status
+  /** Uma sessão aberta há alguns segundos, como em outro aparelho. */
+  const abertaAntes = (pessoa: string) => new Selo(SEGREDO).criar('sessao', { pessoa }, 90 * 24 * 60 * 60, Date.now() - 5000)
+
+  it('sair em um aparelho encerra só a sessão dele', async () => {
+    const [celular, computador] = [await sessao(await codigoDe('google', 'g1')), await sessao(await codigoDe('google', 'g1'))]
+    assert.notEqual(celular, computador)
+    assert.equal((await pedir('POST', '/eu/sessao/encerrar', {}, celular)).status, 200)
+    assert.equal(await situacao(celular), 401)
+    assert.equal(await situacao(computador), 200)
+    // A última letra da assinatura pode mudar sem mudar o valor dela.
+    const LETRAS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'
+    const outra = celular.slice(0, -1) + LETRAS[LETRAS.indexOf(celular.at(-1)!) ^ 1]
+    assert.equal(await situacao(outra), 401)
+    const guardadas = await pg.query<{ resumo: string }>('select resumo from public.sessoes_encerradas')
+    assert.equal(guardadas.rows.length, 1)
+    assert.ok(!celular.includes(guardadas.rows[0]!.resumo))
+  })
+
+  it('sair dos outros aparelhos encerra todas, menos a deste, que recebe uma nova', async () => {
+    const aqui = await sessao(await codigoDe('google', 'g1'))
+    const { id } = await verPerfil(aqui)
+    const antes = abertaAntes(id)
+    const de = await sessao(await codigoDe('google', 'g2'))
+    assert.equal(await situacao(antes), 200)
+    const { corpo } = await pedir('POST', '/eu/sessoes/encerrar', {}, aqui)
+    assert.deepEqual([await situacao(antes), await situacao(aqui), await situacao(corpo.token)], [401, 401, 200])
+    assert.equal(await situacao(de), 200)
+    // Vale também para as sessões só com o SteamID, e entrar de novo continua funcionando.
+    await new Promise((pronto) => setTimeout(pronto, 1100))
+    assert.equal(await situacao(await sessao(await codigoDe('google', 'g1'))), 200)
+  })
+
+  it('uma sessão antiga, só com o SteamID, também pode ser encerrada', async () => {
+    const antiga = sessaoAntiga(ANA)
+    assert.equal(await situacao(antiga), 200)
+    await pedir('POST', '/eu/sessao/encerrar', {}, antiga)
+    assert.equal(await situacao(antiga), 401)
+  })
+
+  it('aceita o segredo anterior durante a troca, e só ele', () => {
+    const [velho, novo] = ['velho-'.repeat(8), 'novo-'.repeat(8)]
+    const token = new Selo(velho).criar('sessao', { pessoa: 'x' }, 60)
+    assert.deepEqual(new Selo(novo, velho).ler('sessao', token), { pessoa: 'x' })
+    assert.equal(new Selo(novo).ler('sessao', token), null)
+    assert.equal(new Selo(velho).ler('sessao', new Selo(novo, velho).criar('sessao', { pessoa: 'x' }, 60)), null)
+    assert.throws(() => new Selo(novo, 'curto'))
+  })
+
+  it('os selos: um nome novo da Steam perde o do nome, e o de identidade volta a aparecer', async () => {
+    const token = await sessao(codigoDaSteam(ANA))
+    const { id } = await verPerfil(token)
+    await pg.query(`update public.pessoas set verificacao = 'criador', nome_verificado = nome, identidade_verificada = true where id = $1`, [id])
+    assert.equal((await verPerfil(token)).verificacao, 'criador')
+    const { identidade, encerrada } = await verPerfil(token)
+    assert.deepEqual([identidade, encerrada], [undefined, undefined])
+    // O servidor lembra o perfil da Steam por alguns minutos, então outro servidor pergunta de novo.
+    NOMES[ANA] = 'Ana Nova'
+    try {
+      const outro = await criar().request('/kymera/eu/perfil', { headers: { Authorization: `Bearer ${token}` } })
+      const { nome, verificacao } = (await outro.json()) as any
+      assert.deepEqual([nome, verificacao], ['Ana Nova', 'identidade'])
+    } finally {
+      NOMES[ANA] = 'Ana'
+    }
+  })
+})
+
+it('uma falha vai para os registros com o número do pedido, e sem o endereço', async (t) => {
+  const erros = t.mock.method(console, 'error', () => {})
+  const quebrado = criarServidor({
+    chaveSteam: 'x', segredo: SEGREDO, enderecoPublico: 'https://kymera.exemplo/api',
+    banco: async () => {
+      throw new Error('banco fora')
+    }
+  })
+  const resposta = await quebrado.request('/kymera/foto/00000000-0000-4000-8000-000000000001')
+  assert.equal(resposta.status, 500)
+  const linha = JSON.parse(String(erros.mock.calls[0]!.arguments[0]))
+  assert.equal(linha.pedido, resposta.headers.get('Kymera-Pedido'))
+  assert.deepEqual([linha.metodo, linha.mensagem], ['GET', 'banco fora'])
+  assert.ok(!linha.rota.includes('00000000'), linha.rota)
+})

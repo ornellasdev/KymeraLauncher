@@ -252,7 +252,6 @@ describe('imagens e GIFs nas mensagens', () => {
     await recusada(null)
     await recusada({ imagem: 'não é base64' })
     await recusada({ imagem: Buffer.from('<svg onload="x">').toString('base64') })
-    await recusada({ imagem: webp(10, 10, { camera: true }) })
     await recusada({ imagem: webp(20_000, 10) })
     await recusada({ imagem: gif(0, 10) })
     await recusada({ imagem: webp(10, 10, { sobra: 3 * 1024 * 1024 }) })
@@ -281,27 +280,43 @@ describe('imagens e GIFs nas mensagens', () => {
     assert.deepEqual(lados(gif(498, 280)), [498, 280])
   })
 
-  it('recusa chunks EXIF/XMP reais no WebP e blocos de comentário/aplicação no GIF', () => {
-    const webpCom = (nome: string) => {
-      const base = Buffer.from(webp(10, 10), 'base64')
-      const chunk = Buffer.alloc(10)
-      chunk.write(nome, 0)
-      chunk.writeUInt32LE(1, 4)
-      chunk[8] = 1
-      const bytes = Buffer.concat([base, chunk])
+  it('tira os dados da câmera e o que vem depois da imagem de um WebP', () => {
+    const parte = (nome: string, dados: string) => {
+      const bytes = Buffer.alloc(8 + dados.length + (dados.length % 2))
+      bytes.write(nome + '....' + dados, 'latin1')
+      bytes.writeUInt32LE(dados.length, 4)
+      return bytes
+    }
+    const base = Buffer.from(webp(10, 10, { camera: true }), 'base64')
+    const quadro = parte('ANMF', 'quadro')
+    const bytes = Buffer.concat([base, parte('EXIF', 'lugar'), quadro, parte('XMP ', 'autora'), parte('NOTA', 'x')])
+    for (const marca of [0x08, 0]) {
+      bytes[20] = marca
       bytes.writeUInt32LE(bytes.length - 8, 4)
-      return bytes.toString('base64')
+      const lida = lerImagem(Buffer.concat([bytes, Buffer.from('escondido')]).toString('base64'), 1000)!
+      const esperada = Buffer.concat([Buffer.from(webp(10, 10), 'base64'), quadro])
+      esperada.writeUInt32LE(esperada.length - 8, 4)
+      assert.deepEqual(Buffer.from(lida.bytes), esperada)
     }
-    const gifCom = (rotulo: number) => {
-      const base = Buffer.from(gif(10, 10), 'base64')
-      const bloco = Buffer.from([0x21, rotulo, 1, 0x78, 0, 0x3b])
-      return Buffer.concat([base.subarray(0, -1), bloco]).toString('base64')
-    }
+    // Um tamanho maior que o arquivo quer dizer que ele foi cortado.
+    assert.equal(lerImagem(bytes.subarray(0, -3).toString('base64'), 1000), null)
+  })
 
-    assert.equal(lerImagem(webpCom('EXIF'), 1000), null)
-    assert.equal(lerImagem(webpCom('XMP '), 1000), null)
-    assert.equal(lerImagem(gifCom(0xfe), 1000), null)
-    assert.equal(lerImagem(gifCom(0xff), 1000), null)
+  it('tira comentários e metadados de um GIF, e a animação continua se repetindo', () => {
+    const blocos = (rotulo: number, ...partes: string[]) =>
+      Buffer.concat([Buffer.from([0x21, rotulo]), ...partes.map((p) => Buffer.from(String.fromCharCode(p.length) + p, 'latin1')), Buffer.from([0])])
+    const base = Buffer.from(gif(10, 10), 'base64')
+    const [inicio, quadro] = [base.subarray(0, 13), base.subarray(13, -1)]
+    const repete = blocos(0xff, 'NETSCAPE2.0', '\x01\0\0')
+    const tempo = blocos(0xf9, '\0\x05\0\0')
+    const fim = Buffer.from([0x3b])
+    const sujo = Buffer.concat([
+      inicio, blocos(0xfe, 'feito por Ana'), repete, blocos(0xff, 'XMP DataXMP', '<x:xmpmeta>'), tempo, quadro, Buffer.from([0]), tempo, quadro,
+      blocos(0xfe, 'x'), fim, Buffer.from('escondido')
+    ])
+    const lida = lerImagem(sujo.toString('base64'), 1000)!
+    assert.deepEqual(Buffer.from(lida.bytes), Buffer.concat([inicio, repete, tempo, quadro, tempo, quadro, fim]))
+    assert.equal(lerImagem(sujo.subarray(0, 20).toString('base64'), 1000), null)
   })
 
   it('só aceita GIFs do KLIPY', () => {

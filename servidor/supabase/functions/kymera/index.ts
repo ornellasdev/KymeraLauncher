@@ -38,6 +38,7 @@ const { default: chavePublica } = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_
 const app = criarServidor({
   chaveSteam: Deno.env.get('STEAM_KEY') ?? '',
   segredo: segredo ?? '',
+  segredoAnterior: Deno.env.get('SEGREDO_ANTERIOR') || null,
   enderecoPublico,
   banco: criarBanco(variavel('SUPABASE_URL'), segredo ?? ''),
   provedores: {
