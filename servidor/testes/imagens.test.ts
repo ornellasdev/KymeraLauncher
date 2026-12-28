@@ -16,17 +16,22 @@ function webp(largura: number, altura: number, { sobra = 0, camera = false } = {
   bytes.write('RIFF', 0)
   bytes.writeUInt32LE(bytes.length - 8, 4)
   bytes.write('WEBPVP8X', 8)
-  bytes.writeUInt32LE(10, 16)
+  bytes.writeUInt32LE(10 + sobra, 16)
   bytes[20] = camera ? 0x08 : 0
   bytes.writeUIntLE(largura - 1, 24, 3)
   bytes.writeUIntLE(altura - 1, 27, 3)
   return bytes.toString('base64')
 }
 function gif(largura: number, altura: number): string {
-  const bytes = Buffer.alloc(20)
+  const bytes = Buffer.alloc(28)
   bytes.write('GIF89a', 0)
   bytes.writeUInt16LE(largura, 6)
   bytes.writeUInt16LE(altura, 8)
+  bytes[13] = 0x2c
+  bytes[23] = 2
+  bytes[24] = 1
+  bytes[25] = 0x44
+  bytes[27] = 0x3b
   return bytes.toString('base64')
 }
 
@@ -264,12 +269,39 @@ describe('imagens e GIFs nas mensagens', () => {
     }
     // Feitos pelo Chromium: com perda, 33 por 17, e sem perda, 5 por 300.
     const perda = Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBPVP8 \0\0\0\0'), Buffer.from([0x30, 1, 0, 0x9d, 1, 0x2a, 33, 0, 17, 0])])
-    const semPerda = Buffer.from('RIFF\0\0\0\0WEBPVP8L\0\0\0\0\x2f\0\0\0\0', 'latin1')
+    perda.writeUInt32LE(perda.length - 8, 4)
+    perda.writeUInt32LE(10, 16)
+    const semPerda = Buffer.concat([Buffer.from('RIFF\0\0\0\0WEBPVP8L\0\0\0\0\x2f\0\0\0\0', 'latin1'), Buffer.from([0])])
+    semPerda.writeUInt32LE(semPerda.length - 8, 4)
+    semPerda.writeUInt32LE(5, 16)
     semPerda.writeUInt32LE(4 + 299 * 2 ** 14, 21)
     assert.deepEqual(lados(perda.toString('base64')), [33, 17])
     assert.deepEqual(lados(semPerda.toString('base64')), [5, 300])
     assert.deepEqual(lados(webp(16_384, 1)), [16_384, 1])
     assert.deepEqual(lados(gif(498, 280)), [498, 280])
+  })
+
+  it('recusa chunks EXIF/XMP reais no WebP e blocos de comentário/aplicação no GIF', () => {
+    const webpCom = (nome: string) => {
+      const base = Buffer.from(webp(10, 10), 'base64')
+      const chunk = Buffer.alloc(10)
+      chunk.write(nome, 0)
+      chunk.writeUInt32LE(1, 4)
+      chunk[8] = 1
+      const bytes = Buffer.concat([base, chunk])
+      bytes.writeUInt32LE(bytes.length - 8, 4)
+      return bytes.toString('base64')
+    }
+    const gifCom = (rotulo: number) => {
+      const base = Buffer.from(gif(10, 10), 'base64')
+      const bloco = Buffer.from([0x21, rotulo, 1, 0x78, 0, 0x3b])
+      return Buffer.concat([base.subarray(0, -1), bloco]).toString('base64')
+    }
+
+    assert.equal(lerImagem(webpCom('EXIF'), 1000), null)
+    assert.equal(lerImagem(webpCom('XMP '), 1000), null)
+    assert.equal(lerImagem(gifCom(0xfe), 1000), null)
+    assert.equal(lerImagem(gifCom(0xff), 1000), null)
   })
 
   it('só aceita GIFs do KLIPY', () => {

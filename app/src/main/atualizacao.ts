@@ -17,6 +17,11 @@ export interface Motor {
   instalar(): Promise<void>
 }
 
+export function urlDoFeedDeTeste(ambiente: NodeJS.ProcessEnv, empacotado: boolean, buildDeTeste: boolean): string | undefined {
+  if (empacotado && !buildDeTeste) return undefined
+  return ambiente.KYMERA_ATUALIZACOES || undefined
+}
+
 /** Erro com uma mensagem para a pessoa. */
 export class ErroAtualizacao extends Error {}
 

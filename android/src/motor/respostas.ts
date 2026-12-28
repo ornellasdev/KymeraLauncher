@@ -15,7 +15,11 @@ export function traduzirRespostas<T extends object>(motor: T): T {
       let pronto: unknown
       if (typeof valor === 'function') {
         pronto = (...dados: unknown[]) => {
-          const resposta: unknown = valor.apply(alvo, dados)
+          const argumentos =
+            (nome === 'aoMudarSaves' || nome === 'aoMudarRetro') && typeof dados[0] === 'function'
+              ? [(resposta: unknown) => (dados[0] as (valor: unknown) => void)(traduzirErros(resposta)), ...dados.slice(1)]
+              : dados
+          const resposta: unknown = valor.apply(alvo, argumentos)
           return resposta instanceof Promise ? resposta.then(traduzirErros) : traduzirErros(resposta)
         }
       } else if (typeof nome === 'string' && PARTES.includes(nome) && typeof valor === 'object' && valor !== null) {

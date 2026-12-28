@@ -1,5 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { Atualizacao, ErroAtualizacao, INTERVALO_PROCURA_MS, type Motor, type VersaoNova } from '../src/main/atualizacao'
+import {
+  Atualizacao,
+  ErroAtualizacao,
+  INTERVALO_PROCURA_MS,
+  type Motor,
+  type VersaoNova,
+  urlDoFeedDeTeste
+} from '../src/main/atualizacao'
+
+it('ignora um feed arbitrário em uma compilação empacotada de produção', () => {
+  const ambiente = { KYMERA_ATUALIZACOES: 'https://atacante.exemplo/atualizacoes' }
+  expect(urlDoFeedDeTeste(ambiente, true, false)).toBeUndefined()
+  expect(urlDoFeedDeTeste(ambiente, true, true)).toBe(ambiente.KYMERA_ATUALIZACOES)
+  expect(urlDoFeedDeTeste(ambiente, false, false)).toBe(ambiente.KYMERA_ATUALIZACOES)
+})
 
 function preparar(trocas: Partial<Motor> = {}, jogoAberto = false) {
   const motor: Motor = {

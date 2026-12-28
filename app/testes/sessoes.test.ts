@@ -21,6 +21,7 @@ beforeEach(() => {
   biblioteca.adicionar('Jogo', '/jogo')
   id = biblioteca.listar()[0]!.id
   processo = new EventEmitter()
+  ;(processo as unknown as ChildProcess).kill = vi.fn()
   agora = 0
   iniciar.mockClear()
   sessoes = new Sessoes({
@@ -62,6 +63,26 @@ describe('Sessoes', () => {
     expect(await abrindo).toMatchObject({ ok: false, erro: expect.stringContaining('permissão') })
     expect(sessoes.rodando(id)).toBe(false)
     expect(biblioteca.buscar(id)!.ultimaVez).toBeNull()
+  })
+
+  it('encerra uma abertura esquecida antes de iniciar sem associá-la à sessão seguinte', async () => {
+    const matar = vi.fn()
+    ;(processo as unknown as ChildProcess).kill = matar
+    const abrindo = sessoes.abrir(id, iniciar)
+    sessoes.esquecer()
+    processo.emit('spawn')
+    expect(await abrindo).toMatchObject({ ok: false, erro: expect.stringContaining('A conta mudou') })
+    expect(matar).toHaveBeenCalledOnce()
+    expect(sessoes.rodando(id)).toBe(false)
+    expect(segundos()).toBe(0)
+  })
+
+  it('resolve a abertura esquecida se o processo emitir error depois', async () => {
+    const abrindo = sessoes.abrir(id, iniciar)
+    sessoes.esquecer()
+    processo.emit('error', Object.assign(new Error(), { code: 'ENOENT' }))
+    expect(await abrindo).toMatchObject({ ok: false, erro: expect.stringContaining('não foi encontrado') })
+    expect(sessoes.rodando(id)).toBe(false)
   })
 
   it('conta um jogo aberto por outro programa', () => {

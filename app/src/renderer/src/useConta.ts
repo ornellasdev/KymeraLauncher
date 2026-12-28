@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { ContaNaTela, PessoaNaTela } from '../../compartilhado/api'
 import { passarParaConta } from './useGuardado'
 import { t } from '../../compartilhado/idioma'
+import { acompanhar } from './acompanhar'
 
 /** A própria pessoa, para as mensagens dela terem nome e foto. */
 export const ContextoDaPessoa = createContext<PessoaNaTela>({ id: 'eu', nome: t('Você'), avatar: null })
@@ -18,13 +19,14 @@ export function useConta(): ContaNaTela | null {
   const [conta, setConta] = useState<ContaNaTela | null>(null)
 
   useEffect(() => {
-    const receber = (nova: ContaNaTela) => {
-      if (nova.id) passarParaConta(nova.id)
-      setConta(nova)
-    }
-    const cancelar = window.kymera.aoMudarConta(receber)
-    void window.kymera.verConta().then(receber)
-    return cancelar
+    return acompanhar(
+      () => window.kymera.verConta(),
+      (avisar) => window.kymera.aoMudarConta(avisar),
+      (nova) => {
+        if (nova.id) passarParaConta(nova.id)
+        setConta(nova)
+      }
+    )
   }, [])
 
   return conta

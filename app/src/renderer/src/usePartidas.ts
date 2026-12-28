@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { JogoNaTela, PartidaNaTela } from '../../compartilhado/api'
+import { acompanhar } from './acompanhar'
 
 /** O que já vem preenchido em uma partida nova. */
 export interface Rascunho {
@@ -17,8 +18,14 @@ export function useListaDePartidas(): PartidaNaTela[] | null {
   useEffect(() => {
     let atual = true
     const buscar = () => void window.kymera.partidas.listar().then((lista) => atual && setPartidas(lista))
-    const cancelar = [window.kymera.aoMudarPartidas(setPartidas), window.kymera.aoMudarPartida(buscar)]
-    buscar()
+    const cancelar = [
+      acompanhar(
+        () => window.kymera.partidas.listar(),
+        (avisar) => window.kymera.aoMudarPartidas(avisar),
+        (lista) => atual && setPartidas(lista)
+      ),
+      window.kymera.aoMudarPartida(buscar)
+    ]
     return () => {
       atual = false
       for (const parar of cancelar) parar()

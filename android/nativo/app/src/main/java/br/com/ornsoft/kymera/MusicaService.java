@@ -180,10 +180,8 @@ public class MusicaService extends Service {
 
     /** Quanto falta para a música acabar. Depois disso, o servidor a esquece, mesmo sem outro aviso. */
     private int segundosQueFaltam() {
-        // A página do Spotify fala em segundos, mas ele manda milissegundos.
-        int duracao = duracaoMs < 10_000 ? duracaoMs * 1000 : duracaoMs;
         long passou = posicaoMs + Math.max(0, System.currentTimeMillis() - posicaoEm);
-        return (int) Math.max(0, (duracao - passou) / 1000) + FOLGA_SEGUNDOS;
+        return (int) Math.max(0, (duracaoMs - passou) / 1000) + FOLGA_SEGUNDOS;
     }
 
     private void avisar() {

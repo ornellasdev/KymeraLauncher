@@ -1,10 +1,13 @@
 import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { createReadStream, readFileSync } from 'node:fs'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { join } from 'node:path'
 import { app } from 'electron'
 import type { AppUpdater } from 'electron-updater'
-import { ErroAtualizacao, type Motor } from './atualizacao'
+import { ErroAtualizacao, urlDoFeedDeTeste, type Motor } from './atualizacao'
 import { limparAmbiente } from './comando'
+
+declare const __KYMERA_TESTE_ATUALIZACOES__: boolean
 
 type Instalacao = 'appimage' | 'pacman' | 'nsis'
 
@@ -52,9 +55,20 @@ async function criarAtualizador(instalacao: Instalacao): Promise<AppUpdater> {
   atualizador.autoInstallOnAppQuit = false
   // Sem alguém ouvindo, um erro derrubaria o aplicativo. Quem chama já recebe a falha.
   atualizador.on('error', () => {})
-  const endereco = process.env.KYMERA_ATUALIZACOES
+  const buildDeTeste = typeof __KYMERA_TESTE_ATUALIZACOES__ !== 'undefined' && __KYMERA_TESTE_ATUALIZACOES__
+  const endereco = urlDoFeedDeTeste(process.env, app.isPackaged, buildDeTeste)
   if (endereco) atualizador.setFeedURL({ provider: 'generic', url: endereco })
   return atualizador
+}
+
+function hashSha512(arquivo: string): Promise<Buffer> {
+  return new Promise((resolver, rejeitar) => {
+    const hash = createHash('sha512')
+    const fluxo = createReadStream(arquivo)
+    fluxo.on('data', (parte) => hash.update(parte))
+    fluxo.once('error', rejeitar)
+    fluxo.once('end', () => resolver(hash.digest()))
+  })
 }
 
 export function criarMotor(): Motor | null {
@@ -64,13 +78,17 @@ export function criarMotor(): Motor | null {
   let carregado: Promise<AppUpdater> | undefined
   const carregar = () => (carregado ??= criarAtualizador(instalacao))
   let baixado = ''
+  let sha512Esperado = ''
 
   return {
     pedeSenha: instalacao === 'pacman',
 
     async procurar() {
       const resposta = await (await carregar()).checkForUpdates()
+      sha512Esperado = ''
       if (!resposta?.isUpdateAvailable) return null
+      sha512Esperado = resposta.updateInfo.files?.[0]?.sha512 ?? resposta.updateInfo.sha512 ?? ''
+      if (!sha512Esperado) throw new ErroAtualizacao('Não foi possível verificar a integridade da atualização.')
       const { version, releaseNotes } = resposta.updateInfo
       return { versao: version, notas: typeof releaseNotes === 'string' ? releaseNotes : '' }
     },
@@ -81,6 +99,15 @@ export function criarMotor(): Motor | null {
       atualizador.on('download-progress', ouvir)
       try {
         baixado = (await atualizador.downloadUpdate())[0] ?? ''
+        const esperado = Buffer.from(sha512Esperado, 'base64')
+        if (esperado.length !== 64 || esperado.toString('base64') !== sha512Esperado) {
+          throw new ErroAtualizacao('Não foi possível verificar a integridade da atualização.')
+        }
+        const recebido = await hashSha512(baixado)
+        if (!timingSafeEqual(recebido, esperado)) {
+          baixado = ''
+          throw new ErroAtualizacao('A atualização não passou pela verificação de integridade.')
+        }
       } finally {
         atualizador.off('download-progress', ouvir)
       }
@@ -88,6 +115,11 @@ export function criarMotor(): Motor | null {
 
     async instalar() {
       const atualizador = await carregar()
+      const esperado = Buffer.from(sha512Esperado, 'base64')
+      if (!baixado || esperado.length !== 64 || !timingSafeEqual(await hashSha512(baixado), esperado)) {
+        baixado = ''
+        throw new ErroAtualizacao('A atualização não passou pela verificação de integridade.')
+      }
       if (instalacao === 'pacman') {
         await instalarComPacman(baixado)
         app.relaunch()
