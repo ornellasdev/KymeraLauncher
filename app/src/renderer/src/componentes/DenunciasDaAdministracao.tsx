@@ -136,6 +136,7 @@ function DialogoAnalisar({ denuncia: d, aoMudar, aoFechar }: PropsDeAnalisar) {
                 {[
                   copia.servidor && (d.tipo === 'servidor' ? t('Dono de {servidor}', { servidor: copia.servidor }) : t('Em {servidor}, #{canal}', { servidor: copia.servidor, canal: copia.canal })),
                   copia.jogo && t('Jogo {jogo} da Steam, {valor}', { jogo: copia.jogo, valor: copia.recomenda ? t('recomenda') : t('não recomenda') }),
+                  copia.registro && t('Sobre {jogo}', { jogo: copia.registro }),
                   copia.em && quando(copia.em),
                   d.acusada?.suspensa && t('Conta suspensa agora')
                 ]

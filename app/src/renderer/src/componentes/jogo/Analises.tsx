@@ -356,7 +356,7 @@ function Analise({ analise, daSteam, ocultarSpoiler, aoVotar, aoEditar, aoDenunc
 
 const TEXTO_LONGO = 600
 
-function Texto({ texto }: { texto: string }) {
+export function Texto({ texto }: { texto: string }) {
   const [inteiro, setInteiro] = useState(false)
   const longo = texto.length > TEXTO_LONGO && !inteiro
   return (

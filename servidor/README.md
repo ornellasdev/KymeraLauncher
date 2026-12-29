@@ -233,6 +233,15 @@ O nome do jogo, sem acentos nem sinais, liga o mesmo jogo em lojas diferentes. O
 
 `:jogo` é o número do jogo na loja da Steam.
 
+## Diário
+
+`GET /eu/diario` e `GET /eu/amigos/:id/diario` entregam o diário de jogos, 20 registros por vez, e `POST /eu/diario`, `PUT` e `DELETE /eu/diario/:id` o mudam. Cada registro tem o jogo, a situação (quer jogar, jogando, zerou, platinou, pausou ou largou), o dia, um texto opcional de até 2.000 letras e o aviso de spoiler.
+
+- **Situação de um jogo:** a do registro mais novo dele. `?situacao=` filtra por ela, então um jogo zerado sai da lista de quero jogar.
+- **Quem vê:** só amigos aceitos. Quem esconde a parte `diario` do perfil, ou está com a conta suspensa, aparece com um diário vazio.
+- **Denúncias:** quem lê um registro pode denunciá-lo. A cópia leva só aquele registro.
+- **Limite:** 5.000 registros por conta. Platinar no diário não muda as conquistas nem o nível.
+
 ## Idiomas
 
 O aplicativo em inglês envia `Kymera-Idioma: en`, e a página de entrada recebe `?idioma=en`. Sem isso, tudo continua em português, como nas versões antigas. O servidor usa o idioma no e-mail do código, na página de verificação e nos textos que pede à Steam. Os erros saem sempre em português, e o aplicativo os traduz.

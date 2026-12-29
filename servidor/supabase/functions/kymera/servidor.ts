@@ -10,6 +10,7 @@ import type { Banco } from './banco.ts'
 import { avisoDeSuspensao, Contas, type NomeDoProvedor, type Variaveis } from './contas.ts'
 import { rotasDeConversas, type Campainha } from './conversas.ts'
 import type { Despertador } from './despertador.ts'
+import { rotasDoDiario } from './diario.ts'
 import { criarDrive, type GoogleDrive } from './drive.ts'
 import type { Carteiro } from './email.ts'
 import { idiomaDe } from './idioma.ts'
@@ -352,6 +353,7 @@ export function criarServidor({
   app.route('/eu', rotasDeJogos(banco, steam, precos))
   app.route('/eu', rotasDoRetro(banco, segredo))
   app.route('/eu', rotasDoResumo(banco))
+  app.route('/eu', rotasDoDiario(banco))
   if (drive) app.route('/eu', criarDrive({ google: drive, selo, segredo, volta: volta.href }))
 
   /** `jogos` é `null` quando os detalhes de jogos da conta são privados, e vazio para quem não ligou a Steam. */

@@ -4,6 +4,7 @@ import { t } from '@app/compartilhado/idioma'
 import { Blocos } from '@app/renderer/src/componentes/BlocosDoPerfil'
 import { BordaNivel } from '@app/renderer/src/componentes/BordaNivel'
 import { CorpoDoPerfilDoAmigo, numerosDoAmigo } from '@app/renderer/src/componentes/CorpoDoPerfilDoAmigo'
+import { Diario } from '@app/renderer/src/componentes/Diario'
 import { Arte } from '@app/renderer/src/componentes/Imagens'
 import { ESTADOS } from '@app/renderer/src/componentes/ListaAmigos'
 import { MenuDoAmigo } from '@app/renderer/src/componentes/MenuDoAmigo'
@@ -69,6 +70,7 @@ export function PerfilDoAmigo({ id, aoConversar, aoVoltar }: Props) {
       <Blocos aberto={amigo.jogo} musica={amigo.musica} />
       {resumo && temNumeros && <Numeros {...numerosDoAmigo(resumo)} />}
       <CorpoDoPerfilDoAmigo {...busca} amigo={amigo} secao="secao" />
+      <Diario amigo={amigo} />
       <div className="proteger">
         <OpcoesDeProtecao pessoa={amigo} />
       </div>

@@ -21,6 +21,7 @@ import { Administracao } from '@app/main/administracao'
 import { Anexos } from '@app/main/anexos'
 import { Atualizacao } from '@app/main/atualizacao'
 import { Conversas } from '@app/main/conversas'
+import { Diario } from '@app/main/diario'
 import { LojaSteam } from '@app/main/loja-steam'
 import { Pagina } from '@app/main/pagina'
 import { Partidas } from '@app/main/partidas'
@@ -54,6 +55,7 @@ export class Motor implements ApiDoCelular {
   readonly administracao: Administracao
   readonly protecao: Protecao
   readonly perfis: PerfisDosAmigos
+  readonly diario: Diario
   readonly partidas: Partidas
   readonly pagina: Pagina
   readonly retro: Retro
@@ -170,6 +172,7 @@ export class Motor implements ApiDoCelular {
     })
     this.administracao = new Administracao({ pedir })
     this.perfis = new PerfisDosAmigos({ pedir, imagens: imagensDoJogo, icone: enderecoDoIconeDoPerfil, celular: true })
+    this.diario = new Diario({ pedir, imagens: imagensDoJogo })
     this.protecao = new Protecao({
       pedir,
       aoMudarBloqueios: () => {

@@ -32,6 +32,7 @@ export const NOMES_DOS_TIPOS: Record<TipoDaDenuncia, string> = {
   conversa: t('Mensagem em uma conversa'),
   canal: t('Mensagem em um servidor'),
   analise: t('Análise'),
+  diario: t('Registro do diário'),
   pessoa: t('Perfil'),
   servidor: t('Servidor')
 }
@@ -149,6 +150,7 @@ const TITULOS: Record<TipoDaDenuncia, (alvo: AlvoDaDenuncia) => string> = {
   conversa: ({ pessoa }) => t('Denunciar a mensagem de {nome}', { nome: pessoa?.nome }),
   canal: ({ pessoa }) => t('Denunciar a mensagem de {nome}', { nome: pessoa?.nome }),
   analise: ({ pessoa }) => t('Denunciar a análise de {nome}', { nome: pessoa?.nome }),
+  diario: ({ pessoa }) => t('Denunciar o registro de {nome}', { nome: pessoa?.nome }),
   pessoa: ({ pessoa }) => t('Denunciar {nome}', { nome: pessoa?.nome }),
   servidor: ({ servidor }) => t('Denunciar o servidor {servidor}', { servidor })
 }
@@ -157,6 +159,7 @@ const O_QUE_VAI: Record<TipoDaDenuncia, string> = {
   conversa: t('só esta mensagem, com as imagens dela. O resto da conversa continua só entre vocês'),
   canal: t('só esta mensagem, com as imagens dela, e o nome do canal. O resto da conversa não vai junto'),
   analise: t('só esta análise'),
+  diario: t('só este registro. O resto do diário não vai junto'),
   pessoa: t('o nome, a foto e a descrição do perfil. Suas conversas não vão junto'),
   servidor: t('o nome e o símbolo do servidor. As mensagens não vão junto')
 }

@@ -4,6 +4,7 @@ import {
   ACOES_DA_PROTECAO,
   ACOES_DA_VOZ,
   ACOES_DAS_PARTIDAS,
+  ACOES_DO_DIARIO,
   ACOES_DOS_ANEXOS,
   ACOES_DOS_PERFIS,
   ACOES_DOS_SERVIDORES,
@@ -26,6 +27,7 @@ import { avisarPartida, avisoDoConvite, avisoDoLembrete } from '../avisos-de-par
 import { atender } from '../canais'
 import type { Resposta } from '../conta'
 import { Conversas } from '../conversas'
+import { Diario } from '../diario'
 import { enviarAPrincipal as enviar, janelaPrincipal, mostrarKymera } from '../janela-principal'
 import { Partidas } from '../partidas'
 import { PerfisDosAmigos } from '../perfis'
@@ -50,6 +52,7 @@ export class Social {
   private readonly anexos: Anexos
   private readonly administracao: Administracao
   private readonly perfis: PerfisDosAmigos
+  private readonly diario: Diario
   private readonly protecao: Protecao
   /** Sem guardar o aviso, o Electron pode descartá-lo antes do clique. */
   private aviso: Notification | null = null
@@ -133,6 +136,7 @@ export class Social {
       icone: (caminho) => `${PROTOCOLO_CAPA}://icone-de-amigo/${caminho}`,
       celular: false
     })
+    this.diario = new Diario({ pedir, imagens: imagens.deFora })
     this.protecao = new Protecao({
       pedir,
       foto,
@@ -194,6 +198,7 @@ export class Social {
     atenderAcoes(CANAIS.administracao, ACOES_DA_ADMINISTRACAO, this.administracao)
     atenderAcoes(CANAIS.protecao, ACOES_DA_PROTECAO, this.protecao)
     atenderAcoes(CANAIS.perfis, ACOES_DOS_PERFIS, this.perfis)
+    atenderAcoes(CANAIS.diario, ACOES_DO_DIARIO, this.diario)
     atenderAcoes(CANAIS.partidas, ACOES_DAS_PARTIDAS, this.partidas)
     atender(CANAIS.pegarPartida, () => {
       const codigo = this.partidaAberta

@@ -163,6 +163,10 @@ A API do Spotify ficou de fora: sem uma aprovação, ela só atende [cinco pesso
 
 O perfil e o mini perfil mostram a capa, o ícone e há quanto tempo o jogo está aberto. A conta começa quando o Kymera percebe o jogo. Aos amigos vão o nome, os segundos e o número do jogo na Steam, que também existe para os jogos de fora dela que a lista de saves reconhece. Os outros usam um desenho.
 
+## Diário de jogos
+
+A aba "Diário" do perfil guarda o que a pessoa conta sobre cada jogo, com data, situação e texto. O mesmo jogo pode ter vários registros. "Registrar no diário", na página de um jogo, abre o mesmo diálogo. O jogo pode ser da biblioteca, da loja da Steam ou só um nome; o que tem um igual na loja ganha a capa. O celular usa o mesmo código (`src/renderer/src/componentes/Diario.tsx` e `src/main/diario.ts`), e as regras de quem vê ficam no [servidor](../servidor/README.md#diário).
+
 ## Mini perfil
 
 O mouse parado em uma foto ou em um nome abre um quadro com a situação, o jogo, a música e a descrição. No celular, é um toque. `Foto` e `NomeDaPessoa` já abrem o quadro sozinhos; para outro desenho, use `ComMiniPerfil`. O que aparece de cada pessoa é decidido em `src/renderer/src/miniPerfil.ts`, só com o que o aparelho já recebeu: música e descrição dos amigos, situação e jogo de quem está no servidor aberto. O overlay não tem o quadro.

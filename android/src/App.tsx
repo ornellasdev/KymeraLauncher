@@ -1,6 +1,7 @@
 import { House, LibraryBig, Server, UserRound, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PREFIXO_RETRO, type NovidadesNaTela } from '@app/compartilhado/api'
+import { Diario } from '@app/renderer/src/componentes/Diario'
 import { JogosEmComum } from '@app/renderer/src/componentes/JogosEmComum'
 import { ListaDePartidas, ProvedorDePartidas } from '@app/renderer/src/componentes/Partidas'
 import { ProvedorDoMiniPerfil } from '@app/renderer/src/componentes/MiniPerfil'
@@ -90,7 +91,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
   usePublicarPerfil({ conta, jogos, retro, colecao })
   const servidores = useServidores()
   const alertas = useAlertasDaConta(conta?.nome != null)
-  const { lugar, voltar, irPara, abrirJogo, abrirJogoDeFora, abrirConversa, abrirPerfilDoAmigo, abrirServidor, abrirConfiguracoes, abrirSaves, abrirAdministracao, abrirPartidas, abrirComuns } = useNavegacao()
+  const { lugar, voltar, irPara, abrirJogo, abrirJogoDeFora, abrirConversa, abrirPerfilDoAmigo, abrirServidor, abrirConfiguracoes, abrirSaves, abrirDiario, abrirAdministracao, abrirPartidas, abrirComuns } = useNavegacao()
   const [nomeAdiado, setNomeAdiado] = useState(false)
   const atualizacao = useAtualizacao()
   const janela = useJanelaDaAtualizacao(atualizacao)
@@ -252,6 +253,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
             abrirConfiguracoes={() => abrirConfiguracoes()}
             abrirConquistas={() => irPara('conquistas')}
             abrirSaves={abrirSaves}
+            abrirDiario={abrirDiario}
           />
         )}
       </main>
@@ -297,6 +299,12 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
         <main>
           <Cabecalho titulo={t('Jogos em comum')} aoVoltar={voltar} />
           <JogosEmComum semTitulo pessoas={amigos?.amigos ?? null} amigos={amigos?.amigos.map((a) => a.id) ?? []} />
+        </main>
+      )}
+      {aberto?.tipo === 'diario' && (
+        <main>
+          <Cabecalho titulo={t('Diário de jogos')} aoVoltar={voltar} />
+          <Diario amigo={null} aoAbrir={abrirJogo} aoFalhar={setErro} />
         </main>
       )}
       {aberto?.tipo === 'saves' && (

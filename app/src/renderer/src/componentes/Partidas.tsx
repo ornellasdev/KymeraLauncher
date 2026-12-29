@@ -262,7 +262,8 @@ export function EscolherPessoas({ nome, opcoes, escolhidas, aoMudar }: {
 }
 
 const doisDigitos = (n: number) => String(n).padStart(2, '0')
-const paraData = (d: Date) => `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`
+/** O dia no fuso da pessoa, como `2026-12-29`. */
+export const paraData = (d: Date) => `${d.getFullYear()}-${doisDigitos(d.getMonth() + 1)}-${doisDigitos(d.getDate())}`
 const paraHora = (d: Date) => `${doisDigitos(d.getHours())}:${doisDigitos(d.getMinutes())}`
 
 /** A próxima hora cheia ou meia hora, com pelo menos meia hora de folga. */

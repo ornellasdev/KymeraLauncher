@@ -114,7 +114,8 @@ export const NOMES_DAS_PARTES: Record<ParteDoPerfil, { nome: string; detalhe: st
   horas: { nome: t('Horas jogadas'), detalhe: t('O total e o tempo em cada jogo.') },
   jogos: { nome: t('Quantidade de jogos'), detalhe: t('Quantos jogos você tem na biblioteca.') },
   jogados: { nome: t('Mais jogados'), detalhe: t('O nome e a capa dos seis jogos em que você passou mais tempo.') },
-  conquistas: { nome: t('Conquistas'), detalhe: t('Quantas você fez, as platinas e as três mais raras.') }
+  conquistas: { nome: t('Conquistas'), detalhe: t('Quantas você fez, as platinas e as três mais raras.') },
+  diario: { nome: t('Diário'), detalhe: t('Os jogos que você registrou, a situação deles e o que você escreveu.') }
 }
 
 /** O que a pessoa esconde dos amigos. `null` enquanto o servidor não responde. */

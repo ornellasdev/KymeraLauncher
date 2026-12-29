@@ -224,3 +224,14 @@ dialog.janela-de-midia {
 .do-dialogo > .icone {
   margin: -10px -12px 0 0;
 }
+
+/* O diário, com os botões no tamanho do dedo. */
+.diario .filtros-do-diario button,
+.escrever-no-diario .situacoes-do-diario button {
+  min-height: 48px;
+}
+
+.diario .paginas-do-diario h3 button {
+  min-height: 48px;
+  margin-block: -11px;
+}

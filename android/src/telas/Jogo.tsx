@@ -2,11 +2,13 @@ import { CalendarPlus, CirclePlay, ExternalLink, Tag } from 'lucide-react'
 import { useState } from 'react'
 import type { JogoNaTela } from '@app/compartilhado/api'
 import { BotaoFavorito } from '@app/renderer/src/componentes/BotaoFavorito'
+import { BotaoDoDiario } from '@app/renderer/src/componentes/Diario'
 import { Arte } from '@app/renderer/src/componentes/Imagens'
 import { AbasDoJogo, type AbaDoJogo } from '@app/renderer/src/componentes/jogo/AbasDoJogo'
 import type { JogoDeFora } from '@app/renderer/src/componentes/jogo/ForaDaBiblioteca'
 import { VerTrailer } from '@app/renderer/src/componentes/jogo/Midia'
 import { formatarPreco } from '@app/renderer/src/formato'
+import { steamDe } from '@app/renderer/src/jogos'
 import { DadosDoJogo } from '@app/renderer/src/telas/Inicio'
 import { usePagina } from '@app/renderer/src/usePagina'
 import { usePartidas } from '@app/renderer/src/usePartidas'
@@ -63,6 +65,7 @@ export function Jogo({ aoVoltar, aoFalhar, ...quem }: Props) {
             <CalendarPlus aria-hidden size={18} />
             {t('Criar partida')}
           </button>
+          <BotaoDoDiario jogo={nome} appId={pagina?.appId ?? appId ?? steamDe(jogo)} />
           {jogo && <BotaoFavorito jogo={jogo} aoFalhar={aoFalhar} />}
         </div>
         {/* A visão geral e a comparação já mostram os preços. */}

@@ -76,7 +76,7 @@ async function responder(url, metodo, corpo) {
   if (daAdministracao) return daAdministracao
   const daProtecao = protecao(metodo, pathname.split('/eu')[1] ?? '', corpo)
   if (daProtecao) return daProtecao
-  const dosPerfis = perfis(metodo, pathname.split('/eu')[1] ?? '', corpo)
+  const dosPerfis = perfis(metodo, pathname.split('/eu')[1] ?? '', corpo, searchParams)
   if (dosPerfis) return dosPerfis
   const dasPartidas = await partidas(metodo, pathname.split('/eu')[1] ?? '', corpo)
   if (dasPartidas) return dasPartidas
@@ -368,6 +368,11 @@ try {
     await pagina.getByRole('button', { name: /^GG\.deals.*Melhor preço/ }).waitFor()
     await pagina.getByText('67% recomendam').waitFor()
     await conferir('jogo')
+    await pagina.getByRole('button', { name: 'Registrar no diário' }).click()
+    await pagina.getByRole('dialog').getByRole('button', { name: 'Zerei' }).click()
+    await pagina.getByRole('dialog').getByLabel('Escreva sobre o jogo (opcional)').fill('Zerei em um fim de semana chuvoso. O farol fica na cabeça depois que acaba.')
+    await pagina.getByRole('dialog').getByRole('button', { name: 'Salvar' }).click()
+    await pagina.getByRole('button', { name: 'Registrado no diário' }).waitFor()
     await pagina.getByRole('button', { name: 'Criar partida', exact: true }).click()
     assert.match(await pagina.getByRole('dialog', { name: 'Criar partida' }).getByLabel('Jogo', { exact: true }).inputValue(), /Âncora/)
     await pagina.getByRole('button', { name: 'Cancelar', exact: true }).click()
@@ -774,6 +779,16 @@ try {
     await abas.getByRole('button', { name: 'Perfil' }).click()
     await pagina.getByText(/^Nível/).waitFor()
     await conferir('perfil')
+    await pagina.getByRole('button', { name: 'Diário de jogos' }).click()
+    await pagina.getByText('Zerei em um fim de semana chuvoso.').waitFor()
+    await conferir('diario')
+    await pagina.getByRole('button', { name: 'Registrar jogo' }).click()
+    await dialogo.getByLabel('Jogo', { exact: true }).fill('Vila Perdida')
+    await dialogo.getByRole('button', { name: 'Quero jogar' }).click()
+    await conferir('diario-registrar')
+    await dialogo.getByRole('button', { name: 'Salvar' }).click()
+    await pagina.getByRole('button', { name: 'Quero jogar 1' }).waitFor()
+    await pagina.getByRole('button', { name: 'Voltar' }).click()
     const semRetro = Number((await pagina.locator('.numeros li').filter({ has: pagina.getByText(/^Conquistas?$/) }).locator('strong').innerText()).replace(/\D/g, ''))
     await pagina.getByRole('button', { name: 'Ver todas' }).click()
     await pagina.getByRole('heading', { name: 'Suas conquistas' }).waitFor()
