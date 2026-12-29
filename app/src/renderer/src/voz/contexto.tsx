@@ -4,7 +4,7 @@ import { AvisosDaChamada } from './avisos'
 import { Campainha } from './campainha'
 import { acompanhar } from '../acompanhar'
 import { Chamada, type EstadoDaChamada, type SalaAberta } from './chamada'
-import { ipOculto } from './ip'
+import { ocultarIpDe } from './ip'
 import { tocarAviso } from './sons'
 import { t } from '../../../compartilhado/idioma'
 
@@ -28,6 +28,8 @@ interface Voz extends EstadoDaVoz {
 const Contexto = createContext<Voz | null>(null)
 
 interface Props {
+  /** Os amigos aceitos, que se ligam direto. */
+  amigos: readonly { id: string }[]
   aoFalhar: (erro: string) => void
   aoMudarSala?: (sala: SalaAberta | null) => Promise<void> | void
   /** Escolhe a tela e começa a transmitir, do jeito de cada aparelho. */
@@ -38,14 +40,15 @@ interface Props {
 }
 
 /** Guarda a chamada enquanto o aplicativo está aberto, para ela continuar ao trocar de tela. */
-export function ProvedorDaVoz({ aoFalhar, aoMudarSala, Transmitir, janelinhaDoSistema, mudouTeatro, children }: Props) {
-  const avisos = useRef({ aoFalhar, aoMudarSala })
-  avisos.current = { aoFalhar, aoMudarSala }
+export function ProvedorDaVoz({ amigos, aoFalhar, aoMudarSala, Transmitir, janelinhaDoSistema, mudouTeatro, children }: Props) {
+  const avisos = useRef({ amigos, aoFalhar, aoMudarSala })
+  avisos.current = { amigos, aoFalhar, aoMudarSala }
   const chamada = useMemo(
     () =>
       new Chamada({
         api: window.kymera.voz,
-        ocultarIp: ipOculto,
+        ocultarIp: ocultarIpDe,
+        ehAmigo: (pessoa) => avisos.current.amigos.some((a) => a.id === pessoa),
         aoFalhar: (erro) => avisos.current.aoFalhar(erro),
         aoMudarSala: (sala) => avisos.current.aoMudarSala?.(sala)
       }),

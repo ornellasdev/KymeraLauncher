@@ -1,6 +1,7 @@
 import type { ApiDaVoz, AvisoDaVoz, PessoaNaVoz, Rele, ResultadoDaVoz, Sala, SinalRecebido } from '../../../compartilhado/api'
 import { abrirCamera, abrirMicrofone, criarMedidor, explicarFalha } from './aparelhos'
 import { acharEfeito, tocarEfeito, type Efeito } from './efeitos'
+import type { OcultarIp } from './ip'
 import { Ligacao } from './ligacao'
 import { ateOLiberado, guardarQualidade, pedidoDeCaptura, qualidadeEscolhida, type Limite, type Qualidade, type QualidadeFixa } from './qualidade'
 import { mudarVista, qualidadeDasCameras, qualidadeNaVista, SEM_VISTA, type Modo, type Vista } from './vistas'
@@ -94,7 +95,7 @@ const PARADA: Omit<EstadoDaChamada, 'mudo' | 'surdo' | 'qualidade' | 'volumes'> 
 interface Entrada {
   bilhete: string
   rele: Rele | null
-  oculto: boolean
+  ocultar: OcultarIp
   /** Muda a cada entrada, e diz quem chama quem. */
   entrou: number
   eu: string
@@ -102,8 +103,10 @@ interface Entrada {
 
 interface Opcoes {
   api: ApiDaVoz
-  /** Diz, a cada entrada, se os outros não podem ver o IP deste aparelho. */
-  ocultarIp(): boolean
+  /** Diz, a cada entrada, quem não pode ver o IP deste aparelho. */
+  ocultarIp(): OcultarIp
+  /** Só os amigos aceitos. Enquanto a lista não chega, ninguém é. */
+  ehAmigo(pessoa: string): boolean
   aoFalhar(erro: string): void
   /** Entrou em uma sala, ou saiu dela. A chamada espera, porque no celular a pessoa responde às permissões. */
   aoMudarSala?(sala: SalaAberta | null): Promise<void> | void
@@ -456,7 +459,9 @@ export class Chamada {
 
   private async abrir(vez: number, sala: SalaAberta): Promise<void> {
     const { mudo, surdo } = this.estado
-    const oculto = this.opcoes.ocultarIp()
+    const ocultar = this.opcoes.ocultarIp()
+    // O servidor só deixa ligar para um amigo aceito. Em uma sala, pode entrar alguém que não é.
+    const oculto = ocultar === 'todos' || (ocultar === 'desconhecidos' && !('amigo' in sala.onde))
     const resposta = this.exigir(await this.opcoes.api.entrar(sala.onde, { mudo, surdo, oculto, camera: false }))
     const { bilhete, rele, pessoas } = resposta
     const eu = pessoas.find((p) => p.eu)
@@ -464,7 +469,7 @@ export class Chamada {
       void this.opcoes.api.sair(bilhete)
       throw new Error(t('A entrada na sala não valeu.'))
     }
-    this.entrada = { bilhete, rele, oculto, entrou: eu.entrou, eu: eu.id }
+    this.entrada = { bilhete, rele, ocultar, entrou: eu.entrou, eu: eu.id }
     this.mudar({ situacao: 'conectada', desde: Date.now() })
     this.receberPessoas(resposta)
     // O microfone pode ter mudado enquanto o servidor respondia.
@@ -486,12 +491,21 @@ export class Chamada {
     void ligacao.receber({ sinal, vez, sdp })
   }
 
+  /** O IP deste aparelho não pode chegar a esta pessoa. */
+  private escondeDe(pessoa: string, { ocultar }: Entrada): boolean {
+    if (ocultar !== 'desconhecidos') return ocultar === 'todos'
+    const onde = this.estado.sala?.onde
+    const ligouParaEla = onde !== undefined && 'amigo' in onde && onde.amigo === pessoa
+    return !ligouParaEla && !this.opcoes.ehAmigo(pessoa)
+  }
+
   private ligar(entrada: Entrada, pessoa: string, entrou: number, comCamera = false): Ligacao {
     this.ligacoes.get(pessoa)?.fechar()
     const chama = entrada.entrou === entrou ? entrada.eu > pessoa : entrada.entrou > entrou
+    const oculto = this.escondeDe(pessoa, entrada)
     const ligacao: Ligacao = new Ligacao(entrou, chama, {
       rele: entrada.rele,
-      oculto: entrada.oculto,
+      oculto,
       microfone: this.microfone!.getAudioTracks()[0]!,
       comCamera,
       sinalizar: (sinal) => this.opcoes.api.sinalizar(entrada.bilhete, pessoa, entrou, sinal),
@@ -505,7 +519,7 @@ export class Chamada {
         const efeito = acharEfeito(id)
         if (efeito && this.ligacoes.get(pessoa) === ligacao) this.mostrarEfeito(pessoa, efeito, PAUSA_DO_EFEITO_MS.dosOutros)
       },
-      aoDesistir: (motivo) => this.avisarFalha(pessoa, motivo)
+      aoDesistir: (motivo) => this.avisarFalha(pessoa, motivo === 'rele' || oculto)
     })
     ligacao.emudecer(this.estado.surdo)
     this.ligacoes.set(pessoa, ligacao)
@@ -544,11 +558,11 @@ export class Chamada {
     this.mostrarImagens()
   }
 
-  private avisarFalha(pessoa: string, motivo: 'rele' | 'rede'): void {
+  private avisarFalha(pessoa: string, peloServidor: boolean): void {
     const nome = this.estado.pessoas.find((p) => p.id === pessoa)?.nome ?? t('essa pessoa')
     this.opcoes.aoFalhar(
-      motivo === 'rele' || this.entrada?.oculto
-        ? t('O servidor que oculta o seu IP não conectou você com {nome}. O Kymera continua tentando. Se não adiantar, dá para desligar “Ocultar meu IP” nas Configurações.', { nome })
+      peloServidor
+        ? t('O servidor que oculta o seu IP não conectou você com {nome}. O Kymera continua tentando. Se não adiantar, mude “Ocultar meu IP” nas Configurações.', { nome })
         : t('A internet de um dos lados não deixou você se conectar com {nome}. O Kymera continua tentando.', { nome })
     )
   }

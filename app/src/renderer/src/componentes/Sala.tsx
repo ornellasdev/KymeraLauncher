@@ -35,7 +35,7 @@ import { contar } from '../formato'
 import { escolheSaida } from '../voz/aparelhos'
 import type { SalaAberta } from '../voz/chamada'
 import { useVoz } from '../voz/contexto'
-import { ipOculto } from '../voz/ip'
+import { ocultarIpDe } from '../voz/ip'
 import { ALTURAS_DE_QUEM_VE, ateOLiberado, nomeDaQualidade, SEM_LIMITE, type QualidadeFixa } from '../voz/qualidade'
 import { quemTransmite, type Modo } from '../voz/vistas'
 import { VOLUME_CHEIO } from '../voz/volumes'
@@ -209,6 +209,12 @@ export function Sala({ sala, pessoas, jogoDe, antes, opcoes, chat, novas }: Prop
   )
 }
 
+const AVISOS_DO_IP = {
+  desconhecidos: t('Amigos que estiverem na sala podem descobrir o seu IP. Dá para ocultar nas Configurações.'),
+  todos: null,
+  ninguem: t('Quem estiver na sala pode descobrir o seu IP. Dá para ocultar nas Configurações.')
+}
+
 function Entrar({ sala, cheia }: { sala: SalaAberta; cheia: boolean }) {
   const { chamada, disponivel } = useVoz()
   return (
@@ -219,7 +225,7 @@ function Entrar({ sala, cheia }: { sala: SalaAberta; cheia: boolean }) {
       </button>
       {cheia && <p>{t('A sala está cheia. Cabem 8 pessoas.')}</p>}
       {!disponivel && <p>{t('As chamadas ainda não estão ligadas no Kymera.')}</p>}
-      {disponivel && !ipOculto() && <p>{t('Quem estiver na sala pode ver o seu IP. Dá para ocultar nas Configurações.')}</p>}
+      {disponivel && AVISOS_DO_IP[ocultarIpDe()] && <p>{AVISOS_DO_IP[ocultarIpDe()]}</p>}
     </div>
   )
 }

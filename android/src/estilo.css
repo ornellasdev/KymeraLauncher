@@ -1278,6 +1278,11 @@ dialog :is(input, textarea, .secundario) {
   background: var(--superficie);
 }
 
+.opcao.escolha {
+  flex-direction: column;
+  align-items: stretch;
+}
+
 .opcao :is(strong, small) {
   display: block;
 }

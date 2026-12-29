@@ -13,7 +13,7 @@ import { SOBRE_O_ALPHA } from '@app/renderer/src/componentes/Alpha'
 import { AjustesDeProtecao } from '@app/renderer/src/componentes/Protecao'
 import { AjustarSons } from '@app/renderer/src/componentes/Sons'
 import { SITUACAO } from '@app/renderer/src/telas/Configuracoes'
-import { EXPLICACAO_DO_IP, useIpOculto } from '@app/renderer/src/voz/ip'
+import { EXPLICACAO_DO_IP, OPCOES_DO_IP, useOcultarIp, type OcultarIp } from '@app/renderer/src/voz/ip'
 import { EXPLICACAO_DAS_PARTES, NOMES_DAS_PARTES, TITULO_DAS_PARTES, usePartesEscondidas } from '@app/renderer/src/perfilDoAmigo'
 import { useAmigos } from '@app/renderer/src/useAmigos'
 import { Cabecalho } from '../Cabecalho'
@@ -221,16 +221,22 @@ function Conta({ motor, conta, aoSair, aoFalhar }: Pick<Props, 'motor' | 'conta'
 }
 
 function Privacidade({ aoFalhar }: Pick<Props, 'aoFalhar'>) {
-  const [ocultar, setOcultar] = useIpOculto()
+  const [ocultar, setOcultar] = useOcultarIp()
   return (
     <>
-      <label className="opcao">
+      <div className="opcao escolha">
         <span>
           <strong>{t('Ocultar meu IP nas chamadas')}</strong>
-          <small>{EXPLICACAO_DO_IP}</small>
+          <small>{EXPLICACAO_DO_IP[ocultar]}</small>
         </span>
-        <input type="checkbox" role="switch" checked={ocultar} onChange={(e) => setOcultar(e.target.checked)} />
-      </label>
+        <select value={ocultar} aria-label={t('Ocultar meu IP')} onChange={(e) => setOcultar(e.target.value as OcultarIp)}>
+          {Object.entries(OPCOES_DO_IP).map(([de, nome]) => (
+            <option key={de} value={de}>
+              {nome}
+            </option>
+          ))}
+        </select>
+      </div>
       <OQueOsAmigosVeem aoFalhar={aoFalhar} />
       <section className="opcao grupo" aria-label={t('Seus dados')}>
         <h2>{t('Seus dados')}</h2>

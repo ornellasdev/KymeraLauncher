@@ -530,7 +530,7 @@ try {
     // Uma chamada: entrar na sala, ver a tela do Caio e continuar nela em outra parte do aplicativo.
     await pagina.getByRole('button', { name: /^Sala da galera/ }).click()
     await pagina.getByRole('button', { name: 'Entrar na sala' }).click()
-    // O IP começa oculto, e aqui não há nenhum servidor no meio.
+    // O IP começa oculto de quem não é amigo, e aqui não há nenhum servidor no meio.
     await pagina.getByRole('alert').getByText('não consegue ocultar o seu IP').waitFor()
     await conferir('sem-ocultar-ip')
     assert.match(erros.pop(), /status of 400/)

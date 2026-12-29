@@ -227,6 +227,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
     <ProvedorDoMiniPerfil conta={conta} jogos={jogos} amigos={amigos}>
     <ProvedorDeProtecao entrou aoFalhar={setErro}>
     <ProvedorDaVoz
+      amigos={amigos?.amigos ?? []}
       aoFalhar={setErro}
       aoMudarSala={(sala) => motor.mudarSala(sala?.nome ?? null)}
       Transmitir={TransmitirTela}
