@@ -292,7 +292,7 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
     <ContextoDosAlertas value={alertas}>
     <ProvedorDoMiniPerfil conta={conta} jogos={jogos ?? NENHUM_JOGO} amigos={amigos}>
     <ProvedorDeProtecao entrou={conta.nome != null} aoFalhar={setErro}>
-    <ProvedorDaVoz aoFalhar={setErro} Transmitir={TransmitirTela}>
+    <ProvedorDaVoz amigos={amigos?.amigos ?? []} aoFalhar={setErro} Transmitir={TransmitirTela}>
     <ProvedorDaAtualizacao atualizacao={atualizacao} janela={janela} jogoAberto={jogos?.some((j) => j.rodando) ?? false} aoFalhar={setErro}>
     <ProvedorDePartidas jogos={jogos ?? NENHUM_JOGO} amigos={amigos?.amigos ?? []} aoFalhar={setErro}>
     <div className={amigosFechados ? 'app sem-amigos' : 'app'}>
