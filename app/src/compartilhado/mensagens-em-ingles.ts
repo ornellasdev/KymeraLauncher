@@ -153,6 +153,8 @@ export const MENSAGENS = {
   'Foto não encontrada.': 'Photo not found.',
   'Digite um nome.': 'Enter a name.',
   'Escolha outro jogo para a capa.': 'Choose another game for the cover.',
+  'Confira os nomes de usuário das redes sociais.': 'Check your social account usernames.',
+  'Escolha quem vê as suas redes sociais.': 'Choose who sees your social accounts.',
   'Não deu para usar essa foto. Escolha outra.': 'Could not use that photo. Choose another.',
   'Este é o seu único login. Ligue outro antes de desligar.': 'This is your only sign-in. Connect another before disconnecting it.',
   'Uma das imagens não está mais guardada. Coloque de novo e envie.': 'One of the images is no longer stored. Add it again and send.',

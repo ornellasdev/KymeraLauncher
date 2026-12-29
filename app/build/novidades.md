@@ -1,10 +1,6 @@
-# 0.48.0
+# 0.49.0
 
-- Sair da conta agora a encerra também no servidor. Em Configurações, em "Formas de entrar", dá para sair de todos os outros aparelhos de uma vez, caso você perca um.
-- GIFs e imagens que se mexem são enviados sem os dados da câmera, comentários e outras informações escondidas no arquivo.
-- A busca de GIFs tem um botão para tentar de novo quando falha, em vez de parar.
-- Os ajustes do overlay não se perdem mais quando você muda vários em seguida.
-- O Social mostra as partidas e os jogos em comum mesmo para quem ainda não tem amigos no Kymera.
-- Em janelas estreitas, a coluna ao lado das mensagens de um servidor fecha de verdade.
-- No celular, os Saves deixam tentar de novo quando o servidor não responde.
-- Outras correções de segurança e estabilidade, no computador, no celular e no servidor.
+- Suas redes sociais agora cabem no perfil: Twitch, YouTube, Instagram, X, TikTok e Discord. Em "Editar perfil", escreva o seu nome de usuário ou cole o endereço, e escolha se os amigos veem ou só você.
+- Os ícones aparecem no perfil e no mini perfil e abrem no navegador. No Discord, um clique copia o nome. O Kymera não confirma de quem é cada conta, e o perfil avisa isso.
+- No computador, as telas do Kymera agora abrem em um endereço só delas, o que protege melhor os arquivos do aparelho. As suas preferências continuam como estavam.
+- As palmas da sala de voz agora são uma gravação de verdade, e não mais um som feito no computador.

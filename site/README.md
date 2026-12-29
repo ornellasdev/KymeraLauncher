@@ -4,7 +4,7 @@ Cuida de <https://kymera.ornsoft.com.br> em um [Worker](https://developers.cloud
 
 - `publico/` é a página, entregue sem gastar pedidos do Worker.
 - `publico/selo-azul.html` diz o que um servidor precisa cumprir para ter o selo azul. A administração aprova cada pedido.
-- `publico/verificar.html` é a página da [verificação humana](../servidor/README.md#verificação-humana) do login, a única com código. Ela abre no navegador e dentro dos aplicativos, e por isso tem regras próprias em `publico/_headers`.
+- `publico/verificar.html` é a página da [verificação humana](../servidor/README.md#verificação-humana) do login, a única com código. Ela abre no navegador e dentro dos aplicativos, e por isso tem regras próprias em `publico/_headers`. Só o aplicativo do computador (`kymera-app:`) e o do celular (`https://localhost`) podem mostrá-la. `file:` é o do computador até a 0.48.0, e sai de lá e de `verificar.js` quando ninguém mais usar essas versões. Publique o site antes de uma versão com endereço novo.
 - `worker.js` repassa `/api/*` à função `kymera` do Supabase, descrita em [`servidor/`](../servidor/README.md), e mostra `/convite/CÓDIGO`, a página que abre um convite de servidor no aplicativo. `/partida/CÓDIGO` faz o mesmo com uma partida, sem mostrar nada dela. O resto do domínio ornsoft.com.br não passa por aqui.
 
 O plano grátis aceita 100 mil pedidos por dia em `/api`, somados todos os Workers da conta. Os registros do Cloudflare guardam só os erros do Worker, sem os endereços pedidos, porque o do login traz a conta Steam da pessoa.

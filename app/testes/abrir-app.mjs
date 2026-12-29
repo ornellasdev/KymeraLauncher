@@ -59,7 +59,12 @@ async function abrir() {
   const app = await _electron.launch(
     executavel ? { executablePath: executavel, args, env } : { args: ['.', ...args], env }
   )
-  const pagina = await app.firstWindow()
+  let pagina = await app.firstWindow()
+  // A janela que traz as preferências do endereço antigo abre e fecha antes.
+  for (let n = 0; n < 150 && !pagina.url().includes('/index.html'); n++) {
+    await new Promise((pronto) => setTimeout(pronto, 100))
+    pagina = app.windows().find((janela) => janela.url().includes('/index.html')) ?? pagina
+  }
   pagina.setDefaultTimeout(15_000)
   // A tela do Windows no GitHub é pequena, e janelas estreitas escondem a coluna de amigos.
   await pagina.setViewportSize({ width: 1280, height: 800 })
@@ -290,10 +295,25 @@ try {
   await titulo(pagina, 'Minha biblioteca')
   await pagina.getByRole('heading', { name: 'Órbita' }).waitFor()
 
+  // Até a 0.48.0, a interface abria por `file:`, e as preferências de lá precisam chegar ao endereço novo.
+  await pagina.evaluate(() => localStorage.setItem('teste-novo', 'novo'))
+  await app.evaluate(async ({ app, BrowserWindow }) => {
+    const antiga = new BrowserWindow({ show: false })
+    await antiga.loadFile(`${app.getAppPath()}/out/renderer/vazia.html`)
+    await antiga.webContents.executeJavaScript("localStorage.setItem('teste-antigo', 'antigo'); localStorage.setItem('teste-novo', 'antigo')")
+    antiga.destroy()
+  })
+  rmSync(join(pasta, 'dados', 'interface-propria'))
+
   // A biblioteca continua lá depois de fechar, e o último jogo vai para o início.
   await app.close()
   ;({ app, pagina } = await abrir())
   await titulo(pagina, 'Órbita')
+  assert.ok(pagina.url().startsWith('kymera-app://app/'), pagina.url())
+  assert.deepEqual(
+    await pagina.evaluate(() => ['teste-antigo', 'teste-novo'].map((chave) => localStorage.getItem(chave))),
+    ['antigo', 'novo']
+  )
   await foto('inicio')
 
   rmSync(jogo)
@@ -557,6 +577,13 @@ try {
   await botao(editar, 'Farol').click()
   await editar.getByLabel('Nome', { exact: true }).fill('Ana Luz')
   await editar.getByLabel('Descrição').fill('Coop à noite,\nfarol de dia.')
+  await editar.getByLabel('Twitch').fill('https://golpe.exemplo/ana')
+  await botao(editar, 'Salvar').click()
+  await editar.getByText('Confira o seu nome de usuário em Twitch.').waitFor()
+  await editar.getByLabel('Twitch').fill('https://www.twitch.tv/ana_luz')
+  await editar.getByLabel('Discord').fill('@ana.luz')
+  await editar.getByLabel('Quem vê as redes sociais').selectOption('ninguem')
+  await foto('editar-redes')
   await editar.getByLabel('Arquivo da foto').setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('nada') })
   await editar.getByText('Não deu para abrir essa imagem.').waitFor()
   await editar.getByLabel('Arquivo da foto').setInputFiles('build/icon.png')
@@ -575,7 +602,10 @@ try {
   await pagina.getByRole('heading', { name: 'Ana Luz' }).waitFor()
   await pagina.getByText('farol de dia.').waitFor()
   const { foto: enviada, fundo, ...escritos } = servidor.edicoes.at(-1)
-  assert.deepEqual(escritos, { nome: 'Ana Luz', descricao: 'Coop à noite,\nfarol de dia.' })
+  assert.deepEqual(escritos, { nome: 'Ana Luz', descricao: 'Coop à noite,\nfarol de dia.', redes: { twitch: 'ana_luz', discord: 'ana.luz' }, redesPara: 'ninguem' })
+  await pagina.getByText('Só você vê.').waitFor()
+  await botao(pagina, 'Copiar o nome no Discord: ana.luz').click()
+  await pagina.locator('.botao-da-rede').getByText('Copiado').waitFor()
   assert.match(fundo, /^steam:\d+$/)
   assert.ok(enviada.startsWith('/9j/') && enviada.length < 109_230, 'a foto precisa ser um JPEG de até 80 KB')
   await foto('perfil-editado')

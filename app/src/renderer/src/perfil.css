@@ -346,3 +346,104 @@ button.bloco-do-perfil:hover {
 .musica.inteira strong {
   color: var(--texto);
 }
+
+/* As redes sociais, no perfil e no mini perfil. As marcas ficam na cor do texto. */
+.redes-do-perfil {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.redes-do-perfil > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.redes-do-perfil li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.redes-do-perfil > small {
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+}
+
+.botao-da-rede {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 18px;
+  color: inherit;
+  font-size: 0.875rem;
+}
+
+.botao-da-rede:hover {
+  border-color: currentColor;
+}
+
+.botao-da-rede.so-icone {
+  justify-content: center;
+  width: 36px;
+  padding: 0;
+}
+
+.botao-da-rede > svg {
+  flex: none;
+}
+
+.botao-da-rede > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mini-perfil .redes-do-perfil {
+  margin-top: 0;
+}
+
+.campos-das-redes {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.campos-das-redes > legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 500;
+}
+
+.campos-das-redes > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr));
+  gap: 10px;
+}
+
+.campo-da-rede {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.campo-da-rede > svg {
+  flex: none;
+}
+
+.campo-da-rede > input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  background: var(--fundo);
+}

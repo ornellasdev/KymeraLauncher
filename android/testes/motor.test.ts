@@ -589,6 +589,9 @@ describe('saída', () => {
     expect(aparelho.pedidos).toContain('/api/eu/musica')
     await motor.ouvirMusica({ nome: 'Maré', artista: 'Os Faróis', faixa: null })
     expect(aparelho.celular.abrirFora).toHaveBeenCalledWith({ endereco: 'https://open.spotify.com/search/Mar%C3%A9%20Os%20Far%C3%B3is' })
+    expect(await motor.abrirRede('twitch', 'bia')).toEqual({ ok: true })
+    expect(aparelho.celular.abrirFora).toHaveBeenLastCalledWith({ endereco: 'https://www.twitch.tv/bia' })
+    expect((await motor.abrirRede('twitch', '../bia')).ok).toBe(false)
   })
 
   it('marca no Android os lembretes das partidas da pessoa, e os tira ao sair', async () => {
