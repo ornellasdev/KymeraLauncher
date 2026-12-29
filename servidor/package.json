@@ -17,7 +17,7 @@
     "@electric-sql/pglite": "0.6.4",
     "@types/node": "^22.20.8",
     "deno": "^2.9.10",
-    "hono": "5.0.4",
+    "hono": "5.0.5",
     "typescript": "^7.1.2"
   }
 }
