@@ -253,6 +253,7 @@ try {
     protecao = criarProtecao()
     // Aqui o número da Bia é zero.
     perfis = criarPerfis('0')
+    perfis.redesPublicas.caio = { twitch: 'caio_joga', discord: 'caio' }
     servidores = criarServidores('ana', anexos, protecao.bloqueou)
     administracao = criarAdministracao()
     // Aqui o número da Bia é zero, e o convite vai pela conversa dela.
@@ -432,6 +433,7 @@ try {
     const apontar = (onde) => (nome === 'dex' ? onde.hover() : onde.tap())
     await apontar(pagina.getByText('Caio', { exact: true }))
     await mini('Caio').getByText('só aparecem para amigos').waitFor()
+    await mini('Caio').getByLabel(/caio_joga/).waitFor()
     await conferir('mini-perfil-no-servidor')
     await pagina.keyboard.press('Escape')
     await mini('Caio').waitFor({ state: 'detached' })
@@ -804,11 +806,14 @@ try {
     await pagina.getByLabel('Zoom').fill('1.4')
     await conferir('editar')
     await pagina.getByLabel('Twitch').fill('@ana_luz')
-    await pagina.getByLabel('Quem vê as redes sociais').scrollIntoViewIfNeeded()
+    await pagina.getByLabel('Quem vê as redes sociais').selectOption('todos')
+    await pagina.getByText('para qualquer pessoa no Kymera').scrollIntoViewIfNeeded()
     await conferir('editar-redes')
+    await pagina.getByLabel('Quem vê as redes sociais').selectOption('ninguem')
     await pagina.getByRole('button', { name: 'Salvar' }).click()
     await pagina.getByText('Coop à noite').waitFor()
     await pagina.waitForFunction(() => document.querySelector('.foto-perfil img')?.naturalWidth === 320)
+    await pagina.getByText('Só você vê.').waitFor()
     await conferir('perfil-editado')
     await pagina.getByRole('button', { name: 'Saves na nuvem' }).click()
     // O Google abre em outra janela, e a pessoa volta com um código.

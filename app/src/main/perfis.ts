@@ -1,4 +1,5 @@
 import type { ApiDosPerfis, ParteDoPerfil, PerfilNaTela, Resultado, ResumoDoPerfil } from '../compartilhado/api'
+import { lerRedes } from '../compartilhado/redes'
 import type { Resposta } from './conta'
 import { enderecoDoIcone } from './loja-steam'
 import { enderecoDaImagem } from './retro'
@@ -57,6 +58,11 @@ export class PerfisDosAmigos implements ApiDosPerfis {
       }
     }
     return { ok: true as const, perfil }
+  }
+
+  async verRedes(pessoa: string) {
+    const resposta = await this.opcoes.pedir<{ redes: unknown }>('GET', `/pessoas/${encodeURIComponent(pessoa)}/redes`)
+    return resposta.ok ? { ok: true as const, redes: lerRedes(resposta.dados.redes) } : resposta
   }
 
   async publicar(resumo: ResumoDoPerfil) {

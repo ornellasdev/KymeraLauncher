@@ -58,6 +58,12 @@ describe('resumo do próprio perfil', () => {
 })
 
 describe('perfil de um amigo', () => {
+  it('busca as redes que alguém mostra a todos, e só as que servem', async () => {
+    const { perfis, pedidos } = montar({ redes: { twitch: 'duda', x: 'a/b' } })
+    expect(await perfis.verRedes('d/1')).toEqual({ ok: true, redes: { twitch: 'duda' } })
+    expect(pedidos).toEqual([['GET', '/pessoas/d%2F1/redes']])
+  })
+
   it('troca os números dos jogos por imagens e usa a capa escolhida', async () => {
     const { perfis, pedidos } = montar({
       fundo: 'steam:9',

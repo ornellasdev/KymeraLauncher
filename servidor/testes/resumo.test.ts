@@ -70,6 +70,23 @@ describe('Perfil dos amigos', () => {
     assert.equal((await ver('bia')).status, 404)
   })
 
+  it('mostra as redes a quem não é amigo só se a pessoa quiser, e nunca depois de um bloqueio', async () => {
+    const redes = { twitch: 'ana_luz' }
+    const deAna = async (quem: string) => (await pedir('GET', `/pessoas/${pessoas.ana}/redes`, quem)).corpo.redes
+    const paraBia = async () => (await pedir('GET', '/amigos', 'bia')).corpo.amigos[0].redes
+    for (const [redesPara, caio, bia] of [['amigos', {}, redes], ['ninguem', {}, {}], ['todos', redes, redes]] as const) {
+      assert.equal((await pedir('PUT', '/perfil', 'ana', { redes, redesPara })).status, 200)
+      assert.deepEqual([await deAna('caio'), await paraBia()], [caio, bia], redesPara)
+    }
+    assert.deepEqual((await pedir('GET', '/pessoas/nada/redes')).corpo, { redes: {} })
+    assert.equal((await app.request(`/kymera/eu/pessoas/${pessoas.ana}/redes`)).status, 401)
+    await dono(`update public.pessoas set suspensa_em = now() where id = '${pessoas.ana}'`)
+    assert.deepEqual(await deAna('caio'), {})
+    await dono(`update public.pessoas set suspensa_em = null where id = '${pessoas.ana}'`)
+    await pedir('PUT', `/bloqueios/${pessoas.caio}`)
+    assert.deepEqual(await deAna('caio'), {})
+  })
+
   it('não entrega as partes escondidas', async () => {
     await enviar(RESUMO)
     const { nivel, horas, jogos, conquistas, jogados, vitrine } = RESUMO

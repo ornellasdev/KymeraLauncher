@@ -86,7 +86,7 @@ As sessões das versões até a 0.15.0 só dizem o SteamID. Elas continuam valen
 
 `PUT /eu/perfil` muda nome, descrição (até 190 letras), jogo da capa, redes sociais e foto, e só o que vier no pedido. A foto é um JPEG de até 80 KB, que os aplicativos recortam e reduzem para 320 por 320 pixels antes de enviar. Ela fica no próprio banco, uma por conta, e `/foto/<id>` a entrega a quem tiver o endereço, que não dá para adivinhar e muda a cada foto. Os aparelhos a guardam por até um dia. Quem não enviou uma foto usa a da Steam.
 
-Das redes sociais (Twitch, YouTube, Instagram, X, TikTok e Discord), o servidor guarda só o nome de usuário que a pessoa escreveu, sem confirmar que a conta é dela. Um endereço ou outra rede é recusado, e quem monta o link é o aplicativo, com a mesma lista (`redes.ts`, aqui e em `app/src/compartilhado`). `redesPara` diz quem vê: `amigos` ou `ninguem`.
+Das redes sociais (Twitch, YouTube, Instagram, X, TikTok e Discord), o servidor guarda só o nome de usuário que a pessoa escreveu, sem confirmar que a conta é dela. Um endereço ou outra rede é recusado, e quem monta o link é o aplicativo, com a mesma lista (`redes.ts`, aqui e em `app/src/compartilhado`). `redesPara` diz quem vê: `todos`, `amigos` ou `ninguem`. As dos amigos vêm na lista deles, e `GET /eu/pessoas/<id>/redes` entrega as de quem as mostra a todos, vazias se houver um bloqueio entre os dois.
 
 ## Administração
 
@@ -136,7 +136,7 @@ O banco guarda a conta do RetroAchievements que a pessoa ligou, para ela valer e
 O banco guarda, de cada conta: nome, foto, descrição, redes sociais e quem as vê, jogo da capa, formas de entrar (SteamID, número da conta Google ou Epic, e-mail), código de convite, situação, jogo aberto e há quanto tempo, resumo do perfil e o que ela esconde dele, música do Spotify de quem ligou a opção, hora do último aviso, pedidos e amizades. Não há histórico: cada aviso substitui o anterior. `DELETE /eu` apaga tudo.
 
 - **Pedidos:** só com o código da pessoa, que ela pode trocar. Antes do aceite, os dois lados veem apenas nome e foto. Pedir, aceitar, recusar e desfazer avisam na hora os aplicativos abertos dos dois (`amigos`, no mesmo canal das conversas), sem dizer quem é, e um pedido novo também acorda o celular de quem o recebe. Repetir um pedido que já existe não avisa de novo.
-- **Situação, jogo, descrição e redes sociais:** só para amigos aceitos. Quem está invisível fica no banco como quem fechou o Kymera, sem hora nem jogo.
+- **Situação, jogo, descrição e redes sociais:** só para amigos aceitos, menos as redes de quem as mostra a todos. Quem está invisível fica no banco como quem fechou o Kymera, sem hora nem jogo.
 - **Celular:** lê a lista por `GET /eu/amigos`, que não muda a situação, e diz o jogo aberto nele por `POST /eu/celular`. O jogo do computador vem primeiro, e quem está invisível no computador também fica no celular.
 - **Tempo de jogo:** só para amigos aceitos. O aplicativo manda em `segundos` há quanto tempo o jogo está aberto, porque o relógio do aparelho pode estar errado, e o servidor responde do mesmo jeito. Some junto com o jogo.
 - **Música do Spotify:** só para amigos aceitos e só de quem ligou a opção. O computador a manda em `musica`, dentro de `POST /eu/presenca`, e ela vale por 7 minutos. O celular a manda em `POST /eu/musica`, com os segundos que faltam para ela acabar. Um aparelho em silêncio não apaga a música do outro. Quem está invisível não mostra nada.

@@ -8,6 +8,9 @@ const REDES: Record<string, RegExp> = {
   discord: /^(?=.*[A-Za-z0-9_])[A-Za-z0-9_.]{2,32}$/
 }
 
+export const QUEM_VE_REDES = ['todos', 'amigos', 'ninguem'] as const
+export type QuemVeRedes = (typeof QUEM_VE_REDES)[number]
+
 /** Só nomes de usuário das redes da lista, nunca um endereço. `null` se algum não servir. */
 export function lerRedes(redes: unknown): Record<string, string> | null {
   if (typeof redes !== 'object' || redes === null || Array.isArray(redes)) return null

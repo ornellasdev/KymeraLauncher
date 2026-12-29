@@ -66,5 +66,12 @@ export function rotasDoResumo(banco: Banco) {
     return c.json(perfil)
   })
 
+  /** De qualquer pessoa, só o que ela mostra a todos. Sem dizer se ela não quis, se bloqueou ou se não existe. */
+  app.get('/pessoas/:id/redes', async (c) => {
+    const id = c.req.param('id')
+    const eu = (await c.get('conta')()).id
+    return c.json({ redes: UUID.test(id) ? await banco('ver_redes', { p_eu: eu, p_pessoa: id }) : {} })
+  })
+
   return app
 }

@@ -5,8 +5,8 @@
 export const REDES = ['twitch', 'youtube', 'instagram', 'x', 'tiktok', 'discord'] as const
 export type Rede = (typeof REDES)[number]
 export type Redes = Partial<Record<Rede, string>>
-/** Quem vê as redes no perfil. */
-export type QuemVeRedes = 'amigos' | 'ninguem'
+/** Quem vê as redes no perfil. `todos` são as pessoas com conta no Kymera, e não a internet. */
+export type QuemVeRedes = 'todos' | 'amigos' | 'ninguem'
 
 interface Regra {
   nome: string

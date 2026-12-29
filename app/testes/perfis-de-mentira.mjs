@@ -36,10 +36,12 @@ export function criarPerfis(amigo) {
       escondidas = corpo.escondidas
       return { ok: true }
     }
+    const deFora = /^\/pessoas\/([^/]+)\/redes$/.exec(caminho)?.[1]
+    if (deFora) return { redes: responder.redesPublicas[deFora] ?? {} }
     const pedido = /^\/amigos\/([^/]+)\/perfil$/.exec(caminho)?.[1]
     if (!pedido) return null
     return pedido === amigo ? responder.doAmigo : { fundo: null, resumo: null }
   }
   /** O que o servidor entrega do amigo. O teste troca para esconder partes. */
-  return Object.assign(responder, { enviados: [], cheio, doAmigo: cheio })
+  return Object.assign(responder, { enviados: [], cheio, doAmigo: cheio, redesPublicas: {} })
 }

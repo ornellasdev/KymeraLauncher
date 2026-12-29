@@ -36,6 +36,7 @@ export function RedesDoPerfil({ redes, para, soIcones = false }: Props) {
       <small>
         {t('Contas não verificadas pelo Kymera.')}
         {para === 'ninguem' && ` ${t('Só você vê.')}`}
+        {para === 'todos' && ` ${t('Todos no Kymera veem.')}`}
       </small>
     </div>
   )
@@ -114,9 +115,15 @@ export function CamposDasRedes({ escritas, para, aoEscrever, aoMudarPara }: Prop
       <label className="campo">
         {t('Quem vê as redes sociais')}
         <select value={para} onChange={(e) => aoMudarPara(e.target.value as QuemVeRedes)}>
+          <option value="todos">{t('Todos no Kymera')}</option>
           <option value="amigos">{t('Meus amigos')}</option>
           <option value="ninguem">{t('Ninguém')}</option>
         </select>
+        {para === 'todos' && (
+          <span className="dica">
+            {t('Aparecem no seu mini perfil para qualquer pessoa no Kymera, como quem está nos seus servidores ou lê as suas análises.')}
+          </span>
+        )}
       </label>
     </fieldset>
   )

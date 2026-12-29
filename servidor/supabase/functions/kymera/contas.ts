@@ -5,7 +5,7 @@ import type { Banco } from './banco.ts'
 import { lerEmail, type Carteiro } from './email.ts'
 import type { Porteiro } from './humano.ts'
 import type { Identidade } from './provedores.ts'
-import { lerRedes } from './redes.ts'
+import { lerRedes, QUEM_VE_REDES, type QuemVeRedes } from './redes.ts'
 import type { Selo } from './selo.ts'
 import { idiomaDe } from './idioma.ts'
 import type { PerfilSteam } from './steam.ts'
@@ -26,7 +26,7 @@ export interface Conta {
   fundo: string | null
   /** O nome de usuário em cada rede social, que ninguém confirmou. */
   redes: Record<string, string>
-  redesPara: 'amigos' | 'ninguem'
+  redesPara: QuemVeRedes
   /** Administra a plataforma. Só o painel do Supabase muda isso. */
   administra: boolean
   /** A administração suspendeu a conta, que não entra mais. */
@@ -289,7 +289,7 @@ export class Contas {
 
       const redes = corpo.redes === undefined ? null : lerRedes(corpo.redes)
       if (corpo.redes !== undefined && !redes) return c.json({ erro: 'Confira os nomes de usuário das redes sociais.' }, 400)
-      if (corpo.redesPara !== undefined && corpo.redesPara !== 'amigos' && corpo.redesPara !== 'ninguem') {
+      if (corpo.redesPara !== undefined && !QUEM_VE_REDES.includes(corpo.redesPara)) {
         return c.json({ erro: 'Escolha quem vê as suas redes sociais.' }, 400)
       }
 

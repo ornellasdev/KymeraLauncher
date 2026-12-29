@@ -45,6 +45,7 @@ describe('mini perfil', () => {
     expect(ver(membro)).toMatchObject({ estado: 'online', jogo, musica: null, descricao: '', redes: {}, aviso: expect.stringContaining('amigos') })
     expect(ver()).toMatchObject({ jogo: null, musica: null, descricao: '' })
     expect(ver().estado).toBeUndefined()
+    expect([ver().buscarRedes, ver({ ...membro, bloqueada: true }).buscarRedes]).toEqual([true, undefined])
     expect(ver({ ...membro, bloqueada: true })).toMatchObject({ jogo: null, aviso: 'Bloqueado por você.' })
   })
 
