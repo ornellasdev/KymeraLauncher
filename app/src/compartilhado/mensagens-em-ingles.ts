@@ -84,6 +84,7 @@ export const MENSAGENS = {
   'A pasta deste save passa de 200 MB ou de 5 mil arquivos. Escolha só a pasta do save.': 'This save\'s folder has more than 200 MB or 5 thousand files. Choose only the save folder.',
   'O save mudou durante o backup. Tente de novo com o jogo fechado.': 'The save changed during the backup. Try again with the game closed.',
   'Este backup está estragado, então o Kymera não mexeu no seu save. Tente outra cópia.': 'This backup is damaged, so Kymera didn\'t touch your save. Try another copy.',
+  'Este backup só tem um arquivo da nuvem da Steam, sem nenhum save. Nada foi trocado.': 'This backup only has a Steam Cloud file, with no save in it. Nothing was replaced.',
   'Este backup tem arquivos que o jogo não usa neste computador. Nada foi trocado.': 'This backup has files the game doesn\'t use on this computer. Nothing was replaced.',
   'Este backup é de outra conta, que também tem save neste computador. Nada foi trocado.': 'This backup belongs to another account, which also has a save on this computer. Nothing was replaced.',
   'A restauração falhou no meio. O save anterior está guardado em {reserva} e no Google Drive.': 'The restore failed halfway. The previous save is stored in {reserva} and in Google Drive.',

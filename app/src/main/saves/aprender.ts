@@ -1,6 +1,7 @@
 import type { Dirent } from 'node:fs'
 import { readdir, stat } from 'node:fs/promises'
 import { basename, extname, join, relative, sep } from 'node:path'
+import { ehMarcadorDaSteam } from './arquivos'
 
 /** Pastas em que nada é save, ou que são de outros programas e mudam o tempo todo. */
 const IGNORADAS =
@@ -55,7 +56,7 @@ async function recentes(raiz: string, desde: number, restam: { itens: number }):
         const caminho = join(pasta, item.name)
         if (item.isDirectory()) {
           if (!IGNORADAS.test(item.name)) proximo.push(caminho)
-        } else if (item.isFile() && !NAO_E_SAVE.test(item.name)) {
+        } else if (item.isFile() && !NAO_E_SAVE.test(item.name) && !ehMarcadorDaSteam(item.name)) {
           const info = await stat(caminho).catch(() => null)
           if (info && info.size > 0 && info.mtimeMs >= desde - FOLGA_MS) achados.push(caminho)
         }

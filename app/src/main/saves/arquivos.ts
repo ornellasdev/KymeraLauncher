@@ -11,6 +11,9 @@ const LIMITE_DE_ARQUIVOS = 5000
 const INDICE = 'kymera.json'
 const TEMPORARIO = '.kymera-tmp'
 
+/** A Steam põe este arquivo nas pastas que ela sincroniza, mesmo nas que não têm nenhum save. */
+export const ehMarcadorDaSteam = (caminho: string) => /(?:^|[\\/])steam_autocloud\.vdf$/i.test(caminho)
+
 /** Uma falha que dá para explicar à pessoa. */
 export class ErroDeSave extends Error {}
 
@@ -93,6 +96,7 @@ export async function procurar(lugares: Lugar[], steamId: string | null): Promis
   const conta = steamId ? formasDaConta(steamId) : null
   const arquivos = new Map<string, ArquivoDeSave>()
   let bytes = 0
+  let temSave = false
 
   const juntar = async (lugar: Lugar, relativo: string, primeiro: boolean): Promise<void> => {
     const caminho = join(lugar.caminho, relativo)
@@ -103,6 +107,7 @@ export async function procurar(lugares: Lugar[], steamId: string | null): Promis
       return
     }
     if (!info?.isFile() || caminho.endsWith(TEMPORARIO)) return
+    if (!ehMarcadorDaSteam(caminho)) temSave = true
     const chave = `${lugar.raiz}/${relativo}`
     if (arquivos.has(chave.toLowerCase())) return
     arquivos.set(chave.toLowerCase(), { chave, caminho, tamanho: info.size, mudouEm: info.mtimeMs })
@@ -113,13 +118,16 @@ export async function procurar(lugares: Lugar[], steamId: string | null): Promis
   }
 
   for (const lugar of lugares) {
-    let achados = await combinar(lugar, conta)
-    // Alguns jogos dão à pasta um número próprio. Na pasta da Steam, ele é sempre o da conta.
-    if (achados.length === 0 && conta && lugar.raiz !== 'root' && lugar.partes.some((p) => p.includes('<storeUserId>'))) {
-      achados = await combinar(lugar, null)
+    temSave = false
+    for (const relativo of await combinar(lugar, conta)) await juntar(lugar, relativo, true)
+    // Alguns jogos dão à pasta um número próprio, e a da conta não existe ou só tem o marcador. Na pasta da Steam, o
+    // número é sempre o da conta.
+    if (!temSave && conta && lugar.raiz !== 'root' && lugar.partes.some((p) => p.includes('<storeUserId>'))) {
+      for (const relativo of await combinar(lugar, null)) await juntar(lugar, relativo, true)
     }
-    for (const relativo of achados) await juntar(lugar, relativo, true)
   }
+  // Ao lado de um save, o marcador fica: sem ele, as cópias que já estão na nuvem pareceriam diferentes.
+  if ([...arquivos.values()].every((a) => ehMarcadorDaSteam(a.caminho))) return []
   return [...arquivos.values()].sort((a, b) => (a.chave.toLowerCase() < b.chave.toLowerCase() ? -1 : 1))
 }
 
@@ -174,6 +182,15 @@ export interface Pacote {
 
 /** Abre um backup e confere cada arquivo. Nada é gravado. */
 export async function desempacotar(bytes: Uint8Array, resumo: string): Promise<Pacote> {
+  const pacote = await abrir(bytes, resumo)
+  // Restaurar uma destas tiraria o save de verdade do lugar.
+  if (pacote.arquivos.every((a) => ehMarcadorDaSteam(a.chave))) {
+    throw new ErroDeSave('Este backup só tem um arquivo da nuvem da Steam, sem nenhum save. Nada foi trocado.')
+  }
+  return pacote
+}
+
+async function abrir(bytes: Uint8Array, resumo: string): Promise<Pacote> {
   try {
     // A folga é para o índice.
     const zip = await lerZip(bytes, LIMITE_DE_BYTES + 16 * 1024 * 1024)
