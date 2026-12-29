@@ -18,6 +18,19 @@ const rodar = (programa, ...opcoes) => execFileSync(programa, opcoes, { encoding
 const adb = (...opcoes) => rodar(join(SDK, 'platform-tools/adb'), ...opcoes)
 const dormir = (ms) => new Promise((pronto) => setTimeout(pronto, ms))
 
+async function instalar(...opcoes) {
+  for (let tentativa = 1; ; tentativa++) {
+    try {
+      adb('install', ...opcoes)
+      return
+    } catch (erro) {
+      const falhaDoAndroid = String(erro.stderr ?? '').includes('PackageManagerInternal.freeStorage')
+      if (!falhaDoAndroid || tentativa === 3) throw erro
+      await dormir(5000)
+    }
+  }
+}
+
 async function ate(oQue, acao) {
   const fim = Date.now() + ESPERA_MS
   let ultimo
@@ -82,9 +95,9 @@ const servidor = createServer((conexao) => {
 
 try {
   adb('logcat', '-c')
-  adb('install', '-r', APK)
+  await instalar('-r', APK)
   const jogo = montarJogo()
-  adb('install', '-r', jogo)
+  await instalar('-r', jogo)
   adb('reverse', `tcp:${PORTA_SERVIDOR}`, `tcp:${PORTA_SERVIDOR}`)
 
   abrir(PACOTE, '.MainActivity')
@@ -110,7 +123,7 @@ try {
   const listar = () => naTela('return (await Capacitor.Plugins.Celular.listarJogos()).jogos')
   assert.deepEqual(await listar(), [], 'mostrou um jogo que não veio da Play Store')
   adb('uninstall', 'exemplo.jogo')
-  adb('install', '-i', 'com.android.vending', jogo)
+  await instalar('-i', 'com.android.vending', jogo)
   const [vila] = await listar()
   assert.equal(vila?.nome, 'Vila')
   assert.match(vila.icone, /^data:image\/png;base64,/)
