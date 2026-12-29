@@ -1,3 +1,7 @@
+# 0.49.1
+
+- The social accounts on your profile can now also appear to everyone on Kymera, not only to friends. Choose it in "Edit profile", under "Who sees your social accounts".
+
 # 0.49.0
 
 - Your social accounts now fit on your profile: Twitch, YouTube, Instagram, X, TikTok and Discord. In "Edit profile", enter your username or paste the link, and choose whether friends see them or only you.

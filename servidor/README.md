@@ -200,7 +200,7 @@ Os avisos na hora usam um canal secreto por servidor. Quando alguém sai ou é r
 
 A voz e a tela vão direto de um aparelho ao outro, por WebRTC, sem passar por este servidor. Ele confere quem pode entrar em cada sala, guarda só quem está nela agora e entrega a cada pessoa a descrição da conexão das outras, que não fica guardada. Quem entra vê se cada pessoa está com o microfone, a câmera ou a tela ligados. Cabem 8 pessoas por sala. Quem fica 150 segundos sem dar sinal sai dela.
 
-Em uma conexão direta, quem está na sala consegue ver o IP das outras pessoas. Por isso os aplicativos já vêm com **Ocultar meu IP** ligado, e cada pessoa pode desligar. Com a opção, a chamada só passa por um servidor TURN, e os outros veem o endereço dele. Se ele falhar ou não estiver configurado, a chamada não conecta. O TURN também ajuda quem está em uma rede que não deixa ligar direto. Ele precisa de três segredos:
+Em uma conexão direta, quem está na sala consegue ver o IP das outras pessoas. Por isso, em **Ocultar meu IP**, cada pessoa escolhe de quem o esconde: de quem não é amigo, que é como os aplicativos vêm, de todos ou de ninguém. Os amigos aceitos se ligam direto, o que diminui o atraso. Com quem não pode ver o IP, a chamada só passa por um servidor TURN, e a pessoa vê o endereço dele. Se ele falhar ou não estiver configurado, essa conexão não acontece. O TURN também ajuda quem está em uma rede que não deixa ligar direto. Ele precisa de três segredos:
 
 - `TURN_ENDERECO`: servidor e porta, como `turn.exemplo.com:3478`.
 - `TURN_USERNAME` e `TURN_PASSWORD`: a conta nele. Os aplicativos recebem os três ao entrar em uma chamada, então use uma conta só para isso.

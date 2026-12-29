@@ -96,16 +96,16 @@ try {
   await botao(canais, 'Sala da galera').click()
   const sala = pagina.getByRole('region', { name: 'Sala da galera' })
 
-  // O IP começa oculto. Sem nenhum servidor no meio, a chamada nem começa.
+  // O IP começa oculto de quem não é amigo. Sem nenhum servidor no meio, a chamada nem começa.
   await botao(sala, 'Entrar na sala').click()
   await pagina.getByRole('alert').getByText('não consegue ocultar o seu IP').waitFor()
   await botao(pagina.getByRole('alert'), 'Fechar aviso').click()
   await botao(pagina, 'Configurações').click()
   await botao(pagina, 'Dados e privacidade').click()
-  const ocultar = pagina.getByRole('switch', { name: 'Ocultar meu IP' })
-  assert.ok(await ocultar.isChecked())
+  const ocultar = pagina.getByRole('combobox', { name: 'Ocultar meu IP' })
+  assert.equal(await ocultar.inputValue(), 'desconhecidos')
   await foto('ocultar-ip')
-  await ocultar.uncheck()
+  await ocultar.selectOption('ninguem')
   // A escolha dos aparelhos, com os de mentira do navegador.
   await botao(pagina, 'Voz e vídeo').click()
   const microfones = pagina.getByRole('combobox', { name: 'Microfone' })
@@ -134,7 +134,7 @@ try {
   assert.equal(await pagina.getByRole('alert').count(), 0)
   await botao(lateral, 'Taverna do Farol').click()
   await botao(canais, 'Sala da galera').click()
-  await sala.getByText('pode ver o seu IP').waitFor()
+  await sala.getByText('pode descobrir o seu IP').waitFor()
 
   await botao(sala, 'Entrar na sala').click()
   const painel = canais.locator('footer.voz')
@@ -388,7 +388,8 @@ try {
   await foto('fora-da-sala')
   await ouvir('saiu')
 
-  // A Bia liga, e a Ana atende.
+  // A Bia liga, e a Ana atende. Com uma amiga, a chamada vai direto mesmo sem nenhum servidor no meio.
+  await pagina.evaluate(() => localStorage.removeItem('ocultar-ip'))
   const biaNaSala = (entrou) =>
     app.evaluate(({ BrowserWindow }, entrou) => {
       const bia = { id: 'bia', nome: 'Bia', avatar: null, mudo: false, surdo: false, tela: false, camera: false, entrou, eu: false }

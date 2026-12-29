@@ -1,3 +1,7 @@
+# 0.49.1
+
+- As redes sociais do perfil agora também podem aparecer para todos no Kymera, e não só para os amigos. Escolha em "Editar perfil", em "Quem vê as redes sociais".
+
 # 0.49.0
 
 - Suas redes sociais agora cabem no perfil: Twitch, YouTube, Instagram, X, TikTok e Discord. Em "Editar perfil", escreva o seu nome de usuário ou cole o endereço, e escolha se os amigos veem ou só você.

@@ -13,7 +13,7 @@ import { AjustesDeProtecao } from '../componentes/Protecao'
 import { AjustarSons } from '../componentes/Sons'
 import { EXPLICACAO_DAS_PARTES, NOMES_DAS_PARTES, TITULO_DAS_PARTES, usePartesEscondidas } from '../perfilDoAmigo'
 import { useAmigos } from '../useAmigos'
-import { EXPLICACAO_DO_IP, useIpOculto } from '../voz/ip'
+import { EXPLICACAO_DO_IP, OPCOES_DO_IP, useOcultarIp, type OcultarIp } from '../voz/ip'
 import { AjustesDoOverlay } from './AjustesDoOverlay'
 import { t } from '../../../compartilhado/idioma'
 
@@ -256,11 +256,19 @@ function Conta({ conta, aoFalhar }: { conta: ContaAberta; aoFalhar: (erro: strin
 }
 
 function Privacidade({ aoFalhar }: { aoFalhar: (erro: string) => void }) {
-  const [ocultar, setOcultar] = useIpOculto()
+  const [ocultar, setOcultar] = useOcultarIp()
   return (
     <>
       <Parte titulo={t('Privacidade nas chamadas')}>
-        <LinhaComChave titulo={t('Ocultar meu IP')} detalhe={EXPLICACAO_DO_IP} ligada={ocultar} aoMudar={setOcultar} />
+        <Linha titulo={t('Ocultar meu IP')} detalhe={EXPLICACAO_DO_IP[ocultar]}>
+          <select value={ocultar} aria-label={t('Ocultar meu IP')} onChange={(e) => setOcultar(e.target.value as OcultarIp)}>
+            {Object.entries(OPCOES_DO_IP).map(([de, nome]) => (
+              <option key={de} value={de}>
+                {nome}
+              </option>
+            ))}
+          </select>
+        </Linha>
       </Parte>
       <OQueOsAmigosVeem aoFalhar={aoFalhar} />
       <Parte titulo={t('Seus dados')}>
