@@ -5,6 +5,7 @@ import type { Banco } from './banco.ts'
 import { lerEmail, type Carteiro } from './email.ts'
 import type { Porteiro } from './humano.ts'
 import type { Identidade } from './provedores.ts'
+import { lerRedes } from './redes.ts'
 import type { Selo } from './selo.ts'
 import { idiomaDe } from './idioma.ts'
 import type { PerfilSteam } from './steam.ts'
@@ -23,6 +24,9 @@ export interface Conta {
   descricao: string
   /** Jogo da arte do perfil, ou `null` para o mais jogado. */
   fundo: string | null
+  /** O nome de usuário em cada rede social, que ninguém confirmou. */
+  redes: Record<string, string>
+  redesPara: 'amigos' | 'ninguem'
   /** Administra a plataforma. Só o painel do Supabase muda isso. */
   administra: boolean
   /** A administração suspendeu a conta, que não entra mais. */
@@ -256,7 +260,7 @@ export class Contas {
     const app = new Hono<{ Variables: Variaveis }>()
 
     app.get('/perfil', async (c) => {
-      const { id, steamId, logins, nomeEscolhido, fotoEscolhida, descricao, fundo, administra, assinatura, verificacao: selo, identidade, encerrada: _encerrada, suspensa: _, suspensaAte: _ate, suspensaPor: _por, ...guardado } = await c.get('conta')()
+      const { id, steamId, logins, nomeEscolhido, fotoEscolhida, descricao, fundo, redes, redesPara, administra, assinatura, verificacao: selo, identidade, encerrada: _encerrada, suspensa: _, suspensaAte: _ate, suspensaPor: _por, ...guardado } = await c.get('conta')()
       let { nome, avatar } = guardado
       if (steamId) {
         // Com a Steam fora do ar, vale o que o banco guardou.
@@ -269,7 +273,7 @@ export class Contas {
       const semNome = !nomeEscolhido && !steamId
       // O selo é do nome guardado, menos o de identidade. Um nome novo da Steam ainda não foi confirmado.
       const verificacao = nome === guardado.nome ? selo : identidade ? 'identidade' : null
-      return c.json({ id, steamId, nome, avatar, logins, semNome, fotoEscolhida, descricao, fundo, administra, assinatura, verificacao })
+      return c.json({ id, steamId, nome, avatar, logins, semNome, fotoEscolhida, descricao, fundo, redes, redesPara, administra, assinatura, verificacao })
     })
 
     /** Muda só o que vier no pedido, tudo de uma vez. A foto `null` tira a enviada e volta à da Steam. */
@@ -283,6 +287,12 @@ export class Contas {
       // `false`, `0` ou texto vazio não são uma foto, nem o pedido para voltar à da Steam.
       if (corpo.foto !== undefined && corpo.foto !== null && !imagem) return c.json({ erro: 'Não deu para usar essa foto. Escolha outra.' }, 400)
 
+      const redes = corpo.redes === undefined ? null : lerRedes(corpo.redes)
+      if (corpo.redes !== undefined && !redes) return c.json({ erro: 'Confira os nomes de usuário das redes sociais.' }, 400)
+      if (corpo.redesPara !== undefined && corpo.redesPara !== 'amigos' && corpo.redesPara !== 'ninguem') {
+        return c.json({ erro: 'Escolha quem vê as suas redes sociais.' }, 400)
+      }
+
       const { id, steamId } = await c.get('conta')()
       const foto = imagem && randomUUID()
       let avatar = foto && `${enderecoPublico}/foto/${foto}`
@@ -295,7 +305,9 @@ export class Contas {
         p_trocar_foto: corpo.foto !== undefined,
         p_avatar: avatar,
         p_foto: foto,
-        p_imagem: imagem
+        p_imagem: imagem,
+        p_redes: redes,
+        p_redes_para: corpo.redesPara ?? null
       })
       return c.json({ ok: true })
     })

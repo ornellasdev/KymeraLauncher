@@ -1061,6 +1061,21 @@ input::placeholder {
   margin-top: 6px;
 }
 
+.redes-do-perfil .botao-da-rede {
+  min-height: 48px;
+  padding: 6px 16px;
+  border-radius: 24px;
+}
+
+.redes-do-perfil .botao-da-rede.so-icone {
+  width: 48px;
+  padding: 0;
+}
+
+.campos-das-redes > legend:first-child {
+  font-weight: 550;
+}
+
 .blocos-do-perfil .bloco-do-perfil {
   border: 0;
   border-radius: 20px;

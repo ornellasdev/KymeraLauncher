@@ -1,5 +1,6 @@
 import type { Idioma } from './idioma'
 import type { Musica } from './musica'
+import type { QuemVeRedes, Rede, Redes } from './redes'
 import type { ApiDoOverlay, JanelaDoOverlay, OverlayNaTela, PedidoAoKymera, SinalDoVideo, VezDoOverlay } from './overlay'
 
 export interface InfoApp {
@@ -172,6 +173,8 @@ export interface ContaNaTela {
   descricao: string
   /** Id do jogo da arte do perfil, ou `null` para o mais jogado. */
   fundo: string | null
+  redes: Redes
+  redesPara: QuemVeRedes
   /** Administra a plataforma. Só decide o que aparece: quem confere a permissão é o servidor. */
   administra: boolean
   assinatura: AssinaturaNaTela | null
@@ -197,6 +200,9 @@ export interface MudancasDoPerfil {
   nome?: string
   descricao?: string
   fundo?: string | null
+  /** Substitui todas. */
+  redes?: Redes
+  redesPara?: QuemVeRedes
   /** JPEG em base64. `null` tira a foto enviada e volta à da Steam, se houver. */
   foto?: string | null
 }
@@ -232,6 +238,8 @@ export interface SituacaoNaTela {
 
 export interface AmigoNaTela extends PessoaNaTela, SituacaoNaTela {
   descricao: string
+  /** Vazias se a pessoa não preencheu ou não quis mostrar. */
+  redes: Redes
   /** O que a pessoa escuta no Spotify, se ela quis mostrar. */
   musica: Musica | null
 }
@@ -806,6 +814,7 @@ export interface CopiaDenunciada {
   /** O nome de quem publicou, naquele dia. */
   nome: string
   texto?: string
+  redes?: Redes
   gif?: GifNaTela | null
   /** Quantas imagens a mensagem levava. */
   imagens?: number
@@ -1481,6 +1490,8 @@ export interface ApiKymera {
   mostrarMusica(mostrar: boolean): Promise<Resultado>
   /** Abre a música no Spotify. */
   ouvirMusica(musica: Musica): Promise<Resultado>
+  /** Abre no navegador o perfil de alguém em uma rede social. */
+  abrirRede(rede: Rede, usuario: string): Promise<Resultado>
   /** Apaga do servidor a conta, com os logins e os amigos, e sai dela. */
   apagarDadosDeAmigos(): Promise<Resultado>
   /** Da mais recente para a mais antiga. Só entram os amigos com quem já há mensagens. */
@@ -1601,6 +1612,7 @@ export const CANAIS = {
   mudarModo: 'amigos:mudar-modo',
   mostrarMusica: 'amigos:mostrar-musica',
   ouvirMusica: 'amigos:ouvir-musica',
+  abrirRede: 'amigos:abrir-rede',
   apagarDadosDeAmigos: 'amigos:apagar',
   verConversas: 'conversas:ver',
   conversasMudaram: 'conversas:mudaram',
@@ -1651,3 +1663,5 @@ export const CANAIS = {
 
 /** Protocolo interno que entrega imagens à interface, que não acessa a internet. */
 export const PROTOCOLO_CAPA = 'capa'
+/** Endereço da própria interface no computador. O site só deixa este e o do celular mostrarem a verificação humana. */
+export const PROTOCOLO_DA_INTERFACE = 'kymera-app'

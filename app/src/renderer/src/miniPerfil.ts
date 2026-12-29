@@ -1,6 +1,7 @@
 import { createContext, useContext, type MouseEvent, type PointerEvent } from 'react'
 import type { AmigosNaTela, ContaNaTela, JogoAbertoNaTela, JogoNaTela, MembroNaTela, PessoaNaTela, SituacaoNaTela } from '../../compartilhado/api'
 import type { Musica } from '../../compartilhado/musica'
+import type { QuemVeRedes, Redes } from '../../compartilhado/redes'
 import { t } from '../../compartilhado/idioma'
 
 /** O que o mini perfil mostra de alguém. */
@@ -11,6 +12,9 @@ export interface ResumoDaPessoa {
   jogo: SituacaoNaTela['jogo']
   musica: Musica | null
   descricao: string
+  redes: Redes
+  /** Só da própria pessoa. */
+  redesPara?: QuemVeRedes
   /** Uma explicação do que não aparece, ou de quem não vê. */
   aviso: string | null
 }
@@ -41,6 +45,8 @@ export function resumirPessoa(pessoa: PessoaNaTela, membro: MembroNaTela | undef
       jogo,
       musica: amigos?.musica.tocando ?? null,
       descricao: conta.descricao,
+      redes: conta.redes,
+      redesPara: conta.redesPara,
       aviso:
         modo === 'invisivel'
           ? t('Você está invisível. Só você vê o jogo e a música.')
@@ -51,12 +57,12 @@ export function resumirPessoa(pessoa: PessoaNaTela, membro: MembroNaTela | undef
   }
   const amigo = amigos?.amigos.find((a) => a.id === pessoa.id)
   if (amigo) {
-    const { estado, jogo, musica, descricao } = amigo
-    return { pessoa: amigo, estado, jogo, musica, descricao, aviso: null }
+    const { estado, jogo, musica, descricao, redes } = amigo
+    return { pessoa: amigo, estado, jogo, musica, descricao, redes, aviso: null }
   }
-  const nada = { pessoa, jogo: null, musica: null, descricao: '' }
+  const nada = { pessoa, jogo: null, musica: null, descricao: '', redes: {} }
   if (membro?.bloqueada) return { ...nada, aviso: t('Bloqueado por você.') }
-  return { ...nada, estado: membro?.estado, jogo: membro?.jogo ?? null, aviso: t('A música e a descrição só aparecem para amigos.') }
+  return { ...nada, estado: membro?.estado, jogo: membro?.jogo ?? null, aviso: t('A música, a descrição e as redes sociais só aparecem para amigos.') }
 }
 
 interface Controle {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cria o toque de quem recebe uma ligação (Sons/OGG/toque.ogg), os sons da chamada (Sons/OGG/chamada) e os efeitos sonoros da sala (Sons/OGG/efeitos).
 
-Todos nascem aqui, de contas, sem gravação de ninguém. Precisa do numpy e do ffmpeg:
+Nascem aqui, de contas, sem gravação de ninguém. Só `palmas.ogg` fica de fora: é uma gravação, explicada no README. Precisa do numpy e do ffmpeg:
 
     python3 Sons/src/chamada.py
 """
@@ -136,22 +136,6 @@ def serra(f, t, ate=7_000, quantas=30):
     f = np.broadcast_to(np.asarray(f, float), t.shape)
     p = fase(f)
     return sum(np.where(k * f < ate, np.sin(k * p) / k, 0) for k in range(1, quantas))
-
-
-def palmas():
-    dura = 2.6
-    tudo = np.zeros(int(dura * TAXA))
-    quantas = 260
-    # Muita gente começa junto, e as palmas rareiam no fim.
-    quando = np.concatenate([acaso.uniform(0, 1.7, quantas * 3 // 4), 1.2 + acaso.exponential(0.35, quantas // 4)])
-    for q in quando[quando < dura - 0.1]:
-        t = tempo(0.06)
-        meio = acaso.uniform(900, 2_300)
-        palma = filtrar(ruido(0.06), meio * 0.6, meio * 1.9) * np.exp(-t * acaso.uniform(70, 130))
-        i = int(q * TAXA)
-        tudo[i : i + len(palma)] += palma * acaso.uniform(0.3, 1)
-    t = tempo(dura)
-    return bordas(sala(tudo, 0.4, 0.5) * np.minimum(1, t / 0.12) * np.minimum(1, (dura - t) / 0.9), 0.01, 0.2)
 
 
 def tambor(f, dura=0.3, queda=14):
@@ -302,7 +286,6 @@ def suspense():
 
 CHAMADA = {"entrou": entrou, "saiu": saiu, "caiu": caiu, "voltou": voltou}
 EFEITOS = {
-    "palmas": palmas,
     "piada": piada,
     "que-pena": que_pena,
     "buzina": buzina,

@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, BrowserWindow, Menu, protocol, screen, session, type MediaAccessPermissionRequest } from 'electron'
-import { ACOES_DA_TELA, CANAIS, PROTOCOLO_CAPA, type InfoApp } from '../compartilhado/api'
+import { ACOES_DA_TELA, CANAIS, PROTOCOLO_CAPA, PROTOCOLO_DA_INTERFACE, type InfoApp } from '../compartilhado/api'
 import { convitesNoTexto } from '../compartilhado/convite'
 import { partidasNoTexto } from '../compartilhado/partida'
 import { registrarAtualizacao } from './atualizacao-ipc'
@@ -8,6 +8,7 @@ import { atender } from './canais'
 import { limparAmbiente } from './comando'
 import { apagarListaDeTorrents, NOMES_ANTIGOS, trazerDadosAntigos } from './dados-antigos'
 import { carregarIdioma, comIdioma, mudarIdioma } from './idioma'
+import { atenderInterface, enderecoDaInterface, trazerPreferencias } from './interface'
 import { guardarPrincipal } from './janela-principal'
 import { registrarJogos } from './jogos-ipc'
 import { gravarJanela, lerJanela, TAMANHO_MINIMO } from './janela-salva'
@@ -30,7 +31,8 @@ const lerArgumentos = (argumentos: string[], ler = convitesNoTexto) =>
   argumentos.filter((a) => a.toLowerCase().startsWith('kymera://')).flatMap((a) => ler(a))[0] ?? null
 
 protocol.registerSchemesAsPrivileged([
-  { scheme: PROTOCOLO_CAPA, privileges: { standard: true, secure: true, stream: true } }
+  { scheme: PROTOCOLO_CAPA, privileges: { standard: true, secure: true, stream: true } },
+  { scheme: PROTOCOLO_DA_INTERFACE, privileges: { standard: true, secure: true, stream: true } }
 ])
 
 function criarJanela(aoFecharJanela: () => void): void {
@@ -84,7 +86,7 @@ function criarJanela(aoFecharJanela: () => void): void {
 function abrirInterface(janela: BrowserWindow): void {
   const enderecoDev = process.env.ELECTRON_RENDERER_URL
   if (!app.isPackaged && enderecoDev) void janela.loadURL(`${enderecoDev}?${comIdioma()}`)
-  else void janela.loadFile(join(__dirname, '../renderer/index.html'), { search: comIdioma() })
+  else void janela.loadURL(enderecoDaInterface(comIdioma()))
 }
 
 function infoApp(): InfoApp {
@@ -123,7 +125,7 @@ if (ehProcessoDoOverlay()) {
 
   let alternarOverlay = () => {}
 
-  void app.whenReady().then(() => {
+  void app.whenReady().then(async () => {
     if (app.isPackaged) Menu.setApplicationMenu(null)
     const tela = new Tela(() => janela)
     atender(CANAIS.tela, (_, pedida: unknown, ...dados: unknown[]) => {
@@ -168,7 +170,14 @@ if (ehProcessoDoOverlay()) {
     })
     alternarOverlay = () => jogos.overlay.alternar()
     registrarAtualizacao(jogos.algumAberto)
-    app.on('window-all-closed', () => void jogos.despedir().finally(() => app.quit()))
+    atenderInterface()
+    // Fechar a janela escondida das preferências não pode fechar o Kymera, e sem ninguém ouvindo o Electron fecharia.
+    let aberto = false
+    app.on('window-all-closed', () => {
+      if (aberto) void jogos.despedir().finally(() => app.quit())
+    })
+    await trazerPreferencias()
+    aberto = true
     // Sem isto, as janelas do overlay manteriam o Kymera aberto.
     criarJanela(() => jogos.overlay.desligar())
   })

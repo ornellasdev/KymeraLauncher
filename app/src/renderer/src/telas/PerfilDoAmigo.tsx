@@ -9,6 +9,7 @@ import { Arte } from '../componentes/Imagens'
 import { ESTADOS, Foto } from '../componentes/ListaAmigos'
 import { MenuDoAmigo } from '../componentes/MenuDoAmigo'
 import { OpcoesDeProtecao } from '../componentes/Protecao'
+import { RedesDoPerfil } from '../componentes/RedesDoPerfil'
 import { TituloDoPerfil } from '../componentes/Verificado'
 import { BotaoLigar } from '../componentes/Voz'
 import { ContextoDoMiniPerfil } from '../miniPerfil'
@@ -63,6 +64,7 @@ export function PerfilDoAmigo({ amigo, aoConversar, aoVoltar }: Props) {
           </div>
           <p className="situacao-do-amigo">{ESTADOS[amigo.estado]}</p>
           {amigo.descricao && <p className="descricao">{amigo.descricao}</p>}
+          <RedesDoPerfil redes={amigo.redes} />
         </div>
       </header>
       {resumo && temNumeros && <Numeros {...numerosDoAmigo(resumo)} />}

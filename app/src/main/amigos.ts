@@ -9,6 +9,7 @@ import {
   type Verificacao
 } from '../compartilhado/api'
 import type { Musica } from '../compartilhado/musica'
+import { lerRedes, type Redes } from '../compartilhado/redes'
 import type { Resposta } from './conta'
 import { PedidosNovos } from './pedidos-novos'
 
@@ -45,8 +46,8 @@ interface Pessoa {
 
 interface Lista {
   codigo: string
-  /** A descrição falta nos servidores mais antigos. */
-  amigos: (Pessoa & { descricao?: string; estado: 'online' | 'ausente' | 'offline'; jogo: JogoAberto | null; musica?: Musica | null })[]
+  /** A descrição e as redes faltam nos servidores mais antigos. */
+  amigos: (Pessoa & { descricao?: string; redes?: Redes; estado: 'online' | 'ausente' | 'offline'; jogo: JogoAberto | null; musica?: Musica | null })[]
   recebidos: Pessoa[]
   enviados: Pessoa[]
 }
@@ -113,6 +114,7 @@ export class Amigos {
       amigos: amigos.map((a) => ({
         ...pessoa(a),
         descricao: a.descricao ?? '',
+        redes: lerRedes(a.redes),
         // Sem conexão, não dá para saber quem está online.
         estado: this.falhou ? 'offline' : a.estado,
         jogo:

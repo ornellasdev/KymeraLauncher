@@ -13,10 +13,12 @@ O código Python em [src/compose.py](src/compose.py) recria os WAV em 48 kHz e r
 
 ## Sons da chamada
 
-[src/chamada.py](src/chamada.py) cria os sons abaixo, já em OGG, sem nenhuma gravação. Requer NumPy e ffmpeg. Para trocar um deles, basta substituir o arquivo, com o mesmo nome.
+[src/chamada.py](src/chamada.py) cria os sons abaixo, já em OGG, sem nenhuma gravação, menos as palmas. Requer NumPy e ffmpeg. Para trocar um deles, basta substituir o arquivo, com o mesmo nome.
 
 | Lugar | Sons |
 |---|---|
 | `OGG/toque.ogg` | O toque de quem recebe uma ligação. Tem 3 segundos, com o silêncio do fim, e se repete até a pessoa responder |
 | `OGG/chamada` | `entrou`, `saiu`, `caiu` (a conexão caiu) e `voltou` (a conexão ou a pessoa voltou), no mesmo tom de `geral` |
 | `OGG/efeitos` | Os 12 efeitos que as pessoas tocam na sala de voz |
+
+`OGG/efeitos/palmas.ogg` é um trecho de 3,5 segundos de uma gravação real, [Applause in a large hall or church](https://opengameart.org/content/applause-in-a-large-hall-or-church), do OpenGameArt. O trecho começa com o silêncio antes das palmas, some aos poucos no fim e tem o mesmo volume dos outros efeitos. Veio do pacote [game-sound-effects](https://www.npmjs.com/package/game-sound-effects), que lista a gravação como CC0 1.0, de uso livre e sem exigir crédito.

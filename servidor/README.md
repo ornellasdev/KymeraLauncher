@@ -84,7 +84,9 @@ As sessões das versões até a 0.15.0 só dizem o SteamID. Elas continuam valen
 
 ## Perfil
 
-`PUT /eu/perfil` muda nome, descrição (até 190 letras), jogo da capa e foto, e só o que vier no pedido. A foto é um JPEG de até 80 KB, que os aplicativos recortam e reduzem para 320 por 320 pixels antes de enviar. Ela fica no próprio banco, uma por conta, e `/foto/<id>` a entrega a quem tiver o endereço, que não dá para adivinhar e muda a cada foto. Os aparelhos a guardam por até um dia. Quem não enviou uma foto usa a da Steam.
+`PUT /eu/perfil` muda nome, descrição (até 190 letras), jogo da capa, redes sociais e foto, e só o que vier no pedido. A foto é um JPEG de até 80 KB, que os aplicativos recortam e reduzem para 320 por 320 pixels antes de enviar. Ela fica no próprio banco, uma por conta, e `/foto/<id>` a entrega a quem tiver o endereço, que não dá para adivinhar e muda a cada foto. Os aparelhos a guardam por até um dia. Quem não enviou uma foto usa a da Steam.
+
+Das redes sociais (Twitch, YouTube, Instagram, X, TikTok e Discord), o servidor guarda só o nome de usuário que a pessoa escreveu, sem confirmar que a conta é dela. Um endereço ou outra rede é recusado, e quem monta o link é o aplicativo, com a mesma lista (`redes.ts`, aqui e em `app/src/compartilhado`). `redesPara` diz quem vê: `amigos` ou `ninguem`.
 
 ## Administração
 
@@ -106,7 +108,7 @@ update public.pessoas set administra = true where id = '…';
 Dá para denunciar uma mensagem de conversa ou de canal, uma análise, um perfil e um servidor, com `POST /eu/denuncias`. Só entra o que a pessoa vê e não é dela, até 20 por dia. **Nenhuma denúncia remove, suspende ou bane sozinha, não importa quantas sejam:** quem decide é uma pessoa, no painel.
 
 - **O que a administração vê:** uma cópia só do que foi denunciado, quem publicou, quem denunciou e o motivo. Nada do resto da conversa. As imagens são copiadas no Storage para `denuncias/`, e os endereços delas valem por uma hora.
-- **Decisões:** `manter`, `remover` (só o que foi denunciado: a mensagem, a análise, a foto e a descrição do perfil, ou o servidor), `suspender`, de 1 a 365 dias, e `banir`, sem prazo. Todas pedem um motivo escrito. Banir por um crime exige o laudo da investigação, sempre no caso dos motivos `menor`, `intima` e `crime`. Até ele sair, dá para suspender e depois trocar pelo banimento.
+- **Decisões:** `manter`, `remover` (só o que foi denunciado: a mensagem, a análise, a foto, a descrição e as redes sociais do perfil, ou o servidor), `suspender`, de 1 a 365 dias, e `banir`, sem prazo. Todas pedem um motivo escrito. Banir por um crime exige o laudo da investigação, sempre no caso dos motivos `menor`, `intima` e `crime`. Até ele sair, dá para suspender e depois trocar pelo banimento.
 - **O que as pessoas veem:** `GET /eu/denuncias` mostra a decisão e o motivo a quem denunciou e a quem teve o conteúdo removido, que nunca fica sabendo quem denunciou. Se nada foi feito, o autor não é avisado.
 - **Contestação:** uma por decisão, de quem denunciou se o conteúdo foi mantido, ou do autor se foi removido. Ela volta à fila. O que já foi removido não volta sozinho.
 - **Prazo:** a cópia sai 180 dias depois da decisão. As do motivo `menor` não saem sozinhas. Apagar uma conta não apaga as denúncias: só tira o vínculo com ela.
@@ -131,10 +133,10 @@ O banco guarda a conta do RetroAchievements que a pessoa ligou, para ela valer e
 
 ## Amigos
 
-O banco guarda, de cada conta: nome, foto, descrição, jogo da capa, formas de entrar (SteamID, número da conta Google ou Epic, e-mail), código de convite, situação, jogo aberto e há quanto tempo, resumo do perfil e o que ela esconde dele, música do Spotify de quem ligou a opção, hora do último aviso, pedidos e amizades. Não há histórico: cada aviso substitui o anterior. `DELETE /eu` apaga tudo.
+O banco guarda, de cada conta: nome, foto, descrição, redes sociais e quem as vê, jogo da capa, formas de entrar (SteamID, número da conta Google ou Epic, e-mail), código de convite, situação, jogo aberto e há quanto tempo, resumo do perfil e o que ela esconde dele, música do Spotify de quem ligou a opção, hora do último aviso, pedidos e amizades. Não há histórico: cada aviso substitui o anterior. `DELETE /eu` apaga tudo.
 
 - **Pedidos:** só com o código da pessoa, que ela pode trocar. Antes do aceite, os dois lados veem apenas nome e foto. Pedir, aceitar, recusar e desfazer avisam na hora os aplicativos abertos dos dois (`amigos`, no mesmo canal das conversas), sem dizer quem é, e um pedido novo também acorda o celular de quem o recebe. Repetir um pedido que já existe não avisa de novo.
-- **Situação, jogo e descrição:** só para amigos aceitos. Quem está invisível fica no banco como quem fechou o Kymera, sem hora nem jogo.
+- **Situação, jogo, descrição e redes sociais:** só para amigos aceitos. Quem está invisível fica no banco como quem fechou o Kymera, sem hora nem jogo.
 - **Celular:** lê a lista por `GET /eu/amigos`, que não muda a situação, e diz o jogo aberto nele por `POST /eu/celular`. O jogo do computador vem primeiro, e quem está invisível no computador também fica no celular.
 - **Tempo de jogo:** só para amigos aceitos. O aplicativo manda em `segundos` há quanto tempo o jogo está aberto, porque o relógio do aparelho pode estar errado, e o servidor responde do mesmo jeito. Some junto com o jogo.
 - **Música do Spotify:** só para amigos aceitos e só de quem ligou a opção. O computador a manda em `musica`, dentro de `POST /eu/presenca`, e ela vale por 7 minutos. O celular a manda em `POST /eu/musica`, com os segundos que faltam para ela acabar. Um aparelho em silêncio não apaga a música do outro. Quem está invisível não mostra nada.

@@ -20,6 +20,7 @@ import {
 } from '../compartilhado/api'
 import { emParalelo, emPartes } from '../compartilhado/paralelo'
 import { idioma, localidade } from '../compartilhado/idioma'
+import { lerRedes, type QuemVeRedes, type Redes } from '../compartilhado/redes'
 import { traduzirMensagem } from '../compartilhado/mensagens'
 
 const PRAZO_LOGIN_MS = 10 * 60_000
@@ -50,6 +51,9 @@ interface Perfil {
   fotoEscolhida?: boolean
   descricao?: string
   fundo?: string | null
+  /** Faltam nas contas salvas até a versão 0.48.0. */
+  redes?: Redes
+  redesPara?: QuemVeRedes
   /** Faltam nas contas salvas até a versão 0.23.0. */
   administra?: boolean
   assinatura?: AssinaturaNaTela | null
@@ -204,6 +208,8 @@ export class Conta {
       fotoEscolhida: perfil?.fotoEscolhida ?? false,
       descricao: perfil?.descricao ?? '',
       fundo: perfil?.fundo ?? null,
+      redes: lerRedes(perfil?.redes),
+      redesPara: perfil?.redesPara ?? 'amigos',
       administra: perfil?.administra ?? false,
       assinatura: perfil?.assinatura ?? null,
       verificacao: perfil?.verificacao ?? null,

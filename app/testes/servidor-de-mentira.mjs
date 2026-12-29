@@ -51,7 +51,7 @@ const pessoa = (id, nome) => ({ id, nome, avatar: null })
 const criarAmigos = () => ({
   codigo: 'ABCD2345',
   amigos: [
-    { ...pessoa('bia', 'Bia'), verificacao: 'criador', descricao: 'Só jogo de história.\nChame depois das 21h.', estado: 'online', jogo: { nome: 'Farol', appId: null, segundos: 2100 }, musica: { nome: 'Maré alta', artista: 'Os Faróis', faixa: null } },
+    { ...pessoa('bia', 'Bia'), verificacao: 'criador', descricao: 'Só jogo de história.\nChame depois das 21h.', redes: { twitch: 'bia_joga', youtube: 'bia.joga', discord: 'bia.joga', facebook: 'x' }, estado: 'online', jogo: { nome: 'Farol', appId: null, segundos: 2100 }, musica: { nome: 'Maré alta', artista: 'Os Faróis', faixa: null } },
     { ...pessoa('caio', 'Caio'), estado: 'ausente', jogo: null },
     { ...pessoa('davi', 'Davi'), estado: 'offline', jogo: null }
   ],
@@ -77,7 +77,7 @@ export async function criarServidor() {
   let provedor = 'steam'
   /** Verificações já usadas, porque cada uma vale uma vez. */
   const humanos = new Set()
-  const conta = { id: '', nome: 'Jogador', logins: [], semNome: true, avatar: null, fotoEscolhida: false, descricao: '', fundo: null }
+  const conta = { id: '', nome: 'Jogador', logins: [], semNome: true, avatar: null, fotoEscolhida: false, descricao: '', fundo: null, redes: {}, redesPara: 'amigos' }
   const temSteam = () => conta.logins.some((l) => l.provedor === 'steam')
   const entrarCom = (nome) => {
     conta.logins.push({ provedor: nome, rotulo: nome === 'email' ? 'ana@exemplo.com' : 'Ana' })
