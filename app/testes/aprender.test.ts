@@ -30,6 +30,7 @@ it('acha a pasta do save pelo que o jogo gravou, e ignora o resto', async () => 
   gravar('Local/Farol Perdido/Saved/Logs/jogo.log')
   gravar('Local/Farol Perdido/Saved/Config/tela.ini')
   gravar('Local/Google/Chrome/save.sav')
+  gravar('Documentos/Farol Perdido/Saves/123/steam_autocloud.vdf')
   gravar('Documentos/carta.docx')
   gravar('Documentos/Outro Jogo/Saves/velho.sav', true)
   gravar('Farol/dados/cena.bin')

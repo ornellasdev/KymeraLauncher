@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
@@ -60,6 +61,7 @@ function criarComputador(nome: string, plataforma: 'win32' | 'linux' = 'win32') 
       { id: CHAVE, origem: 'steam', nome: 'Stardew Valley', pasta: null, prefixo: plataforma === 'linux' ? prefixo : null }
     ] as JogoInstalado[],
     escolhida: null as string | null,
+    steamId: null as string | null,
     tela: null as SavesNaTela | null,
     avisos: [] as SaveNaoGuardado[]
   }
@@ -73,7 +75,7 @@ function criarComputador(nome: string, plataforma: 'win32' | 'linux' = 'win32') 
       reservas: join(casa, 'reservas'),
       jogos: () => estado.jogos,
       raizDaSteam: () => null,
-      steamId: () => null,
+      steamId: () => estado.steamId,
       rodando: async () => estado.rodando,
       conta: {
         temDrive: true,
@@ -409,6 +411,61 @@ describe('jogo adicionado à mão', () => {
     for (let i = 0; i < 3; i++) drive.falhas.push({ em: '/envio/', status: 403, motivo: 'storageQuotaExceeded' })
     await pc.saves.jogoFechou(CHAVE)
     expect(pc.estado.avisos).toMatchObject([{ nome: 'Stardew Valley', erro: expect.any(String) }])
+  })
+})
+
+describe('marcador do Steam Cloud', () => {
+  const BORDERLANDS = 'steam:1285190'
+  const CONTA = '76561197972611406'
+  const MARCADOR = `${CONTA}/steam_autocloud.vdf`
+
+  /** Um computador com o Borderlands 4, em que a pasta da conta só tem o marcador. */
+  async function comBorderlands() {
+    const pc = criarComputador('pc')
+    const saves = join(pc.casa, 'Documentos/My Games/Borderlands 4/Saved/SaveGames')
+    pc.estado.steamId = CONTA
+    pc.estado.jogos = [{ id: BORDERLANDS, origem: 'steam', nome: 'Borderlands 4', pasta: null, prefixo: null }]
+    escrever(join(saves, MARCADOR), '"steam_autocloud.vdf"')
+    await pc.ligar()
+    return { ...pc, gravar: (arquivo: string) => escrever(join(saves, arquivo), 'save'), jogo: () => pc.saves.naTela().jogos[0] }
+  }
+
+  it('não guarda o marcador sozinho', async () => {
+    const pc = await comBorderlands()
+    await pc.saves.jogoFechou(BORDERLANDS)
+    expect(drive.copias()).toHaveLength(0)
+    expect(pc.jogo()).toMatchObject({ situacao: 'sem-save', local: null })
+  })
+
+  it('guarda o save que está na pasta de outro número', async () => {
+    const pc = await comBorderlands()
+    pc.gravar('1234567890/Profiles/client/1.sav')
+    await pc.saves.jogoFechou(BORDERLANDS)
+    expect(drive.copias()).toHaveLength(1)
+    const save = await new Leitor().ler(pc.saves.onde((id) => id === BORDERLANDS)[0]!.lugares, CONTA)
+    expect(save?.arquivos.map((a) => a.chave)).toContain(
+      'winDocuments/My Games/Borderlands 4/Saved/SaveGames/1234567890/Profiles/client/1.sav'
+    )
+  })
+
+  it('com o save na pasta da conta, não pega o de outra', async () => {
+    const pc = await comBorderlands()
+    pc.gravar(`${CONTA}/Profiles/client/1.sav`)
+    pc.gravar('1234567890/Profiles/client/1.sav')
+    await pc.saves.jogoFechou(BORDERLANDS)
+    // O marcador continua na cópia, para ela ser igual às que já estão na nuvem.
+    expect(pc.jogo()).toMatchObject({ situacao: 'em-dia', local: { arquivos: 2 } })
+  })
+
+  it('recusa uma cópia antiga que só tem o marcador', async () => {
+    const chave = `winDocuments/${MARCADOR}`
+    const caminho = join(pasta, 'steam_autocloud.vdf')
+    escrever(caminho, 'x')
+    const sha256 = createHash('sha256').update('x').digest('hex')
+    const resumo = createHash('sha256').update(`${chave.toLowerCase()}\0${sha256}\n`).digest('hex')
+    const arquivos = [{ chave, caminho, tamanho: 1, mudouEm: 1 }]
+    const bytes = await empacotar(BORDERLANDS, 'Borderlands 4', { arquivos, tamanho: 1, mudouEm: 1, resumo })
+    await expect(desempacotar(bytes, resumo)).rejects.toThrow('só tem um arquivo da nuvem da Steam')
   })
 })
 
