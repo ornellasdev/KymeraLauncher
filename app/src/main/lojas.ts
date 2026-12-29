@@ -37,6 +37,7 @@ export interface JogoBattleNet {
 export type JogoLoja = JogoEpic | JogoGog | JogoBattleNet
 
 const executar = promisify(execFile)
+const TENTATIVAS_DO_REGISTRO = 3
 const REGISTRO_GOG = 'HKLM\\SOFTWARE\\WOW6432Node\\GOG.com\\Games'
 /** Lista de programas instalados do Windows, em que o Battle.net anota cada jogo dele. */
 const REGISTROS_DOS_PROGRAMAS = ['HKLM\\SOFTWARE\\WOW6432Node', 'HKLM\\SOFTWARE'].map(
@@ -226,13 +227,30 @@ export function lerBattleNetDoLinux(casa = homedir()): JogoBattleNet[] {
   return [...jogos.values()]
 }
 
+/**
+ * Copia uma chave do registro. O comando falha se outro programa a muda durante a cópia, o que acontece na lista de
+ * programas instalados. Sem tentar de novo, os jogos da loja sumiriam da biblioteca até a próxima leitura.
+ */
+async function copiarChave(chave: string, arquivo: string): Promise<void> {
+  for (let vez = 1; vez <= TENTATIVAS_DO_REGISTRO; vez++) {
+    try {
+      await executar('reg', ['export', chave, arquivo, '/y'], { windowsHide: true })
+      return
+    } catch (erro) {
+      // Sem a chave, a loja não tem jogos aqui.
+      const existe = await executar('reg', ['query', chave], { windowsHide: true, maxBuffer: Infinity }).then(() => true, () => false)
+      if (!existe) return
+      console.error(`Registro, tentativa ${vez}:`, erro)
+    }
+  }
+}
+
 /** O `reg export` grava em UTF-16, então acentos nos nomes e nas pastas não se perdem. */
 async function doWindows<T>(chaves: string[], ler: (registros: string[]) => T): Promise<T> {
   const pasta = mkdtempSync(join(tmpdir(), 'kymera-lojas-'))
   try {
     const arquivos = chaves.map((_, i) => join(pasta, `${i}.reg`))
-    // Sem a chave no registro, o comando falha e o arquivo não existe: a loja não tem jogos aqui.
-    await Promise.allSettled(chaves.map((c, i) => executar('reg', ['export', c, arquivos[i]!, '/y'], { windowsHide: true })))
+    await Promise.all(chaves.map((c, i) => copiarChave(c, arquivos[i]!)))
     return ler(arquivos.filter((a) => existsSync(a)).map((a) => readFileSync(a, 'utf16le')))
   } finally {
     rmSync(pasta, { recursive: true, force: true })
