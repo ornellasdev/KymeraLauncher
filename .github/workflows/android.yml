@@ -42,9 +42,9 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
-      # Um segredo errado aparece aqui, e não só na hora de publicar. PRs de fora não recebem os segredos.
+      # Um segredo errado aparece aqui, e não só na hora de publicar. PRs de forks e do Dependabot não recebem os segredos.
       - name: Conferir a chave de assinatura
-        if: github.event.pull_request.head.repo.fork != true
+        if: github.event.pull_request.head.repo.fork != true && github.event.pull_request.user.login != 'dependabot[bot]'
         env:
           KYMERA_CHAVE: ${{ runner.temp }}/conferir.jks
           KYMERA_CHAVE_BASE64: ${{ secrets.KYMERA_KEY_BASE64 }}
