@@ -128,6 +128,7 @@ async function responder(url, metodo, corpo) {
       amigos: ['Bia', 'Caio', 'Duda'].map((nome, i) => ({
         ...pessoa(nome, i),
         verificacao: i === 0 ? 'criador' : null,
+        redes: i === 0 ? { twitch: 'bia_joga', youtube: 'canal.da.bia.com.nome.comprido', instagram: 'bia', x: 'bia', tiktok: 'bia.joga', discord: 'bia.joga' } : {},
         descricao: i === 0 ? 'Só jogo de história.\nChame depois das 21h.' : '',
         estado: ['online', 'ausente', 'offline'][i],
         jogo: [{ nome: 'Farol', appId: null, noCelular: true, segundos: 2100 }, { nome: 'Vila do Porto', appId: '10', segundos: 4800 }][i] ?? null,
@@ -317,7 +318,7 @@ try {
     await pagina.getByRole('button', { name: 'Enviar código' }).click()
     await pagina.getByRole('textbox', { name: 'Código', exact: true }).waitFor()
     await pagina.getByRole('button', { name: 'Cancelar' }).click()
-    await pagina.evaluate(() => window.kymera.mudarAbrindo(true))
+    await pagina.evaluate(() => window.kymera.conta.mudarAbrindo(true))
     await pagina.getByRole('heading', { name: 'Abrindo a sua biblioteca' }).waitFor()
     await conferir('abrindo')
     let soltar
@@ -802,6 +803,9 @@ try {
     await pagina.getByLabel('Descrição').fill('Coop à noite, farol de dia. Se eu sumir, estou procurando a última conquista.')
     await pagina.getByLabel('Zoom').fill('1.4')
     await conferir('editar')
+    await pagina.getByLabel('Twitch').fill('@ana_luz')
+    await pagina.getByLabel('Quem vê as redes sociais').scrollIntoViewIfNeeded()
+    await conferir('editar-redes')
     await pagina.getByRole('button', { name: 'Salvar' }).click()
     await pagina.getByText('Coop à noite').waitFor()
     await pagina.waitForFunction(() => document.querySelector('.foto-perfil img')?.naturalWidth === 320)

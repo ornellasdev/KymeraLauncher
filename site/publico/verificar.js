@@ -5,8 +5,11 @@ const pedido = new URLSearchParams(location.search)
 /** Dentro do aplicativo, no login por e-mail. Nos outros logins, a página abre no navegador. */
 const noAplicativo = pedido.get('em') === 'app'
 if (noAplicativo) document.body.classList.add('no-app')
-/** De onde os aplicativos abrem esta página: o do computador e o do celular. O token não vai para mais ninguém. */
-const APLICATIVOS = ['file://', 'https://localhost']
+/**
+ * De onde os aplicativos abrem esta página: o do computador e o do celular. O token não vai para mais ninguém.
+ * `file://` é o do computador até a 0.48.0. Sai daqui e de `_headers` quando ninguém mais usar essas versões.
+ */
+const APLICATIVOS = ['kymera-app://app', 'https://localhost', 'file://']
 
 /** O aplicativo diz o idioma dele. Sem dizer, é português. */
 const emIngles = pedido.get('idioma') === 'en'
@@ -36,7 +39,14 @@ const situacao = document.getElementById('situacao')
 
 /** O navegador só entrega o recado se a página de fora for daquele endereço. */
 const avisar = (token) => {
-  if (noAplicativo) for (const origem of APLICATIVOS) parent.postMessage({ kymera: 'humano', token }, origem)
+  if (!noAplicativo) return
+  for (const origem of APLICATIVOS) {
+    try {
+      parent.postMessage({ kymera: 'humano', token }, origem)
+    } catch {
+      // Fora do computador, o navegador não conhece o endereço do aplicativo de lá.
+    }
+  }
 }
 
 function falhar() {

@@ -8,6 +8,7 @@ import { Arte } from '@app/renderer/src/componentes/Imagens'
 import { ESTADOS } from '@app/renderer/src/componentes/ListaAmigos'
 import { MenuDoAmigo } from '@app/renderer/src/componentes/MenuDoAmigo'
 import { OpcoesDeProtecao } from '@app/renderer/src/componentes/Protecao'
+import { RedesDoPerfil } from '@app/renderer/src/componentes/RedesDoPerfil'
 import { TituloDoPerfil } from '@app/renderer/src/componentes/Verificado'
 import { BotaoLigar } from '@app/renderer/src/componentes/Voz'
 import { coresDaFaixa, faixaDoNivel, raioInterno } from '@app/renderer/src/nivel'
@@ -59,6 +60,7 @@ export function PerfilDoAmigo({ id, aoConversar, aoVoltar }: Props) {
         </div>
         <p className="situacao-do-amigo">{ESTADOS[amigo.estado]}</p>
         {amigo.descricao && <p className="descricao">{amigo.descricao}</p>}
+        <RedesDoPerfil redes={amigo.redes} />
         <button type="button" className="secundario" onClick={aoConversar}>
           <MessageCircle aria-hidden size={20} />
           {t('Conversar')}

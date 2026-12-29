@@ -45,6 +45,7 @@ await escutar(servidor)
 
 // Quem já usava o Kymera tem este arquivo, então vê as novidades.
 writeFileSync(join(dados, 'janela.json'), '{}')
+writeFileSync(join(dados, 'interface-propria'), '')
 const args = [`--user-data-dir=${dados}`, '--lang=pt-BR']
 if (process.env.KYMERA_SEM_SANDBOX) args.push('--no-sandbox')
 const abrir = () => _electron.launch({
