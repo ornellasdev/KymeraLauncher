@@ -389,7 +389,7 @@ describe('perfil', () => {
       { facebook: 'ana' }, { constructor: 'ana' }, ['ana'], 'ana', null
     ]
     for (const ruim of ruins) assert.equal((await editar(ana, { descricao: 'Oi', redes: ruim })).status, 400, JSON.stringify(ruim))
-    assert.equal((await editar(ana, { redesPara: 'todos' })).status, 400)
+    assert.equal((await editar(ana, { redesPara: 'publico' })).status, 400)
     assert.partialDeepStrictEqual(await verPerfil(ana), { redes, descricao: '' })
 
     // Mudar outra coisa não mexe nelas.

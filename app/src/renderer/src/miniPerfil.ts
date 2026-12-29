@@ -1,4 +1,4 @@
-import { createContext, useContext, type MouseEvent, type PointerEvent } from 'react'
+import { createContext, useContext, useEffect, useState, type MouseEvent, type PointerEvent } from 'react'
 import type { AmigosNaTela, ContaNaTela, JogoAbertoNaTela, JogoNaTela, MembroNaTela, PessoaNaTela, SituacaoNaTela } from '../../compartilhado/api'
 import type { Musica } from '../../compartilhado/musica'
 import type { QuemVeRedes, Redes } from '../../compartilhado/redes'
@@ -15,6 +15,8 @@ export interface ResumoDaPessoa {
   redes: Redes
   /** Só da própria pessoa. */
   redesPara?: QuemVeRedes
+  /** Não é um amigo, então as redes que ela mostra a todos ainda precisam ser buscadas. */
+  buscarRedes?: boolean
   /** Uma explicação do que não aparece, ou de quem não vê. */
   aviso: string | null
 }
@@ -62,7 +64,7 @@ export function resumirPessoa(pessoa: PessoaNaTela, membro: MembroNaTela | undef
   }
   const nada = { pessoa, jogo: null, musica: null, descricao: '', redes: {} }
   if (membro?.bloqueada) return { ...nada, aviso: t('Bloqueado por você.') }
-  return { ...nada, estado: membro?.estado, jogo: membro?.jogo ?? null, aviso: t('A música, a descrição e as redes sociais só aparecem para amigos.') }
+  return { ...nada, buscarRedes: true, estado: membro?.estado, jogo: membro?.jogo ?? null, aviso: t('A música e a descrição só aparecem para amigos.') }
 }
 
 interface Controle {
@@ -94,4 +96,29 @@ export function useGatilho(pessoa: PessoaNaTela | null | undefined) {
       if (toque && !e.currentTarget.closest('button, a, label')) controle.tocar(pessoa, e.currentTarget, membro())
     }
   }
+}
+
+/** Passar o mouse várias vezes na mesma pessoa não repete o pedido. */
+const GUARDAR_MS = 60_000
+const guardadas = new Map<string, { redes: Redes; ate: number }>()
+
+/** As redes que alguém de fora da lista de amigos mostra a todos. Vazias até chegarem, ou se não chegarem. */
+export function useRedesPublicas(pessoa: string, buscar: boolean): Redes {
+  const [achadas, setAchadas] = useState<{ pessoa: string; redes: Redes } | null>(null)
+  useEffect(() => {
+    if (!buscar) return
+    const guardada = guardadas.get(pessoa)
+    if (guardada && guardada.ate > Date.now()) return setAchadas({ pessoa, redes: guardada.redes })
+    let atual = true
+    void window.kymera.perfis.verRedes(pessoa).then((resposta) => {
+      if (!resposta.ok) return
+      guardadas.set(pessoa, { redes: resposta.redes, ate: Date.now() + GUARDAR_MS })
+      if (atual) setAchadas({ pessoa, redes: resposta.redes })
+    })
+    return () => {
+      atual = false
+    }
+  }, [pessoa, buscar])
+  // Nunca as da pessoa anterior.
+  return achadas?.pessoa === pessoa ? achadas.redes : {}
 }

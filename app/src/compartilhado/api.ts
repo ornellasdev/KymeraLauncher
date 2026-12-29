@@ -524,13 +524,15 @@ export interface PerfilNaTela {
 /** O perfil completo dos amigos e o que a pessoa mostra do dela. */
 export interface ApiDosPerfis {
   ver(amigo: string): Promise<ResultadoCom<{ perfil: PerfilNaTela }>>
+  /** As redes de quem não é amigo e as mostra a todos. */
+  verRedes(pessoa: string): Promise<ResultadoCom<{ redes: Redes }>>
   publicar(resumo: ResumoDoPerfil): Promise<Resultado>
   verEscondidas(): Promise<ResultadoCom<{ escondidas: ParteDoPerfil[] }>>
   /** A lista inteira do que fica escondido. */
   esconder(escondidas: ParteDoPerfil[]): Promise<Resultado>
 }
 
-export const ACOES_DOS_PERFIS = ['ver', 'publicar', 'verEscondidas', 'esconder'] as const satisfies (keyof ApiDosPerfis)[]
+export const ACOES_DOS_PERFIS = ['ver', 'verRedes', 'publicar', 'verEscondidas', 'esconder'] as const satisfies (keyof ApiDosPerfis)[]
 
 export const ACOES_DA_PROTECAO = [
   'bloqueadas',

@@ -528,6 +528,10 @@ export const INGLES = {
   'Escreva o seu nome de usuário ou cole o endereço do seu perfil. O Kymera não confirma que a conta é sua, e o perfil avisa isso.':
     'Enter your username or paste your profile link. Kymera does not confirm that the account is yours, and your profile says so.',
   'Quem vê as redes sociais': 'Who sees your social accounts',
+  'Todos no Kymera': 'Everyone on Kymera',
+  'Todos no Kymera veem.': 'Everyone on Kymera sees them.',
+  'Aparecem no seu mini perfil para qualquer pessoa no Kymera, como quem está nos seus servidores ou lê as suas análises.':
+    'They appear on your mini profile to anyone on Kymera, such as people in your servers or who read your reviews.',
   'Confira o seu nome de usuário em {rede}.': 'Check your {rede} username.',
   'Não foi possível abrir a rede social.': 'Could not open the social network.',
   'Jogo da capa do perfil': 'Profile cover game',
@@ -1290,7 +1294,7 @@ export const INGLES = {
   'Você está invisível. Só você vê o jogo e a música.': 'You are invisible. Only you can see the game and the music.',
   'O jogo está escondido. Só você o vê aqui.': 'Your game is hidden. Only you can see it here.',
   'Bloqueado por você.': 'Blocked by you.',
-  'A música, a descrição e as redes sociais só aparecem para amigos.': 'Music, description and social accounts only appear to friends.',
+  'A música e a descrição só aparecem para amigos.': 'Music and description only appear to friends.',
   'Lojas oficiais': 'Official stores',
   'AO VIVO': 'LIVE',
   'Chamada': 'Call',

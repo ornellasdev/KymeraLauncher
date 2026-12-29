@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { AmigosNaTela, ContaNaTela, JogoNaTela, MembroNaTela, PessoaNaTela } from '../../../compartilhado/api'
-import { ContextoDoMiniPerfil, meuJogo, resumirPessoa, useGatilho, type ResumoDaPessoa } from '../miniPerfil'
+import { ContextoDoMiniPerfil, meuJogo, resumirPessoa, useGatilho, useRedesPublicas, type ResumoDaPessoa } from '../miniPerfil'
 import { useRetro } from '../useRetro'
 import { CapaDoJogo, NomeDoJogo, TempoDeJogo } from './JogoAberto'
 import { ESTADOS, Foto } from './ListaAmigos'
@@ -101,7 +101,9 @@ interface PropsDoQuadro {
 }
 
 function Quadro({ alvo, resumo, aoEntrar, aoSair, aoFechar }: PropsDoQuadro) {
-  const { pessoa, estado, jogo, musica, descricao, redes, redesPara, aviso } = resumo
+  const { pessoa, estado, jogo, musica, descricao, redesPara, buscarRedes = false, aviso } = resumo
+  const publicas = useRedesPublicas(pessoa.id, buscarRedes)
+  const redes = buscarRedes ? publicas : resumo.redes
   const quadro = useRef<HTMLDivElement>(null)
 
   // A cada mudança, porque a música ou o jogo que chega muda a altura.
