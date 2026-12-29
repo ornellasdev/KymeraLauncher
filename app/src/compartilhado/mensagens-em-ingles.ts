@@ -180,7 +180,7 @@ export const MENSAGENS = {
   'Escolha a situação do jogo.': 'Choose the game status.',
   'Escolha um dia até hoje.': 'Choose a day up to today.',
   'Esse registro não existe mais.': 'That entry no longer exists.',
-  'O diário chegou ao limite de 5.000 registros.': 'The journal has reached its limit of 5,000 entries.',
+  'O backlog chegou ao limite de 5.000 registros.': 'The backlog has reached its limit of 5,000 entries.',
   'Escreva o que você achou do jogo.': 'Write what you thought of the game.',
   'Essa análise não existe mais.': 'That review no longer exists.',
   'Escolha um preço.': 'Choose a price.',

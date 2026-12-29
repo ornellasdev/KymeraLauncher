@@ -7,7 +7,7 @@ import type { Faxina } from './voz.ts'
 
 const LETRAS = 1000
 /** O que dá para denunciar, e como cada coisa é numerada. */
-const TIPOS: Record<string, RegExp> = { conversa: NUMERO, canal: NUMERO, analise: NUMERO, diario: NUMERO, pessoa: UUID, servidor: UUID }
+const TIPOS: Record<string, RegExp> = { conversa: NUMERO, canal: NUMERO, analise: NUMERO, backlog: NUMERO, pessoa: UUID, servidor: UUID }
 const MOTIVOS = ['assedio', 'odio', 'menor', 'intima', 'crime', 'sexual', 'autoral', 'golpe', 'falsa', 'idade', 'outro']
 
 const RECUSAS: Record<string, string> = {

@@ -1,14 +1,14 @@
 import { Bookmark, Check, CircleCheck, CircleX, Flag, Gamepad2, Gem, NotebookPen, Pause, Pencil, Trash2, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import {
-  LETRAS_NO_DIARIO,
-  SITUACOES_DO_DIARIO,
+  LETRAS_NO_BACKLOG,
+  SITUACOES_DO_BACKLOG,
   type AmigoNaTela,
-  type DiarioNaTela,
+  type BacklogNaTela,
   type JogoDaLoja,
   type RegistroNaTela,
   type Resultado,
-  type SituacaoNoDiario
+  type SituacaoNoBacklog
 } from '../../../compartilhado/api'
 import { localidade, t } from '../../../compartilhado/idioma'
 import { chaveDoJogo } from '../../../compartilhado/partida'
@@ -24,7 +24,7 @@ const ESPERA_DA_BUSCA_MS = 500
 const MENOR_BUSCA = 2
 const PREFIXO_STEAM = 'steam:'
 
-export const SITUACOES: Record<SituacaoNoDiario, { nome: string; icone: LucideIcon }> = {
+export const SITUACOES: Record<SituacaoNoBacklog, { nome: string; icone: LucideIcon }> = {
   quero: { nome: t('Quero jogar'), icone: Bookmark },
   jogando: { nome: t('Jogando'), icone: Gamepad2 },
   zerei: { nome: t('Zerei'), icone: CircleCheck },
@@ -43,12 +43,12 @@ interface Props {
   aoFalhar?: (erro: string) => void
 }
 
-/** O diário de jogos. O de um amigo não ocupa lugar enquanto estiver vazio ou escondido. */
-export function Diario({ amigo, aoAbrir, aoFalhar }: Props) {
+/** O backlog de jogos. O de um amigo não ocupa lugar enquanto estiver vazio ou escondido. */
+export function Backlog({ amigo, aoAbrir, aoFalhar }: Props) {
   const { jogos } = usePartidas()
   const protecao = useProtecao()
-  const [situacao, setSituacao] = useState<SituacaoNoDiario | null>(null)
-  const [diario, setDiario] = useState<DiarioNaTela | null>(null)
+  const [situacao, setSituacao] = useState<SituacaoNoBacklog | null>(null)
+  const [backlog, setBacklog] = useState<BacklogNaTela | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [vez, setVez] = useState(0)
   const [buscandoMais, setBuscandoMais] = useState(false)
@@ -60,9 +60,9 @@ export function Diario({ amigo, aoAbrir, aoFalhar }: Props) {
     let atual = true
     setErro(null)
     setBuscandoMais(false)
-    void window.kymera.diario.ver(dono, situacao, 0).then((resposta) => {
+    void window.kymera.backlog.ver(dono, situacao, 0).then((resposta) => {
       if (!atual) return
-      if (resposta.ok) setDiario(resposta.diario)
+      if (resposta.ok) setBacklog(resposta.backlog)
       else setErro(resposta.erro)
     })
     return () => {
@@ -71,22 +71,22 @@ export function Diario({ amigo, aoAbrir, aoFalhar }: Props) {
   }, [dono, situacao, vez])
 
   const verMais = async () => {
-    const antes = diario!
+    const antes = backlog!
     setBuscandoMais(true)
-    const resposta = await window.kymera.diario.ver(dono, situacao, antes.registros.length)
+    const resposta = await window.kymera.backlog.ver(dono, situacao, antes.registros.length)
     setBuscandoMais(false)
     if (!resposta.ok) return aoFalhar?.(resposta.erro)
     const vistos = new Set(antes.registros.map((r) => r.id))
     // Se a lista mudou durante a busca, a resposta é de antes e não serve mais.
-    setDiario((agora) => (agora === antes ? { ...resposta.diario, registros: [...antes.registros, ...resposta.diario.registros.filter((r) => !vistos.has(r.id))] } : agora))
+    setBacklog((agora) => (agora === antes ? { ...resposta.backlog, registros: [...antes.registros, ...resposta.backlog.registros.filter((r) => !vistos.has(r.id))] } : agora))
   }
 
-  if (amigo && !diario?.total) return null
-  const quantos = situacao ? (diario?.quantos[situacao] ?? 0) : (diario?.total ?? 0)
+  if (amigo && !backlog?.total) return null
+  const quantos = situacao ? (backlog?.quantos[situacao] ?? 0) : (backlog?.total ?? 0)
   return (
-    <section className="diario" aria-label={t('Diário')}>
+    <section className="backlog" aria-label={t('Backlog')}>
       <header>
-        <h2>{t('Diário')}</h2>
+        <h2>{t('Backlog')}</h2>
         {!amigo && (
           <button type="button" className="principal" onClick={() => setDialogo({ escrever: null })}>
             <NotebookPen aria-hidden size={18} />
@@ -94,14 +94,14 @@ export function Diario({ amigo, aoAbrir, aoFalhar }: Props) {
           </button>
         )}
       </header>
-      {diario !== null && diario.total > 0 && (
-        <div className="filtros-do-diario" role="group" aria-label={t('Situação')}>
+      {backlog !== null && backlog.total > 0 && (
+        <div className="filtros-do-backlog" role="group" aria-label={t('Situação')}>
           <button type="button" aria-pressed={situacao === null} onClick={() => setSituacao(null)}>
-            {t('Tudo')} <span>{diario.total.toLocaleString(localidade())}</span>
+            {t('Tudo')} <span>{backlog.total.toLocaleString(localidade())}</span>
           </button>
-          {SITUACOES_DO_DIARIO.filter((s) => diario.quantos[s] || s === situacao).map((s) => (
+          {SITUACOES_DO_BACKLOG.filter((s) => backlog.quantos[s] || s === situacao).map((s) => (
             <button key={s} type="button" aria-pressed={situacao === s} onClick={() => setSituacao(s)}>
-              {SITUACOES[s].nome} <span>{(diario.quantos[s] ?? 0).toLocaleString(localidade())}</span>
+              {SITUACOES[s].nome} <span>{(backlog.quantos[s] ?? 0).toLocaleString(localidade())}</span>
             </button>
           ))}
         </div>
@@ -113,16 +113,16 @@ export function Diario({ amigo, aoAbrir, aoFalhar }: Props) {
             {t('Tentar de novo')}
           </button>
         </div>
-      ) : !diario ? (
+      ) : !backlog ? (
         <p className="nota" role="status">
-          {t('Abrindo o diário…')}
+          {t('Abrindo o backlog…')}
         </p>
-      ) : diario.total === 0 ? (
-        <Vazio icone={NotebookPen} titulo={t('Seu diário está em branco')} texto={t('Marque o que você quer jogar, o que zerou e o que platinou, e escreva sobre cada jogo.')} />
+      ) : backlog.total === 0 ? (
+        <Vazio icone={NotebookPen} titulo={t('Seu backlog está vazio')} texto={t('Marque o que você quer jogar, o que zerou e o que platinou, e escreva sobre cada jogo.')} />
       ) : (
         <>
-          <ul className="paginas-do-diario">
-            {diario.registros.map((r) => {
+          <ul className="paginas-do-backlog">
+            {backlog.registros.map((r) => {
               const daBiblioteca = amigo ? undefined : acharJogo(jogos, { nome: r.jogo, appId: r.appId })
               return (
                 <Pagina
@@ -132,33 +132,33 @@ export function Diario({ amigo, aoAbrir, aoFalhar }: Props) {
                   aoAbrir={daBiblioteca && aoAbrir && (() => aoAbrir(daBiblioteca.id))}
                   aoEditar={() => setDialogo({ escrever: r })}
                   aoApagar={() => setDialogo({ apagar: r })}
-                  aoDenunciar={amigo && protecao ? () => protecao.denunciar({ tipo: 'diario', id: String(r.id), pessoa: amigo }) : undefined}
+                  aoDenunciar={amigo && protecao ? () => protecao.denunciar({ tipo: 'backlog', id: String(r.id), pessoa: amigo }) : undefined}
                 />
               )
             })}
           </ul>
-          {diario.registros.length === 0 && <p className="nota">{t('Nenhum jogo nesta situação.')}</p>}
-          {diario.registros.length > 0 && diario.registros.length < quantos && (
+          {backlog.registros.length === 0 && <p className="nota">{t('Nenhum jogo nesta situação.')}</p>}
+          {backlog.registros.length > 0 && backlog.registros.length < quantos && (
             <button type="button" className="secundario mostrar" disabled={buscandoMais} onClick={() => void verMais()}>
               {t('Mostrar mais')}
             </button>
           )}
         </>
       )}
-      {dialogo && 'escrever' in dialogo && <EscreverNoDiario rascunho={dialogo.escrever} aoSalvar={recarregar} aoFechar={() => setDialogo(null)} />}
+      {dialogo && 'escrever' in dialogo && <EscreverNoBacklog rascunho={dialogo.escrever} aoSalvar={recarregar} aoFechar={() => setDialogo(null)} />}
       {dialogo && 'apagar' in dialogo && (
         <Dialogo
           titulo={t('Apagar registro?')}
           confirmar={t('Apagar')}
           perigo
           aoConfirmar={async () => {
-            const resposta = await window.kymera.diario.apagar(dialogo.apagar.id)
+            const resposta = await window.kymera.backlog.apagar(dialogo.apagar.id)
             if (resposta.ok) recarregar()
             return resposta
           }}
           aoFechar={() => setDialogo(null)}
         >
-          <p>{t('Este registro de {nome} sai do seu diário, com o texto. Os outros continuam.', { nome: dialogo.apagar.jogo })}</p>
+          <p>{t('Este registro de {nome} sai do seu backlog, com o texto. Os outros continuam.', { nome: dialogo.apagar.jogo })}</p>
         </Dialogo>
       )}
     </section>
@@ -190,7 +190,7 @@ function Pagina({ registro, meu, aoAbrir, aoEditar, aoApagar, aoDenunciar }: Pro
       <Capa key={capa} jogo={{ id: appId ?? jogo, nome: jogo, capa }} />
       <div>
         <h3>{aoAbrir ? <button type="button" onClick={aoAbrir}>{jogo}</button> : jogo}</h3>
-        <span className={`situacao-no-diario ${situacao}`}>
+        <span className={`situacao-no-backlog ${situacao}`}>
           <Icone aria-hidden size={16} />
           {nome}
         </span>
@@ -236,10 +236,10 @@ const procurar = async (nome: string): Promise<JogoDaLoja[]> => {
   return resposta.ok ? resposta.jogos : []
 }
 
-function EscreverNoDiario({ rascunho, aoSalvar, aoFechar }: PropsDeEscrever) {
+function EscreverNoBacklog({ rascunho, aoSalvar, aoFechar }: PropsDeEscrever) {
   const { jogos } = usePartidas()
   const [jogo, setJogo] = useState(rascunho?.jogo ?? '')
-  const [situacao, setSituacao] = useState<SituacaoNoDiario | null>(rascunho?.situacao ?? null)
+  const [situacao, setSituacao] = useState<SituacaoNoBacklog | null>(rascunho?.situacao ?? null)
   const [dia, setDia] = useState(() => rascunho?.dia ?? paraData(new Date()))
   const [texto, setTexto] = useState(rascunho?.texto ?? '')
   const [spoiler, setSpoiler] = useState(rascunho?.spoiler ?? false)
@@ -268,17 +268,17 @@ function EscreverNoDiario({ rascunho, aoSalvar, aoFechar }: PropsDeEscrever) {
   }
   const salvar = async (): Promise<Resultado> => {
     if (!situacao) return { ok: false, erro: t('Escolha a situação do jogo.') }
-    const resposta = await window.kymera.diario.escrever(rascunho?.id ?? null, { ...(await acharNaSteam()), situacao, texto: texto.trim(), spoiler, dia })
+    const resposta = await window.kymera.backlog.escrever(rascunho?.id ?? null, { ...(await acharNaSteam()), situacao, texto: texto.trim(), spoiler, dia })
     if (resposta.ok) aoSalvar()
     return resposta
   }
   return (
-    <Dialogo titulo={rascunho?.id ? t('Editar registro') : t('Registrar no diário')} confirmar={t('Salvar')} aoConfirmar={salvar} aoFechar={aoFechar}>
-      <div className="escrever-no-diario">
+    <Dialogo titulo={rascunho?.id ? t('Editar registro') : t('Registrar no backlog')} confirmar={t('Salvar')} aoConfirmar={salvar} aoFechar={aoFechar}>
+      <div className="escrever-no-backlog">
         <label className="campo">
           {t('Jogo')}
           <input
-            list="jogos-do-diario"
+            list="jogos-do-backlog"
             value={jogo}
             onChange={(e) => setJogo(e.target.value)}
             placeholder={t('Da sua biblioteca, ou outro')}
@@ -287,14 +287,14 @@ function EscreverNoDiario({ rascunho, aoSalvar, aoFechar }: PropsDeEscrever) {
             required
             autoFocus={!rascunho}
           />
-          <datalist id="jogos-do-diario">
+          <datalist id="jogos-do-backlog">
             {[...new Set([...daBiblioteca, ...daLoja])].map((n) => (
               <option key={n} value={n} />
             ))}
           </datalist>
         </label>
-        <div className="situacoes-do-diario" role="group" aria-label={t('Situação')}>
-          {SITUACOES_DO_DIARIO.map((s) => {
+        <div className="situacoes-do-backlog" role="group" aria-label={t('Situação')}>
+          {SITUACOES_DO_BACKLOG.map((s) => {
             const { nome, icone: Icone } = SITUACOES[s]
             return (
               <button key={s} type="button" className={s} aria-pressed={situacao === s} onClick={() => setSituacao(s)}>
@@ -310,29 +310,29 @@ function EscreverNoDiario({ rascunho, aoSalvar, aoFechar }: PropsDeEscrever) {
         </label>
         <label className="campo">
           {t('Escreva sobre o jogo (opcional)')}
-          <textarea rows={4} maxLength={LETRAS_NO_DIARIO} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          <textarea rows={4} maxLength={LETRAS_NO_BACKLOG} value={texto} onChange={(e) => setTexto(e.target.value)} />
         </label>
         <label className="com-chave">
           <input type="checkbox" role="switch" checked={spoiler} onChange={(e) => setSpoiler(e.target.checked)} />
           {t('Conta algo da história (spoiler)')}
         </label>
-        <p className="dica">{t('Seus amigos podem ler, a não ser que você esconda o diário em Configurações. O que você marca aqui não muda suas conquistas nem o seu nível.')}</p>
+        <p className="dica">{t('Seus amigos podem ler, a não ser que você esconda o backlog em Configurações. O que você marca aqui não muda suas conquistas nem o seu nível.')}</p>
       </div>
     </Dialogo>
   )
 }
 
 /** Na página de um jogo, escreve sobre ele sem sair dali. */
-export function BotaoDoDiario({ jogo, appId }: Pick<Rascunho, 'jogo' | 'appId'>) {
+export function BotaoDoBacklog({ jogo, appId }: Pick<Rascunho, 'jogo' | 'appId'>) {
   const [aberto, setAberto] = useState(false)
   const [feito, setFeito] = useState(false)
   return (
     <>
       <button type="button" className="secundario" onClick={() => setAberto(true)}>
         {feito ? <Check aria-hidden size={18} /> : <NotebookPen aria-hidden size={18} />}
-        {feito ? t('Registrado no diário') : t('Registrar no diário')}
+        {feito ? t('Registrado no backlog') : t('Registrar no backlog')}
       </button>
-      {aberto && <EscreverNoDiario rascunho={{ jogo, appId }} aoSalvar={() => setFeito(true)} aoFechar={() => setAberto(false)} />}
+      {aberto && <EscreverNoBacklog rascunho={{ jogo, appId }} aoSalvar={() => setFeito(true)} aoFechar={() => setAberto(false)} />}
     </>
   )
 }

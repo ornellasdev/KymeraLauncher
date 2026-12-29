@@ -17,9 +17,9 @@ async function pedir(metodo: string, caminho: string, quem = 'ana', corpo?: unkn
   return { status: resposta.status, corpo: (await resposta.json()) as any }
 }
 const FAROL = { jogo: 'Farol', appId: '100', situacao: 'jogando', texto: 'Comecei hoje.', spoiler: false, dia: '2026-12-01' }
-const registrar = (mais: object = {}, quem = 'ana') => pedir('POST', '/diario', quem, { ...FAROL, ...mais })
-const meu = async (busca = '', quem = 'ana') => (await pedir('GET', `/diario${busca}`, quem)).corpo
-const deAna = async (quem: string) => (await pedir('GET', `/amigos/${pessoas.ana}/diario`, quem)).corpo
+const registrar = (mais: object = {}, quem = 'ana') => pedir('POST', '/backlog', quem, { ...FAROL, ...mais })
+const meu = async (busca = '', quem = 'ana') => (await pedir('GET', `/backlog${busca}`, quem)).corpo
+const deAna = async (quem: string) => (await pedir('GET', `/amigos/${pessoas.ana}/backlog`, quem)).corpo
 const VAZIO = { total: 0, quantos: {}, registros: [] }
 const dono = async (sql: string) => {
   await pg.exec('reset role')
@@ -40,7 +40,7 @@ beforeEach(async () => {
   await dono(`insert into public.amizades (de, para, aceita_em) values ('${pessoas.bia}', '${pessoas.ana}', now()), ('${pessoas.caio}', '${pessoas.ana}', null)`)
 })
 
-describe('Diário', () => {
+describe('Backlog', () => {
   it('guarda várias páginas do mesmo jogo, e a mais nova diz a situação dele', async () => {
     assert.deepEqual(await meu(), VAZIO)
     // Registrado depois, mas de um dia mais antigo.
@@ -64,14 +64,14 @@ describe('Diário', () => {
   it('muda e apaga só o que é da própria pessoa', async () => {
     await registrar()
     const { id } = (await meu()).registros[0]
-    for (const metodo of ['PUT', 'DELETE']) assert.equal((await pedir(metodo, `/diario/${id}`, 'bia', FAROL)).status, 404)
-    assert.equal((await pedir('PUT', `/diario/${id}`, 'ana', { ...FAROL, situacao: 'larguei' })).status, 200)
+    for (const metodo of ['PUT', 'DELETE']) assert.equal((await pedir(metodo, `/backlog/${id}`, 'bia', FAROL)).status, 404)
+    assert.equal((await pedir('PUT', `/backlog/${id}`, 'ana', { ...FAROL, situacao: 'larguei' })).status, 200)
     assert.deepEqual((await meu()).quantos, { larguei: 1 })
-    assert.equal((await pedir('DELETE', `/diario/${id}`)).status, 200)
-    assert.equal((await pedir('DELETE', `/diario/${id}`)).status, 404)
+    assert.equal((await pedir('DELETE', `/backlog/${id}`)).status, 200)
+    assert.equal((await pedir('DELETE', `/backlog/${id}`)).status, 404)
     assert.deepEqual(await meu(), VAZIO)
-    for (const caminho of ['/diario', '/diario/x', '/diario/0']) assert.equal((await pedir('PUT', caminho, 'ana', FAROL)).status, 404)
-    assert.equal((await pedir('POST', '/diario/5', 'ana', FAROL)).status, 404)
+    for (const caminho of ['/backlog', '/backlog/x', '/backlog/0']) assert.equal((await pedir('PUT', caminho, 'ana', FAROL)).status, 404)
+    assert.equal((await pedir('POST', '/backlog/5', 'ana', FAROL)).status, 404)
   })
 
   it('entrega 20 por vez', async () => {
@@ -85,11 +85,11 @@ describe('Diário', () => {
     for (const ruim of [{ jogo: ' ' }, { situacao: 'outra' }, { dia: '2026-02-30' }, { dia: amanha }, { dia: '1969-12-31' }, { dia: 5 }]) {
       assert.equal((await registrar(ruim)).status, 400, JSON.stringify(ruim))
     }
-    assert.equal((await pedir('POST', '/diario', 'ana', null)).status, 400)
+    assert.equal((await pedir('POST', '/backlog', 'ana', null)).status, 400)
     await registrar({ appId: '../x', texto: 'a'.repeat(3000), jogo: 'b'.repeat(300) })
     const [r] = (await meu()).registros
     assert.deepEqual([r.appId, r.texto.length, r.jogo.length], [null, 2000, 120])
-    await dono(`insert into public.diario (pessoa, jogo, situacao, dia) select '${pessoas.ana}', 'x', 'quero', '2020-01-01' from generate_series(1, 4999)`)
+    await dono(`insert into public.backlog (pessoa, jogo, situacao, dia) select '${pessoas.ana}', 'x', 'quero', '2020-01-01' from generate_series(1, 4999)`)
     assert.match((await registrar()).corpo.erro, /limite/)
   })
 
@@ -97,9 +97,9 @@ describe('Diário', () => {
     await registrar()
     assert.equal((await deAna('bia')).total, 1)
     assert.deepEqual(await deAna('caio'), VAZIO)
-    assert.equal((await pedir('GET', '/amigos/nada/diario')).status, 404)
-    assert.equal((await app.request(`/kymera/eu/amigos/${pessoas.ana}/diario`)).status, 401)
-    assert.equal((await pedir('PUT', '/resumo/escondidas', 'ana', { escondidas: ['diario'] })).status, 200)
+    assert.equal((await pedir('GET', '/amigos/nada/backlog')).status, 404)
+    assert.equal((await app.request(`/kymera/eu/amigos/${pessoas.ana}/backlog`)).status, 401)
+    assert.equal((await pedir('PUT', '/resumo/escondidas', 'ana', { escondidas: ['backlog'] })).status, 200)
     assert.deepEqual(await deAna('bia'), VAZIO)
     assert.equal((await meu()).total, 1)
     await pedir('PUT', '/resumo/escondidas', 'ana', { escondidas: [] })
@@ -114,24 +114,24 @@ describe('Diário', () => {
     await registrar({ texto: 'ofensa' })
     await registrar({ texto: 'normal' })
     const alvo = String((await meu()).registros[1].id)
-    const denunciar = (quem: string) => pedir('POST', '/denuncias', quem, { tipo: 'diario', alvo, motivo: 'odio', texto: '' })
+    const denunciar = (quem: string) => pedir('POST', '/denuncias', quem, { tipo: 'backlog', alvo, motivo: 'odio', texto: '' })
     assert.match((await denunciar('caio')).corpo.erro, /não existe mais/)
     assert.match((await denunciar('ana')).corpo.erro, /é seu/)
     assert.equal((await denunciar('bia')).status, 200)
     await dono(`update public.pessoas set administra = true where id = '${pessoas.caio}'`)
     const [d] = (await pedir('GET', '/admin/denuncias', 'caio')).corpo.denuncias
-    assert.deepEqual([d.tipo, d.copia.texto, d.copia.registro], ['diario', 'ofensa', 'Farol'])
+    assert.deepEqual([d.tipo, d.copia.texto, d.copia.registro], ['backlog', 'ofensa', 'Farol'])
     assert.equal((await pedir('PUT', `/admin/denuncias/${d.id}/decisao`, 'caio', { decisao: 'remover', explicacao: 'Ofensa.' })).status, 200)
     assert.deepEqual((await meu()).registros.map((r: any) => r.texto), ['normal'])
   })
 
-  it('junta os diários de duas contas e some com a conta', async () => {
+  it('junta os backlogs de duas contas e some com a conta', async () => {
     await registrar()
     await registrar({ jogo: 'Vila' }, 'caio')
     await banco('ligar_login', { p_eu: pessoas.ana, p_provedor: 'epic', p_sujeito: 'caio', p_rotulo: null, p_juntar: true })
     assert.equal((await meu()).total, 2)
     await pedir('DELETE', '')
     await pg.exec('reset role')
-    assert.deepEqual((await pg.query('select count(*)::int as n from public.diario')).rows, [{ n: 0 }])
+    assert.deepEqual((await pg.query('select count(*)::int as n from public.backlog')).rows, [{ n: 0 }])
   })
 })

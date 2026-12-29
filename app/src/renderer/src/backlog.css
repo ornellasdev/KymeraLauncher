@@ -1,10 +1,10 @@
-/* O diário de jogos, no perfil do computador e do celular. */
-.diario {
+/* O backlog de jogos, no perfil do computador e do celular. */
+.backlog {
   max-width: 900px;
   margin-top: 22px;
 }
 
-.diario > header {
+.backlog > header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -12,14 +12,14 @@
   gap: 12px;
 }
 
-.filtros-do-diario {
+.filtros-do-backlog {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
 }
 
-.filtros-do-diario button {
+.filtros-do-backlog button {
   min-height: 36px;
   padding: 5px 14px;
   border: 1px solid var(--linha);
@@ -27,25 +27,25 @@
   font-weight: 600;
 }
 
-.filtros-do-diario button[aria-pressed='true'] {
+.filtros-do-backlog button[aria-pressed='true'] {
   border-color: transparent;
   background: rgb(123 243 187 / 0.16);
   color: var(--destaque);
 }
 
-.filtros-do-diario span {
+.filtros-do-backlog span {
   margin-left: 2px;
   color: var(--texto-suave);
   font-weight: 500;
 }
 
-.paginas-do-diario {
+.paginas-do-backlog {
   margin-top: 8px;
   padding: 0;
   list-style: none;
 }
 
-.paginas-do-diario > li {
+.paginas-do-backlog > li {
   display: grid;
   grid-template-columns: 48px 76px minmax(0, 1fr) auto;
   align-items: start;
@@ -54,7 +54,7 @@
   border-bottom: 1px solid var(--linha);
 }
 
-.paginas-do-diario time {
+.paginas-do-backlog time {
   display: grid;
   justify-items: center;
   color: var(--texto-suave);
@@ -62,38 +62,38 @@
   line-height: 1.35;
 }
 
-.paginas-do-diario time strong {
+.paginas-do-backlog time strong {
   color: var(--texto);
   font-size: 1.625rem;
   line-height: 1.15;
 }
 
-.paginas-do-diario .capa {
+.paginas-do-backlog .capa {
   width: 76px;
   border-radius: 8px;
   font-size: 0.6875rem;
 }
 
-.paginas-do-diario > li > div {
+.paginas-do-backlog > li > div {
   display: grid;
   justify-items: start;
   gap: 8px;
 }
 
-.paginas-do-diario h3 {
+.paginas-do-backlog h3 {
   font-size: 1.125rem;
   font-weight: 650;
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
 
-.paginas-do-diario h3 button {
+.paginas-do-backlog h3 button {
   padding: 0;
   font-weight: inherit;
   text-align: left;
 }
 
-.paginas-do-diario h3 button:hover {
+.paginas-do-backlog h3 button:hover {
   color: var(--destaque);
 }
 
@@ -103,32 +103,32 @@
 }
 
 /* A cor de cada situação, na etiqueta e no botão de escolher. */
-.situacao-no-diario,
-.situacoes-do-diario button {
+.situacao-no-backlog,
+.situacoes-do-backlog button {
   --cor: #8fc7ff;
 }
 
-:is(.situacao-no-diario, .situacoes-do-diario button).jogando {
+:is(.situacao-no-backlog, .situacoes-do-backlog button).jogando {
   --cor: #7bf3bb;
 }
 
-:is(.situacao-no-diario, .situacoes-do-diario button).zerei {
+:is(.situacao-no-backlog, .situacoes-do-backlog button).zerei {
   --cor: #ffd479;
 }
 
-:is(.situacao-no-diario, .situacoes-do-diario button).platinei {
+:is(.situacao-no-backlog, .situacoes-do-backlog button).platinei {
   --cor: #d3b8ff;
 }
 
-:is(.situacao-no-diario, .situacoes-do-diario button).pausei {
+:is(.situacao-no-backlog, .situacoes-do-backlog button).pausei {
   --cor: #c3c9d3;
 }
 
-:is(.situacao-no-diario, .situacoes-do-diario button).larguei {
+:is(.situacao-no-backlog, .situacoes-do-backlog button).larguei {
   --cor: #ff9187;
 }
 
-.situacao-no-diario {
+.situacao-no-backlog {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -136,23 +136,23 @@
   font-weight: 650;
 }
 
-.escrever-no-diario {
+.escrever-no-backlog {
   display: grid;
   gap: 16px;
 }
 
-.escrever-no-diario .campo > input {
+.escrever-no-backlog .campo > input {
   width: 100%;
   min-width: 0;
 }
 
-.situacoes-do-diario {
+.situacoes-do-backlog {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
-.situacoes-do-diario button {
+.situacoes-do-backlog button {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -166,27 +166,27 @@
   line-height: 1.2;
 }
 
-.situacoes-do-diario svg {
+.situacoes-do-backlog svg {
   flex: none;
 }
 
-.situacoes-do-diario button[aria-pressed='true'] {
+.situacoes-do-backlog button[aria-pressed='true'] {
   border-color: var(--cor);
   background: color-mix(in srgb, var(--cor) 14%, transparent);
   color: var(--cor);
 }
 
 @media (max-width: 480px) {
-  .situacoes-do-diario {
+  .situacoes-do-backlog {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .paginas-do-diario > li {
+  .paginas-do-backlog > li {
     grid-template-columns: 38px 60px minmax(0, 1fr);
     gap: 12px;
   }
 
-  .paginas-do-diario .capa {
+  .paginas-do-backlog .capa {
     width: 60px;
   }
 

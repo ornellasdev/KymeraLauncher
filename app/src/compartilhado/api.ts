@@ -439,14 +439,14 @@ export const MOTIVOS_DA_DENUNCIA = [
 ] as const
 export type MotivoDaDenuncia = (typeof MOTIVOS_DA_DENUNCIA)[number]
 /** `conversa` e `canal` são mensagens. */
-export type TipoDaDenuncia = 'conversa' | 'canal' | 'analise' | 'diario' | 'pessoa' | 'servidor'
+export type TipoDaDenuncia = 'conversa' | 'canal' | 'analise' | 'backlog' | 'pessoa' | 'servidor'
 /** `suspender` tem prazo, e `banir` não. */
 export type DecisaoDaDenuncia = 'manter' | 'remover' | 'suspender' | 'banir'
 export const LETRAS_NA_DENUNCIA = 1000
 
 export interface DenunciaNova {
   tipo: TipoDaDenuncia
-  /** O número da mensagem, da análise ou do registro do diário, ou o id da pessoa ou do servidor. */
+  /** O número da mensagem, da análise ou do registro do backlog, ou o id da pessoa ou do servidor. */
   alvo: string
   motivo: MotivoDaDenuncia
   /** Vazio quando a pessoa não quis contar mais. */
@@ -491,7 +491,7 @@ export interface ApiDaProtecao {
 }
 
 /** Partes do perfil que cada pessoa pode esconder dos amigos. */
-export const PARTES_DO_PERFIL = ['nivel', 'horas', 'jogos', 'jogados', 'conquistas', 'diario'] as const
+export const PARTES_DO_PERFIL = ['nivel', 'horas', 'jogos', 'jogados', 'conquistas', 'backlog'] as const
 export type ParteDoPerfil = (typeof PARTES_DO_PERFIL)[number]
 
 /** O que os amigos veem dos jogos e das conquistas de alguém, somado no aparelho da pessoa. */
@@ -535,16 +535,16 @@ export interface ApiDosPerfis {
 export const ACOES_DOS_PERFIS = ['ver', 'verRedes', 'publicar', 'verEscondidas', 'esconder'] as const satisfies (keyof ApiDosPerfis)[]
 
 /** Como a pessoa está em um jogo. Ela mesma diz, sem mexer nas conquistas nem no nível. */
-export const SITUACOES_DO_DIARIO = ['quero', 'jogando', 'zerei', 'platinei', 'pausei', 'larguei'] as const
-export type SituacaoNoDiario = (typeof SITUACOES_DO_DIARIO)[number]
-export const LETRAS_NO_DIARIO = 2000
+export const SITUACOES_DO_BACKLOG = ['quero', 'jogando', 'zerei', 'platinei', 'pausei', 'larguei'] as const
+export type SituacaoNoBacklog = (typeof SITUACOES_DO_BACKLOG)[number]
+export const LETRAS_NO_BACKLOG = 2000
 
-/** Uma página do diário. O mesmo jogo pode ter várias, e a mais nova diz a situação dele. */
+/** Uma página do backlog. O mesmo jogo pode ter várias, e a mais nova diz a situação dele. */
 export interface RegistroNovo {
   jogo: string
   /** Número na loja da Steam, ou `null` se o jogo não foi achado nela. */
   appId: string | null
-  situacao: SituacaoNoDiario
+  situacao: SituacaoNoBacklog
   /** Vazio quando a pessoa só marcou a situação. */
   texto: string
   spoiler: boolean
@@ -557,25 +557,25 @@ export interface RegistroNaTela extends RegistroNovo {
   capa: string | null
 }
 
-export interface DiarioNaTela {
+export interface BacklogNaTela {
   /** Quantos registros existem, sem olhar o filtro. */
   total: number
   /** Quantos jogos estão em cada situação agora. */
-  quantos: Partial<Record<SituacaoNoDiario, number>>
+  quantos: Partial<Record<SituacaoNoBacklog, number>>
   /** Até 20, do mais novo para o mais antigo. */
   registros: RegistroNaTela[]
 }
 
-/** O diário de jogos do perfil. O computador e o celular usam a mesma implementação. */
-export interface ApiDoDiario {
+/** O backlog de jogos do perfil. O computador e o celular usam a mesma implementação. */
+export interface ApiDoBacklog {
   /** Sem `amigo`, o da própria pessoa. Com `situacao`, só os jogos que estão nela agora. */
-  ver(amigo: string | null, situacao: SituacaoNoDiario | null, pular: number): Promise<ResultadoCom<{ diario: DiarioNaTela }>>
+  ver(amigo: string | null, situacao: SituacaoNoBacklog | null, pular: number): Promise<ResultadoCom<{ backlog: BacklogNaTela }>>
   /** Sem `id`, cria um registro. */
   escrever(id: number | null, registro: RegistroNovo): Promise<Resultado>
   apagar(id: number): Promise<Resultado>
 }
 
-export const ACOES_DO_DIARIO = ['ver', 'escrever', 'apagar'] as const satisfies (keyof ApiDoDiario)[]
+export const ACOES_DO_BACKLOG = ['ver', 'escrever', 'apagar'] as const satisfies (keyof ApiDoBacklog)[]
 
 export const ACOES_DA_PROTECAO = [
   'bloqueadas',
@@ -871,7 +871,7 @@ export interface CopiaDenunciada {
   /** O número do jogo na Steam. */
   jogo?: string
   recomenda?: boolean
-  /** O nome do jogo de um registro do diário. */
+  /** O nome do jogo de um registro do backlog. */
   registro?: string
 }
 
@@ -1586,7 +1586,7 @@ export interface ApiKymera {
   administracao: ApiDaAdministracao
   protecao: ApiDaProtecao
   perfis: ApiDosPerfis
-  diario: ApiDoDiario
+  backlog: ApiDoBacklog
   pagina: ApiDaPagina
   /** Falta no celular. */
   mods?: ApiDosMods
@@ -1696,7 +1696,7 @@ export const CANAIS = {
   administracao: 'administracao:pedir',
   protecao: 'protecao:pedir',
   perfis: 'perfis:pedir',
-  diario: 'diario:pedir',
+  backlog: 'backlog:pedir',
   retro: 'retro:pedir',
   retroMudou: 'retro:mudou',
   saves: 'saves:pedir',

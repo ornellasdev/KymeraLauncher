@@ -1,5 +1,5 @@
--- O diário de jogos do perfil. Cada registro é uma página com data, e a situação de um jogo é a do registro mais novo.
-create table public.diario (
+-- O backlog de jogos do perfil. Cada registro é uma página com data, e a situação de um jogo é a do registro mais novo.
+create table public.backlog (
   id bigint generated always as identity primary key,
   pessoa uuid not null references public.pessoas on delete cascade,
   jogo text not null check (length(jogo) between 1 and 120),
@@ -12,35 +12,35 @@ create table public.diario (
   dia date not null,
   criado_em timestamptz not null default now()
 );
-create index diario_pessoa on public.diario (pessoa, dia desc, id desc);
-alter table public.diario enable row level security;
-revoke all on public.diario from public, anon, authenticated;
+create index backlog_pessoa on public.backlog (pessoa, dia desc, id desc);
+alter table public.backlog enable row level security;
+revoke all on public.backlog from public, anon, authenticated;
 
--- O diário pode ser escondido como as outras partes do perfil.
+-- O backlog pode ser escondido como as outras partes do perfil.
 alter table public.resumos_do_perfil drop constraint resumos_do_perfil_escondidas_check;
 alter table public.resumos_do_perfil add constraint resumos_do_perfil_escondidas_check
-  check (escondidas <@ array['nivel', 'horas', 'jogos', 'jogados', 'conquistas', 'diario']);
+  check (escondidas <@ array['nivel', 'horas', 'jogos', 'jogados', 'conquistas', 'backlog']);
 
 alter table public.denuncias drop constraint denuncias_tipo_check;
 alter table public.denuncias add constraint denuncias_tipo_check
-  check (tipo in ('conversa', 'canal', 'analise', 'diario', 'pessoa', 'servidor'));
+  check (tipo in ('conversa', 'canal', 'analise', 'backlog', 'pessoa', 'servidor'));
 
--- Se uma pessoa vê o diário de outra: só amigos aceitos, e só se ele não estiver escondido.
-create function public.le_o_diario(p_eu uuid, p_dono uuid)
+-- Se uma pessoa vê o backlog de outra: só amigos aceitos, e só se ele não estiver escondido.
+create function public.le_o_backlog(p_eu uuid, p_dono uuid)
 returns boolean language sql stable set search_path = '' as $$
   select public.sao_amigos(p_eu, p_dono)
     and exists (select from public.pessoas p where p.id = p_dono and not public.esta_suspensa(p))
-    and not exists (select from public.resumos_do_perfil where pessoa = p_dono and 'diario' = any (escondidas));
+    and not exists (select from public.resumos_do_perfil where pessoa = p_dono and 'backlog' = any (escondidas));
 $$;
 
--- Até 20 por vez. Com uma situação, só o registro mais novo dos jogos que estão nela. Um diário que a pessoa não pode
+-- Até 20 por vez. Com uma situação, só o registro mais novo dos jogos que estão nela. Um backlog que a pessoa não pode
 -- ver vem vazio, sem dizer o motivo.
-create function public.ver_diario(p_eu uuid, p_dono uuid, p_situacao text, p_pular int)
+create function public.ver_backlog(p_eu uuid, p_dono uuid, p_situacao text, p_pular int)
 returns jsonb language sql stable set search_path = '' as $$
   with todos as (
     select d.*, row_number() over (partition by coalesce(d.steam::text, lower(d.jogo)) order by d.dia desc, d.id desc) = 1 as atual
-    from public.diario d
-    where d.pessoa = p_dono and (p_dono = p_eu or public.le_o_diario(p_eu, p_dono))
+    from public.backlog d
+    where d.pessoa = p_dono and (p_dono = p_eu or public.le_o_backlog(p_eu, p_dono))
   ), pagina as (
     select * from todos where p_situacao is null or (atual and situacao = p_situacao)
     order by dia desc, id desc limit 20 offset p_pular
@@ -55,39 +55,39 @@ returns jsonb language sql stable set search_path = '' as $$
 $$;
 
 -- Sem `p_id`, cria um registro. Devolve o motivo da recusa, ou nulo.
-create function public.escrever_no_diario(p_eu uuid, p_id bigint, p_jogo text, p_steam bigint, p_situacao text, p_texto text, p_spoiler boolean, p_dia date)
+create function public.escrever_no_backlog(p_eu uuid, p_id bigint, p_jogo text, p_steam bigint, p_situacao text, p_texto text, p_spoiler boolean, p_dia date)
 returns text language plpgsql set search_path = '' as $$
 begin
   if p_id is not null then
-    update public.diario set jogo = p_jogo, steam = p_steam, situacao = p_situacao, texto = p_texto, spoiler = p_spoiler, dia = p_dia
+    update public.backlog set jogo = p_jogo, steam = p_steam, situacao = p_situacao, texto = p_texto, spoiler = p_spoiler, dia = p_dia
     where id = p_id and pessoa = p_eu;
     return case when not found then 'sumiu' end;
   end if;
   -- Dois pedidos ao mesmo tempo não passam do limite.
   perform from public.pessoas where id = p_eu for no key update;
-  if (select count(*) from public.diario where pessoa = p_eu) >= 5000 then return 'limite'; end if;
-  insert into public.diario (pessoa, jogo, steam, situacao, texto, spoiler, dia)
+  if (select count(*) from public.backlog where pessoa = p_eu) >= 5000 then return 'limite'; end if;
+  insert into public.backlog (pessoa, jogo, steam, situacao, texto, spoiler, dia)
   values (p_eu, p_jogo, p_steam, p_situacao, p_texto, p_spoiler, p_dia);
   return null;
 end $$;
 
-create function public.apagar_do_diario(p_eu uuid, p_id bigint)
+create function public.apagar_do_backlog(p_eu uuid, p_id bigint)
 returns boolean language plpgsql set search_path = '' as $$
 begin
-  delete from public.diario where id = p_id and pessoa = p_eu;
+  delete from public.backlog where id = p_id and pessoa = p_eu;
   return found;
 end $$;
 
--- Ao juntar contas, os dois diários viram um.
-create function public.juntar_diario() returns trigger language plpgsql set search_path = '' as $$
+-- Ao juntar contas, os dois backlogs viram um.
+create function public.juntar_backlog() returns trigger language plpgsql set search_path = '' as $$
 begin
-  update public.diario set pessoa = new.pessoa where pessoa = old.pessoa;
+  update public.backlog set pessoa = new.pessoa where pessoa = old.pessoa;
   return null;
 end $$;
-create trigger juntar_diario after update of pessoa on public.logins
-for each row when (old.pessoa <> new.pessoa) execute function public.juntar_diario();
+create trigger juntar_backlog after update of pessoa on public.logins
+for each row when (old.pessoa <> new.pessoa) execute function public.juntar_backlog();
 
--- Como antes, e também um registro do diário.
+-- Como antes, e também um registro do backlog.
 create or replace function public.denunciar(p_eu uuid, p_tipo text, p_alvo text, p_motivo text, p_texto text)
 returns jsonb language plpgsql set search_path = '' as $$
 declare
@@ -109,11 +109,11 @@ begin
   elsif p_tipo = 'analise' then
     select pessoa, jsonb_build_object('texto', texto, 'jogo', jogo::text, 'recomenda', recomenda, 'em', coalesce(mudou_em, criada_em))
     into v_acusada, v_copia from public.analises where id = p_alvo::bigint;
-  elsif p_tipo = 'diario' then
+  elsif p_tipo = 'backlog' then
     -- Só quem consegue ler o registro.
     select r.pessoa, jsonb_build_object('texto', r.texto, 'registro', r.jogo, 'em', r.criado_em)
-    into v_acusada, v_copia from public.diario r
-    where r.id = p_alvo::bigint and (r.pessoa = p_eu or public.le_o_diario(p_eu, r.pessoa));
+    into v_acusada, v_copia from public.backlog r
+    where r.id = p_alvo::bigint and (r.pessoa = p_eu or public.le_o_backlog(p_eu, r.pessoa));
   elsif p_tipo = 'pessoa' then
     -- A descrição e as redes só vão se quem denuncia as vê.
     select p.id, jsonb_build_object('texto', case when public.sao_amigos(p_eu, p.id) then p.descricao else '' end,
@@ -151,7 +151,7 @@ begin
     select coalesce(jsonb_agg(imagem), '[]') from public.imagens_denunciadas where denuncia = v_id));
 end $$;
 
--- Como antes, e remover um registro do diário apaga só ele.
+-- Como antes, e remover um registro do backlog apaga só ele.
 create or replace function public.admin_decidir(p_id uuid, p_decisao text, p_explicacao text, p_dias int, p_laudo text)
 returns jsonb language plpgsql set search_path = '' as $$
 declare
@@ -185,8 +185,8 @@ begin
       left join public.servidores s on s.id = c.servidor;
     elsif d.tipo = 'analise' then
       delete from public.analises where id = d.alvo::bigint;
-    elsif d.tipo = 'diario' then
-      delete from public.diario where id = d.alvo::bigint;
+    elsif d.tipo = 'backlog' then
+      delete from public.backlog where id = d.alvo::bigint;
     elsif d.tipo = 'pessoa' then
       update public.pessoas set descricao = '', redes = '{}', avatar = case when foto_escolhida then null else avatar end, foto_escolhida = false
       where id = d.acusada;
@@ -211,11 +211,11 @@ end $$;
 
 -- No Supabase, funções novas em `public` nascem abertas à internet.
 revoke all on function
-  public.le_o_diario(uuid, uuid),
-  public.ver_diario(uuid, uuid, text, int),
-  public.escrever_no_diario(uuid, bigint, text, bigint, text, text, boolean, date),
-  public.apagar_do_diario(uuid, bigint),
-  public.juntar_diario(),
+  public.le_o_backlog(uuid, uuid),
+  public.ver_backlog(uuid, uuid, text, int),
+  public.escrever_no_backlog(uuid, bigint, text, bigint, text, text, boolean, date),
+  public.apagar_do_backlog(uuid, bigint),
+  public.juntar_backlog(),
   public.denunciar(uuid, text, text, text, text),
   public.admin_decidir(uuid, text, text, int, text)
 from public, anon, authenticated;

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { JogoNaTela } from '../../../compartilhado/api'
 import { BotaoFavorito } from '../componentes/BotaoFavorito'
 import { BotaoJogar } from '../componentes/BotaoJogar'
-import { BotaoDoDiario } from '../componentes/Diario'
+import { BotaoDoBacklog } from '../componentes/Backlog'
 import { RemoverJogo, RenomearJogo } from '../componentes/DialogosJogo'
 import { Arte } from '../componentes/Imagens'
 import { AbasDoJogo, type AbaDoJogo } from '../componentes/jogo/AbasDoJogo'
@@ -77,7 +77,7 @@ export function Jogo({ aoVoltar, aoFalhar, ...quem }: Props) {
             <CalendarPlus aria-hidden size={18} />
             {t('Criar partida')}
           </button>
-          <BotaoDoDiario jogo={nome} appId={pagina?.appId ?? appId ?? steamDe(jogo)} />
+          <BotaoDoBacklog jogo={nome} appId={pagina?.appId ?? appId ?? steamDe(jogo)} />
           {jogo && <BotoesDaBiblioteca jogo={jogo} aoFalhar={aoFalhar} />}
         </div>
         {aba === 'geral'

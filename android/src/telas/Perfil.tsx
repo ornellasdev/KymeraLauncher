@@ -32,11 +32,11 @@ interface Props {
   abrirConfiguracoes: () => void
   abrirConquistas: () => void
   abrirSaves: () => void
-  abrirDiario: () => void
+  abrirBacklog: () => void
 }
 
 export function Perfil(props: Props) {
-  const { conta, nome, jogos, retro, colecao, aoAbrir, abrirConfiguracoes, abrirConquistas, abrirSaves, abrirDiario } = props
+  const { conta, nome, jogos, retro, colecao, aoAbrir, abrirConfiguracoes, abrirConquistas, abrirSaves, abrirBacklog } = props
   const [editando, setEditando] = useState(false)
   const musica = useAmigos()?.musica.tocando
   // Até a 0.20.0, a arte escolhida ficava só neste aparelho. Ela vai para a conta quando a pessoa salvar o perfil.
@@ -74,9 +74,9 @@ export function Perfil(props: Props) {
       </header>
       <BlocosDoPerfil jogos={jogos} musica={musica} />
       <MeusNumeros jogos={jogos} retro={retro ?? []} nivel={nivel} />
-      <button type="button" className="ir-para-saves" onClick={abrirDiario}>
+      <button type="button" className="ir-para-saves" onClick={abrirBacklog}>
         <NotebookPen aria-hidden size={22} strokeWidth={1.75} />
-        {t('Diário de jogos')}
+        {t('Backlog de jogos')}
         <ChevronRight aria-hidden size={20} />
       </button>
       <button type="button" className="ir-para-saves" onClick={abrirSaves}>
