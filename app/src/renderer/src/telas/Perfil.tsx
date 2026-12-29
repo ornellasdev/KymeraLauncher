@@ -26,6 +26,7 @@ import { ListaAtividade } from '../componentes/ListaAtividade'
 import { IconeLoja } from '../componentes/Loja'
 import { SeloDoPlano } from '../componentes/Plano'
 import { TituloDoPerfil } from '../componentes/Verificado'
+import { RedesDoPerfil } from '../componentes/RedesDoPerfil'
 import { Progresso } from '../componentes/Progresso'
 import { ListaAmigos } from '../componentes/ListaAmigos'
 import { Vazio } from '../componentes/Vazio'
@@ -107,6 +108,7 @@ function PerfilConectado(props: Props & { nome: string }) {
             <Lojas jogos={jogos} />
           </div>
           {conta.descricao && <p className="descricao">{conta.descricao}</p>}
+          <RedesDoPerfil redes={conta.redes} para={conta.redesPara} />
         </div>
       </header>
       <MeusNumeros jogos={jogos} retro={retro ?? []} nivel={nivel} />

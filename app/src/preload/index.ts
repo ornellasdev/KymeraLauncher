@@ -141,6 +141,7 @@ const api: ApiKymera = {
   mudarModo: (modo) => ipcRenderer.invoke(CANAIS.mudarModo, modo),
   mostrarMusica: (mostrar) => ipcRenderer.invoke(CANAIS.mostrarMusica, mostrar),
   ouvirMusica: (musica) => ipcRenderer.invoke(CANAIS.ouvirMusica, musica),
+  abrirRede: (rede, usuario) => ipcRenderer.invoke(CANAIS.abrirRede, rede, usuario),
   apagarDadosDeAmigos: () => ipcRenderer.invoke(CANAIS.apagarDadosDeAmigos),
   verConversas: () => ipcRenderer.invoke(CANAIS.verConversas),
   aoMudarConversas: (avisar) => ouvir(CANAIS.conversasMudaram, avisar),

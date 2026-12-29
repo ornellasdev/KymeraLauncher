@@ -286,7 +286,7 @@ describe('denúncias', () => {
     const mensagem = await naConversa(caio, bia, { texto: 'ofensa' })
     await caio.eu('PUT', `/jogos/${JOGO}/analise`, { recomenda: true, texto: 'ofensa', spoiler: false, segundos: 60 })
     const [analise] = (await bia.eu('GET', `/jogos/${JOGO}/analises`)).corpo.analises
-    assert.equal((await caio.eu('PUT', '/perfil', { nome: 'Caio', descricao: 'ofensa', foto: FOTO })).status, 200)
+    assert.equal((await caio.eu('PUT', '/perfil', { nome: 'Caio', descricao: 'ofensa', foto: FOTO, redes: { x: 'ofensa' } })).status, 200)
     await denunciar(bia, 'conversa', mensagem)
     await denunciar(bia, 'analise', analise.id)
     await denunciar(bia, 'pessoa', caio.id)
@@ -295,6 +295,7 @@ describe('denúncias', () => {
     const { denuncias } = await fila()
     // Lia não é amiga e não vê a descrição.
     assert.deepEqual(denuncias.map((d: any) => d.copia.texto ?? d.copia.servidor), ['ofensa', 'ofensa', 'ofensa', '', 'Os Faróis'])
+    assert.deepEqual([denuncias[2].copia.redes, denuncias[3].copia.redes], [{ x: 'ofensa' }, {}])
     assert.equal('foto' in denuncias[2].copia, false)
     assert.equal((await ana.eu('GET', `/admin/denuncias/${denuncias[2].id}`)).corpo.denuncia.foto, FOTO)
     toques = []
@@ -303,7 +304,7 @@ describe('denúncias', () => {
     assert.equal((await fila()).total, 0)
     assert.deepEqual((await bia.eu('GET', `/conversas/${caio.id}`)).corpo.mensagens, [])
     assert.equal((await bia.eu('GET', `/jogos/${JOGO}/analises`)).corpo.total, 0)
-    assert.deepEqual((await pg.query(`select descricao, avatar, foto_escolhida from public.pessoas where id = '${caio.id}'`)).rows, [{ descricao: '', avatar: null, foto_escolhida: false }])
+    assert.deepEqual((await pg.query(`select descricao, redes, avatar, foto_escolhida from public.pessoas where id = '${caio.id}'`)).rows, [{ descricao: '', redes: {}, avatar: null, foto_escolhida: false }])
     assert.deepEqual((await bia.eu('GET', '/servidores')).corpo.servidores, [])
   })
 

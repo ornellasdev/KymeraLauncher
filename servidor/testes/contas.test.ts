@@ -375,6 +375,31 @@ describe('perfil', () => {
     assert.equal((await verPerfil(gil)).descricao, '😀'.repeat(190))
   })
 
+  it('guarda só nomes de usuário das redes da lista, e os amigos veem se a pessoa deixar', async () => {
+    const [ana, bia] = [sessaoAntiga(ANA), sessaoAntiga(BIA)]
+    await ficarAmigos(ana, bia)
+    const vistas = async () => (await verAmigos(bia)).amigos[0].redes
+    assert.partialDeepStrictEqual(await verPerfil(ana), { redes: {}, redesPara: 'amigos' })
+    const redes = { twitch: 'farol_da_ana', youtube: 'maré.alta', discord: 'ana.farol' }
+    assert.equal((await editar(ana, { redes })).status, 200)
+    assert.deepEqual(await vistas(), redes)
+
+    const ruins: unknown[] = [
+      { twitch: 'https://golpe.exemplo' }, { twitch: 'a/b' }, { instagram: '..' }, { x: 'ana?x=1' }, { x: '' }, { x: 7 },
+      { facebook: 'ana' }, { constructor: 'ana' }, ['ana'], 'ana', null
+    ]
+    for (const ruim of ruins) assert.equal((await editar(ana, { descricao: 'Oi', redes: ruim })).status, 400, JSON.stringify(ruim))
+    assert.equal((await editar(ana, { redesPara: 'todos' })).status, 400)
+    assert.partialDeepStrictEqual(await verPerfil(ana), { redes, descricao: '' })
+
+    // Mudar outra coisa não mexe nelas.
+    await editar(ana, { descricao: 'Oi', redesPara: 'ninguem' })
+    assert.partialDeepStrictEqual(await verPerfil(ana), { redes, redesPara: 'ninguem' })
+    assert.deepEqual(await vistas(), {})
+    await editar(ana, { redes: {}, redesPara: 'amigos' })
+    assert.deepEqual((await verPerfil(ana)).redes, {})
+  })
+
   it('entrega a foto só enquanto ela vale', async () => {
     const gil = await sessao(await codigoDe('google', 'g1'))
     const abrir = async () => {

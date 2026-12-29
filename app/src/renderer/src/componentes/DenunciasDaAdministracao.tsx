@@ -12,6 +12,7 @@ import { contar } from '../formato'
 import { Dialogo } from './Dialogo'
 import { Foto } from './ListaAmigos'
 import { NOMES_DOS_MOTIVOS, NOMES_DOS_TIPOS } from './Protecao'
+import { REDES, REGRAS } from '../../../compartilhado/redes'
 import { NomeDaPessoa } from './Verificado'
 import { localidade, t } from '../../../compartilhado/idioma'
 
@@ -145,6 +146,9 @@ function DialogoAnalisar({ denuncia: d, aoMudar, aoFechar }: PropsDeAnalisar) {
           </p>
           {copia.nome !== d.acusada?.nome && d.acusada && <p>{t('No dia da denúncia, o nome era {nome}.', { nome: copia.nome })}</p>}
           {copia.texto && <blockquote>{copia.texto}</blockquote>}
+          {REDES.some((rede) => copia.redes?.[rede]) && (
+            <blockquote>{REDES.flatMap((rede) => (copia.redes?.[rede] ? `${REGRAS[rede].nome}: ${copia.redes[rede]}` : [])).join('\n')}</blockquote>
+          )}
           <Imagens denuncia={d} inteira={inteira} />
           {erro && (
             <p className="erro" role="alert">

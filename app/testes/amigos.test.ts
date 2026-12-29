@@ -125,6 +125,7 @@ it('não mostra o endereço da foto nem dá alguém por online sem conexão', as
     avatar: 'capa://amigo/bia/b.jpg',
     verificacao: null,
     descricao: '',
+    redes: {},
     estado: 'online',
     jogo: { nome: 'Farol', capa: 'capa://jogo-de-amigo/100', icone: 'capa://icone-de-jogo/100' },
     musica: null
