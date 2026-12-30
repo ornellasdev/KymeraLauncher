@@ -9,7 +9,7 @@ const PARTIDA = /^\/partida\/([A-Z0-9]{8})\/?$/i
 const DOWNLOADS = 'https://github.com/ornellasdev/KymeraLauncher/releases/latest'
 /** Quantos pedidos cada um aceita por minuto está em `wrangler.jsonc`. */
 const LIMITES = [
-  { rota: /^\/api\/(entrar|sessao|email|email\/conferir)$/, binding: 'AUTENTICACAO' },
+  { rota: /^\/api\/(entrar|sessao|sessao\/etapa|sessao\/etapa\/codigo|email|email\/conferir)$/, binding: 'AUTENTICACAO' },
   { rota: /^\/api\/eu\/jogos$/, binding: 'BIBLIOTECA' },
   // O aplicativo faz um pedido por jogo ao montar a coleção, então o limite só segura uma enxurrada.
   { rota: /^\/api\/eu\/conquistas(\/|$)/, binding: 'CONQUISTAS' },

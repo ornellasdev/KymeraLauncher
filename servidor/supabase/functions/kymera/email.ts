@@ -1,7 +1,10 @@
 import type { Idioma } from './idioma.ts'
 
-/** Envia o código de login para um endereço. */
-export type Carteiro = (email: string, codigo: string, idioma: Idioma) => Promise<void>
+/** Para que serve o código: entrar por e-mail, a segunda etapa de outro login, ou mudar a verificação em duas etapas. */
+export type UsoDoCodigo = 'entrar' | 'etapa' | 'ajuste'
+
+/** Envia um código para um endereço. */
+export type Carteiro = (email: string, codigo: string, idioma: Idioma, uso?: UsoDoCodigo) => Promise<void>
 
 const ESPERA_MS = 15_000
 
@@ -12,33 +15,52 @@ export function lerEmail(valor: unknown): string | null {
   return email.length <= 254 && /^[^\s@<>,;:"()[\]\\]+@[^\s@<>,;:"()[\]\\]+\.[a-z\d-]{2,}$/.test(email) ? email : null
 }
 
-const escrever: Record<Idioma, (codigo: string) => { subject: string; text: string }> = {
-  pt: (codigo) => ({
+const PARA_QUE: Record<Idioma, Record<UsoDoCodigo, [string, string]>> = {
+  pt: {
+    entrar: ['para entrar no Kymera', 'Se você não pediu este código, ignore este e-mail.'],
+    etapa: [
+      'para terminar de entrar no Kymera',
+      'Se não é você, alguém entrou com a sua conta da Steam, do Google ou da Epic Games. Não passe o código e troque a senha dela.'
+    ],
+    ajuste: ['para mudar a verificação em duas etapas do Kymera', 'Se você não pediu este código, ignore este e-mail.']
+  },
+  en: {
+    entrar: ['to sign in to Kymera', 'If you did not ask for this code, ignore this email.'],
+    etapa: [
+      'to finish signing in to Kymera',
+      'If this is not you, someone signed in with your Steam, Google or Epic Games account. Do not share the code, and change that password.'
+    ],
+    ajuste: ['to change two-step verification on Kymera', 'If you did not ask for this code, ignore this email.']
+  }
+}
+
+const escrever: Record<Idioma, (codigo: string, uso: UsoDoCodigo) => { subject: string; text: string }> = {
+  pt: (codigo, uso) => ({
     subject: `${codigo} é o seu código do Kymera`,
     text:
-      `Seu código para entrar no Kymera é ${codigo}.\n\n` +
+      `Seu código ${PARA_QUE.pt[uso][0]} é ${codigo}.\n\n` +
       'Ele vale por 10 minutos. Digite só no aplicativo Kymera e não passe para ninguém.\n\n' +
-      'Se você não pediu este código, ignore este e-mail.'
+      PARA_QUE.pt[uso][1]
   }),
-  en: (codigo) => ({
+  en: (codigo, uso) => ({
     subject: `${codigo} is your Kymera code`,
     text:
-      `Your code to sign in to Kymera is ${codigo}.\n\n` +
+      `Your code ${PARA_QUE.en[uso][0]} is ${codigo}.\n\n` +
       'It is valid for 10 minutes. Enter it only in the Kymera app and do not share it with anyone.\n\n' +
-      'If you did not ask for this code, ignore this email.'
+      PARA_QUE.en[uso][1]
   })
 }
 
 /** https://resend.com/docs/api-reference/emails/send-email */
 export function criarCarteiro(chave: string, remetente: string, buscar: typeof fetch = fetch): Carteiro {
-  return async (email, codigo, idioma) => {
+  return async (email, codigo, idioma, uso = 'entrar') => {
     const resposta = await buscar('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: remetente,
         to: [email],
-        ...escrever[idioma](codigo)
+        ...escrever[idioma](codigo, uso)
       }),
       signal: AbortSignal.timeout(ESPERA_MS)
     })

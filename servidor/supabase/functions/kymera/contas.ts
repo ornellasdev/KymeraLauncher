@@ -72,10 +72,13 @@ const RECUSAS_LIGAR: Record<string, { erro: string; juntar?: true }> = {
   conflito: {
     erro: 'Esse login é de outra conta do Kymera, que não dá para juntar com esta porque as duas têm um login do mesmo tipo.'
   },
+  protegida: {
+    erro: 'Esse login é de outra conta do Kymera, que tem a verificação em duas etapas. Entre nela e desligue a verificação antes de juntar as duas.'
+  },
   outra_conta: { erro: 'Esse login já é de outra conta do Kymera.', juntar: true }
 }
 
-const RECUSAS_EMAIL: Record<string, string> = {
+export const RECUSAS_EMAIL: Record<string, string> = {
   espera: 'Já enviamos um código. Espere um minuto para pedir outro.',
   limite: 'Você pediu códigos demais. Tente de novo mais tarde.',
   lotado: 'O Kymera chegou ao limite de e-mails de hoje. Entre de outra forma ou tente amanhã.'
@@ -85,7 +88,7 @@ export const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i
 
 /** Sem letras e números que se confundem. */
 const LETRAS = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'
-export const sortearCodigo = () => Array.from({ length: 8 }, () => LETRAS[randomInt(LETRAS.length)]).join('')
+export const sortearCodigo = (letras = 8) => Array.from({ length: letras }, () => LETRAS[randomInt(LETRAS.length)]).join('')
 
 /** Texto de uma linha, sem espaços nas pontas nem caracteres invisíveis. */
 export const limpar = (valor: unknown, limite: number): string =>
