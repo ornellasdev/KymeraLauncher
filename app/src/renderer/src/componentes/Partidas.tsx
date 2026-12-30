@@ -16,6 +16,7 @@ import { soOUltimo } from '../acompanhar'
 import { ContextoDasPartidas, useListaDePartidas, usePartidas, type Rascunho } from '../usePartidas'
 import { useMeusServidores } from '../useServidores'
 import { BotaoJogar } from './BotaoJogar'
+import { CampoDoJogo } from './CampoDoJogo'
 import { Dialogo } from './Dialogo'
 import { Foto } from './ListaAmigos'
 import { ComMiniPerfil } from './MiniPerfil'
@@ -322,24 +323,7 @@ function CriarPartida({ rascunho, amigos, aoCriar, aoFechar }: PropsCriar) {
     <Dialogo titulo={t('Criar partida')} confirmar={canal === null ? t('Enviar convite') : t('Publicar convite')} aoConfirmar={criar} aoFechar={aoFechar}>
       <div className="criar-partida">
         <ArteDoJogo jogo={{ nome: jogo.trim() || t('Escolha um jogo'), capa: daBiblioteca?.capa ?? null, arte: daBiblioteca?.arte ?? null }} />
-        <label className="campo">
-          {t('Jogo')}
-          <input
-            list="jogos-da-partida"
-            value={jogo}
-            onChange={(e) => setJogo(e.target.value)}
-            placeholder={t('Da sua biblioteca, ou outro')}
-            maxLength={120}
-            autoComplete="off"
-            required
-            autoFocus={!rascunho.jogo}
-          />
-          <datalist id="jogos-da-partida">
-            {nomes.map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
-        </label>
+        <CampoDoJogo valor={jogo} sugestoes={nomes} aoMudar={setJogo} autoFocus={!rascunho.jogo} />
         <label className="campo">
           {t('Nome da partida')}
           <input value={nome} onChange={(e) => setNome(e.target.value)} maxLength={LETRAS_DA_PARTIDA} autoComplete="off" required autoFocus={Boolean(rascunho.jogo)} />
