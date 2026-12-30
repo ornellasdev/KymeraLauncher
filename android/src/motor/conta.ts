@@ -8,6 +8,7 @@ import {
 } from '@app/compartilhado/api'
 import { idioma, t } from '@app/compartilhado/idioma'
 import { lerRedes } from '@app/compartilhado/redes'
+import type { EtapaPendente } from '@app/main/conta'
 import type { DadosDoRetro } from '@app/main/retro'
 import { Avisos } from './avisos'
 import type { Colecao } from './conquistas'
@@ -20,6 +21,8 @@ const MINUTO_MS = 60_000
 const VALIDADE_MS = 5 * MINUTO_MS
 const ESPERA_DOS_JOGOS_MS = MINUTO_MS
 const VALIDADE_LOGIN_MS = 15 * MINUTO_MS
+/** O mesmo prazo do servidor para a segunda etapa. */
+const VALIDADE_ETAPA_MS = 10 * MINUTO_MS
 
 /** Login que espera a volta do navegador. */
 interface Login {
@@ -62,6 +65,7 @@ export class ContaDoCelular {
   private abrindo = false
   /** Último login recusado por ser de outra conta que dá para juntar. */
   private aJuntar: Comprovante | null = null
+  private etapa: EtapaPendente | null = null
   private trocandoCodigo = false
   private atualizadoEm = 0
   private buscaDosJogos: ReturnType<typeof setTimeout> | undefined
@@ -163,6 +167,42 @@ export class ContaDoCelular {
     } catch (erro) {
       return servidor.falhar(erro)
     }
+  }
+
+  /** Termina o login com o código do e-mail, do aplicativo autenticador ou com um código reserva. */
+  async confirmarEtapa(codigo: string): Promise<ResultadoLogin> {
+    const { conquistas, servidor } = this.partes
+    if (!this.etapa) return { ok: false, erro: t('O login venceu. Tente de novo.') }
+    try {
+      await this.abrirSessao('/sessao/etapa', comCorpo('POST', { bilhete: this.etapa.bilhete, codigo }))
+      void conquistas.completar()
+      return { ok: true }
+    } catch (erro) {
+      return servidor.falhar(erro)
+    }
+  }
+
+  async pedirCodigoDaEtapa(): Promise<Resultado> {
+    const { servidor } = this.partes
+    if (!this.etapa) return { ok: false, erro: t('O login venceu. Tente de novo.') }
+    try {
+      await servidor.pedir('/sessao/etapa/codigo', null, comCorpo('POST', { bilhete: this.etapa.bilhete }))
+      return { ok: true }
+    } catch (erro) {
+      return { ok: false, erro: servidor.mensagem(erro) }
+    }
+  }
+
+  async cancelarEtapa(): Promise<void> {
+    await this.mudarEtapa(null)
+    this.avisar()
+  }
+
+  /** Fica guardada, porque o Android pode fechar o Kymera enquanto a pessoa busca o código em outro aplicativo. */
+  private async mudarEtapa(etapa: EtapaPendente | null): Promise<void> {
+    const { guarda } = this.partes.opcoes
+    this.etapa = etapa
+    await (etapa ? guarda.gravar('etapa', { ...etapa, quando: Date.now() }) : guarda.apagar('etapa'))
   }
 
   async cancelarEntrada(): Promise<void> {
@@ -331,7 +371,7 @@ export class ContaDoCelular {
 
   /** Entra na conta. Quem já está em uma liga o login a ela. */
   private async concluir(comprovante: Comprovante, juntar = false): Promise<void> {
-    const { biblioteca, conquistas, opcoes, servidor } = this.partes
+    const { servidor } = this.partes
     this.aJuntar = null
     const { sessao } = this
     const pedido = comCorpo('POST', { ...comprovante, ...(juntar && { juntar }) })
@@ -345,9 +385,17 @@ export class ContaDoCelular {
         throw erro
       }
     }
+    await this.abrirSessao('/sessao', pedido)
+  }
+
+  /** Troca o login por uma sessão. Se faltar a segunda etapa, guarda o que ela precisa, e a tela pede o código. */
+  private async abrirSessao(caminho: '/sessao' | '/sessao/etapa', pedido: RequestInit): Promise<void> {
+    const { biblioteca, conquistas, opcoes, servidor } = this.partes
     this.mudarAbrindo(true)
     try {
-      const { token } = await servidor.pedir<{ token: string }>('/sessao', null, pedido)
+      const { token } = await servidor.pedir<{ token: string }>(caminho, null, pedido)
+      // O código já foi gasto, mesmo que o perfil não chegue.
+      await this.mudarEtapa(null)
       let faltamJogos = false
       const novos = await this.buscar(token, () => (faltamJogos = true))
       const { steamId } = novos.perfil
@@ -358,6 +406,9 @@ export class ContaDoCelular {
       conquistas.nivelPronto = false
       this.receber(novos)
       if (faltamJogos) this.insistirNosJogos(token)
+    } catch (erro) {
+      if (!(erro instanceof ErroServidor) || !erro.etapa) throw erro
+      await this.mudarEtapa(erro.etapa)
     } finally {
       this.mudarAbrindo(false)
     }
@@ -391,7 +442,11 @@ export class ContaDoCelular {
     const { guarda, celular } = opcoes
     const { sessao } = await celular.lerSessao()
     // Sem a sessão, o que estiver guardado é de quem já saiu.
-    if (!sessao) return
+    if (!sessao) {
+      const etapa = await guarda.ler<EtapaPendente & { quando: number }>('etapa')
+      if (etapa && Date.now() - etapa.quando < VALIDADE_ETAPA_MS) this.etapa = etapa
+      return
+    }
     const [dados, colecao, imagens] = await Promise.all([
       guarda.ler<DadosDaConta>('conta'),
       guarda.ler<Colecao>('colecao'),
@@ -480,6 +535,7 @@ export class ContaDoCelular {
       abrindo: this.abrindo,
       provedores: this.provedores ?? ['steam'],
       humano: this.humano,
+      etapa: this.etapa && { meio: this.etapa.meio, para: this.etapa.para, aviso: this.etapa.aviso },
       logins: perfil?.logins ?? [],
       semNome: perfil?.semNome ?? false,
       nome: perfil?.nome ?? null,

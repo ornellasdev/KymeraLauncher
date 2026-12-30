@@ -146,6 +146,15 @@ export interface AssinaturaNaTela {
   ate: string | null
 }
 
+/** O código que falta para entrar, em uma conta com a verificação em duas etapas. */
+export interface EtapaNaTela {
+  meio: 'email' | 'app'
+  /** O e-mail que recebeu o código, com só o começo à mostra. */
+  para: string | null
+  /** Por que o código não foi enviado. */
+  aviso: string | null
+}
+
 export interface ContaNaTela {
   /** Separa o que cada conta deixa guardado neste aparelho. */
   id: string | null
@@ -159,6 +168,8 @@ export interface ContaNaTela {
   provedores: Provedor[]
   /** Página que confere se há uma pessoa, antes do código por e-mail. `null` se o servidor não pede. */
   humano: string | null
+  /** A primeira etapa do login deu certo, e falta a segunda. */
+  etapa: EtapaNaTela | null
   /** Formas de entrar ligadas a esta conta. */
   logins: LoginNaTela[]
   /** Verdadeiro até a pessoa escolher um nome, em uma conta que não tem o da Steam. */
@@ -576,6 +587,37 @@ export interface ApiDoBacklog {
 }
 
 export const ACOES_DO_BACKLOG = ['ver', 'escrever', 'apagar'] as const satisfies (keyof ApiDoBacklog)[]
+
+export interface DuasEtapasNaTela {
+  /** `null` se a verificação está desligada. */
+  meio: 'email' | 'app' | null
+  /** O e-mail que recebe os códigos, com só o começo à mostra. */
+  para: string | null
+  /** Quantos códigos reserva ainda valem. */
+  reservas: number
+  /** A pessoa é dona de algum servidor. */
+  dono: boolean
+  /** O Kymera consegue enviar códigos por e-mail. */
+  email: boolean
+}
+
+/** Os ajustes da verificação em duas etapas. A `prova` vem de `confirmar`, e só falta em quem ainda não a ligou. */
+export interface ApiDasEtapas {
+  ver(): Promise<ResultadoCom<{ etapas: DuasEtapasNaTela }>>
+  /** Envia um código ao e-mail que já está ligado. */
+  pedirCodigo(): Promise<Resultado>
+  confirmar(codigo: string): Promise<ResultadoCom<{ prova: string }>>
+  pedirEmail(email: string, prova: string | null): Promise<Resultado>
+  ligarEmail(email: string, codigo: string, prova: string | null): Promise<ResultadoCom<{ reservas: string[] }>>
+  comecarApp(prova: string | null): Promise<ResultadoCom<{ chave: string; endereco: string; pedido: string }>>
+  ligarApp(pedido: string, codigo: string, prova: string | null): Promise<ResultadoCom<{ reservas: string[] }>>
+  trocarReservas(prova: string): Promise<ResultadoCom<{ reservas: string[] }>>
+  desligar(prova: string): Promise<Resultado>
+}
+
+export const ACOES_DAS_ETAPAS = [
+  'ver', 'pedirCodigo', 'confirmar', 'pedirEmail', 'ligarEmail', 'comecarApp', 'ligarApp', 'trocarReservas', 'desligar'
+] as const satisfies (keyof ApiDasEtapas)[]
 
 export const ACOES_DA_PROTECAO = [
   'bloqueadas',
@@ -1511,6 +1553,11 @@ export interface ApiKymera {
   pedirCodigoEmail(email: string, humano: string | null): Promise<Resultado>
   /** Entra, ou liga o e-mail à conta, com o código recebido. */
   entrarComEmail(numero: string): Promise<ResultadoLogin>
+  /** Termina de entrar com o código da segunda etapa, ou com um código reserva. */
+  confirmarEtapa(codigo: string): Promise<ResultadoLogin>
+  /** Envia outro código por e-mail para terminar de entrar. */
+  pedirCodigoDaEtapa(): Promise<Resultado>
+  cancelarEtapa(): Promise<void>
   /** Junta à conta atual a outra conta do último login recusado. */
   juntarContas(): Promise<ResultadoLogin>
   desligarLogin(provedor: Provedor): Promise<Resultado>
@@ -1587,6 +1634,7 @@ export interface ApiKymera {
   protecao: ApiDaProtecao
   perfis: ApiDosPerfis
   backlog: ApiDoBacklog
+  etapas: ApiDasEtapas
   pagina: ApiDaPagina
   /** Falta no celular. */
   mods?: ApiDosMods
@@ -1640,6 +1688,9 @@ export const CANAIS = {
   entrar: 'conta:entrar',
   pedirCodigoEmail: 'conta:pedir-codigo-email',
   entrarComEmail: 'conta:entrar-com-email',
+  confirmarEtapa: 'conta:confirmar-etapa',
+  pedirCodigoDaEtapa: 'conta:codigo-da-etapa',
+  cancelarEtapa: 'conta:cancelar-etapa',
   juntarContas: 'conta:juntar',
   desligarLogin: 'conta:desligar-login',
   escolherNome: 'conta:escolher-nome',
@@ -1697,6 +1748,7 @@ export const CANAIS = {
   protecao: 'protecao:pedir',
   perfis: 'perfis:pedir',
   backlog: 'backlog:pedir',
+  etapas: 'etapas:pedir',
   retro: 'retro:pedir',
   retroMudou: 'retro:mudou',
   saves: 'saves:pedir',

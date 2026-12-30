@@ -9,6 +9,7 @@ import { buscarNoKlipy, criarAnexos, desenharGif, fazerPng, GIF_PEQUENO } from '
 import { acharPortugues, lerTela } from '../../app/testes/em-portugues.mjs'
 import { criarDrive } from '../../app/testes/drive-de-mentira.mjs'
 import { criarEstudio } from '../../app/testes/estudio-de-mentira.mjs'
+import { criarEtapas } from '../../app/testes/etapas-de-mentira.mjs'
 import { criarPartidas } from '../../app/testes/partidas-de-mentira.mjs'
 import { criarPaginas, desenharImagem, responderDaLoja } from '../../app/testes/paginas-de-mentira.mjs'
 import { CHAVE, criarRetro } from '../../app/testes/retro-de-mentira.mjs'
@@ -61,6 +62,7 @@ let protecao
 let partidas
 let perfis
 let paginas
+let etapas
 let anexos
 /** Enquanto não termina, as contagens de conquistas ficam sem resposta. */
 let contagens
@@ -78,6 +80,8 @@ async function responder(url, metodo, corpo) {
   if (daProtecao) return daProtecao
   const dosPerfis = perfis(metodo, pathname.split('/eu')[1] ?? '', corpo, searchParams)
   if (dosPerfis) return dosPerfis
+  const dasEtapas = etapas.responder(metodo, pathname.split('/eu')[1] ?? '', corpo)
+  if (dasEtapas) return dasEtapas
   const dasPartidas = await partidas(metodo, pathname.split('/eu')[1] ?? '', corpo)
   if (dasPartidas) return dasPartidas
   const dosServidores = await servidores(metodo, pathname.split('/eu')[1] ?? '', corpo, searchParams.get('texto'))
@@ -240,6 +244,12 @@ try {
         return main.scrollWidth - main.clientWidth
       })
       assert.ok(sobra <= 0, `${nome}, ${tela}: a tela passa ${sobra}px da largura`)
+      const largos = await pagina.evaluate(() =>
+        [...document.querySelectorAll('dialog[open] .campo > input')]
+          .filter((campo) => campo.getBoundingClientRect().right > campo.parentElement.getBoundingClientRect().right + 1)
+          .map((campo) => campo.closest('label')?.textContent)
+      )
+      assert.deepEqual(largos, [], `${nome}, ${tela}: campo mais largo que o diálogo`)
       const pequenos = await pagina.evaluate(() =>
         // O toque no nome do amigo vale na linha inteira, e o de uma reação, também em volta dela.
         [...document.querySelectorAll('button:not(.abrir-conversa, .reacoes button)')]
@@ -253,6 +263,7 @@ try {
     protecao = criarProtecao()
     // Aqui o número da Bia é zero.
     perfis = criarPerfis('0')
+    etapas = criarEtapas()
     perfis.redesPublicas.caio = { twitch: 'caio_joga', discord: 'caio' }
     servidores = criarServidores('ana', anexos, protecao.bloqueou)
     administracao = criarAdministracao()
@@ -322,6 +333,16 @@ try {
     await pagina.evaluate(() => window.kymera.conta.mudarAbrindo(true))
     await pagina.getByRole('heading', { name: 'Abrindo a sua biblioteca' }).waitFor()
     await conferir('abrindo')
+    await pagina.evaluate(() => {
+      const { conta } = window.kymera
+      conta.etapa = { bilhete: 'b', meio: 'email', para: 'a•••@exemplo.com', aviso: null }
+      conta.mudarAbrindo(false)
+    })
+    await pagina.getByRole('dialog', { name: 'Verificação em duas etapas' }).waitFor()
+    await conferir('duas-etapas-login')
+    await pagina.getByRole('button', { name: 'Cancelar' }).click()
+    await pagina.getByRole('dialog').waitFor({ state: 'detached' })
+    await pagina.evaluate(() => window.kymera.conta.mudarAbrindo(true))
     let soltar
     contagens = new Promise((pronto) => (soltar = pronto))
 
@@ -881,6 +902,27 @@ try {
     await trocarCategoria('Conta')
     await pagina.getByRole('button', { name: 'Ligar Google' }).waitFor()
     await conferir('conta')
+    await pagina.getByRole('button', { name: 'Usar o aplicativo autenticador' }).click()
+    await pagina.getByRole('button', { name: 'Continuar' }).click()
+    await pagina.getByRole('link', { name: 'Abrir o autenticador' }).waitFor()
+    await conferir('duas-etapas-app')
+    await pagina.getByRole('textbox', { name: 'Código', exact: true }).fill('654321')
+    await pagina.getByRole('button', { name: 'Ativar' }).click()
+    await pagina.getByText('ABCD-EFGH-JK23').waitFor()
+    await conferir('duas-etapas-reservas')
+    await pagina.getByRole('button', { name: 'Já guardei' }).click()
+    // Trocar pelo e-mail pede antes o código do aplicativo.
+    await pagina.getByRole('button', { name: 'Usar o código por e-mail' }).click()
+    await pagina.getByRole('textbox', { name: 'Código', exact: true }).fill('654321')
+    await pagina.getByRole('button', { name: 'Continuar' }).click()
+    await pagina.getByRole('textbox', { name: 'E-mail' }).fill('ana@exemplo.com')
+    await conferir('duas-etapas-email')
+    await pagina.getByRole('button', { name: 'Enviar código' }).click()
+    await pagina.getByRole('textbox', { name: 'Código', exact: true }).fill('654321')
+    await pagina.getByRole('button', { name: 'Ativar' }).click()
+    await pagina.getByRole('button', { name: 'Já guardei' }).click()
+    await pagina.getByText('Ligado para a•••@exemplo.com').scrollIntoViewIfNeeded()
+    await conferir('duas-etapas')
     await trocarCategoria('Notificações')
     await pagina.getByText('Ligado, mesmo com o Kymera fechado.').waitFor()
     await trocarCategoria('Dados e privacidade')
@@ -970,7 +1012,7 @@ try {
     for (const categoria of ['Account', 'Data and privacy', 'Activity', 'Notifications', 'Appearance', 'Voice and video', 'About and updates', 'Language']) {
       await pagina.getByRole('button', { name: categoria }).first().click()
       await conferirIngles(categoria.toLowerCase().replaceAll(' ', '-'))
-      if (categoria !== 'Language') await pagina.getByRole('button', { name: 'Back' }).click()
+      if (categoria !== 'Language') await pagina.getByRole('button', { name: 'Back', exact: true }).click()
     }
     await pagina.getByRole('radio', { name: 'Português (Brasil)' }).click()
     await pagina.getByRole('navigation', { name: 'Principal' }).waitFor()

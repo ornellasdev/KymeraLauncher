@@ -174,7 +174,7 @@ describe('entrar em duas etapas', () => {
     const vencido = assinante.criar('etapa', { pessoa: id }, 60, Date.now() - 61_000)
     for (const bilhete of [vencido, assinante.criar('prova', { pessoa: id }, 60), token, '', null]) {
       const { status, corpo } = await pedir('POST', '/sessao/etapa', { bilhete, codigo: doApp(chave) })
-      assert.deepEqual([status, corpo.venceu], [400, true])
+      assert.deepEqual([status, corpo.erro], [400, 'O login venceu. Tente de novo.'])
     }
   })
 })

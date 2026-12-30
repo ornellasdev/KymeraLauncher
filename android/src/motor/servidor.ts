@@ -1,6 +1,6 @@
 import type { Resultado } from '@app/compartilhado/api'
 import { idioma, t } from '@app/compartilhado/idioma'
-import type { Resposta } from '@app/main/conta'
+import type { EtapaPendente, Resposta } from '@app/main/conta'
 import type { Partes } from './tipos'
 
 export class ErroServidor extends Error {
@@ -8,7 +8,8 @@ export class ErroServidor extends Error {
     mensagem: string,
     readonly sessaoVencida = false,
     readonly juntar = false,
-    readonly status?: number
+    readonly status?: number,
+    readonly etapa?: EtapaPendente
   ) {
     super(mensagem)
   }
@@ -41,12 +42,13 @@ export class Servidor {
       throw new ErroServidor(t('Não foi possível falar com o Kymera. Confira a internet e tente de novo.'))
     }
     if (resposta.ok) return corpo as T
-    const { erro, juntar } = (corpo ?? {}) as { erro?: unknown; juntar?: unknown }
+    const { erro, juntar, etapa } = (corpo ?? {}) as { erro?: unknown; juntar?: unknown; etapa?: EtapaPendente }
     throw new ErroServidor(
       typeof erro === 'string' ? erro : t('O servidor do Kymera falhou.'),
       resposta.status === 401,
       juntar === true,
-      resposta.status
+      resposta.status,
+      etapa
     )
   }
 

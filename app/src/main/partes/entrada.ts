@@ -1,4 +1,5 @@
 import {
+  ACOES_DAS_ETAPAS,
   CANAIS,
   PROVEDORES,
   type ContaNaTela,
@@ -11,7 +12,8 @@ import { fecharAvisosDeConquista } from '../avisos-de-conquista'
 import { fecharAvisosDePartida } from '../avisos-de-partida'
 import { atender } from '../canais'
 import { enviarAPrincipal as enviar } from '../janela-principal'
-import type { Partes } from './comum'
+import { DuasEtapas } from '../duas-etapas'
+import { atenderAcoes, type Partes } from './comum'
 
 /** Entrar, sair, trocar de conta e o que muda no resto do Kymera com isso. */
 export class Entrada {
@@ -40,6 +42,10 @@ export class Entrada {
       conta.pedirCodigoEmail(String(email), typeof humano === 'string' ? humano : null)
     )
     atender(CANAIS.entrarComEmail, (_, numero: unknown) => this.mudar(() => conta.entrarComEmail(String(numero))))
+    atender(CANAIS.confirmarEtapa, (_, codigo: unknown) => this.mudar(() => conta.confirmarEtapa(String(codigo))))
+    atender(CANAIS.pedirCodigoDaEtapa, () => conta.pedirCodigoDaEtapa())
+    atender(CANAIS.cancelarEtapa, () => conta.cancelarEtapa())
+    atenderAcoes(CANAIS.etapas, ACOES_DAS_ETAPAS, new DuasEtapas({ pedir: (...pedido) => conta.pedirComSessao(...pedido) }))
     atender(CANAIS.juntarContas, () => this.mudar(() => conta.juntar()))
     atender(CANAIS.desligarLogin, (_, pedido: unknown) => {
       const provedor: Provedor | undefined = PROVEDORES.find((p) => p === pedido)

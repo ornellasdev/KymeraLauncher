@@ -7,6 +7,7 @@ import { procurarCategorias, type GrupoDeCategorias } from '@app/renderer/src/ca
 import { EscolherIdioma } from '@app/renderer/src/componentes/EscolherIdioma'
 import { DialogoNome } from '@app/renderer/src/componentes/Entrar'
 import { Aparelhos } from '@app/renderer/src/componentes/Aparelhos'
+import { DuasEtapas } from '@app/renderer/src/componentes/DuasEtapas'
 import { FormasDeEntrar, SeusDados } from '@app/renderer/src/componentes/MinhaConta'
 import { Dialogo } from '@app/renderer/src/componentes/Dialogo'
 import { SOBRE_O_ALPHA } from '@app/renderer/src/componentes/Alpha'
@@ -28,7 +29,7 @@ const GRUPOS: GrupoDeCategorias<CategoriaDoCelular>[] = [
   {
     nome: t('Sua conta'),
     categorias: [
-      { id: 'conta', nome: t('Conta'), icone: UserRound, partes: [t('Nome'), t('Formas de entrar'), t('Sair')], palavras: t('apagar login e-mail steam google epic') },
+      { id: 'conta', nome: t('Conta'), icone: UserRound, partes: [t('Nome'), t('Formas de entrar'), t('Verificação em duas etapas'), t('Sair')], palavras: t('apagar login e-mail steam google epic 2fa autenticador segurança') },
       { id: 'privacidade', nome: t('Dados e privacidade'), icone: ShieldCheck, partes: [t('IP nas chamadas'), TITULO_DAS_PARTES, t('Seus dados')], palavras: t('ocultar esconder perfil') },
       { id: 'bloqueios', nome: t('Bloqueios e denúncias'), icone: UserRoundX, partes: [t('Pessoas bloqueadas'), t('Denúncias e decisões')], palavras: t('desbloquear denunciar') },
       { id: 'atividade', nome: t('Atividade'), icone: Activity, partes: [t('Jogo aberto'), t('Música do Spotify')], palavras: t('amigos') }
@@ -184,6 +185,10 @@ function Conta({ motor, conta, aoSair, aoFalhar }: Pick<Props, 'motor' | 'conta'
       <section className="opcao grupo" aria-label={t('Formas de entrar')}>
         <h2>{t('Formas de entrar')}</h2>
         <FormasDeEntrar conta={conta} aoFalhar={aoFalhar} />
+      </section>
+      <section className="opcao grupo" aria-label={t('Verificação em duas etapas')}>
+        <h2>{t('Verificação em duas etapas')}</h2>
+        <DuasEtapas celular />
       </section>
       <div className="opcao">
         <span>

@@ -22,6 +22,7 @@ import { Anexos } from '@app/main/anexos'
 import { Atualizacao } from '@app/main/atualizacao'
 import { Conversas } from '@app/main/conversas'
 import { Backlog } from '@app/main/backlog'
+import { DuasEtapas } from '@app/main/duas-etapas'
 import { LojaSteam } from '@app/main/loja-steam'
 import { Pagina } from '@app/main/pagina'
 import { Partidas } from '@app/main/partidas'
@@ -56,6 +57,7 @@ export class Motor implements ApiDoCelular {
   readonly protecao: Protecao
   readonly perfis: PerfisDosAmigos
   readonly backlog: Backlog
+  readonly etapas: DuasEtapas
   readonly partidas: Partidas
   readonly pagina: Pagina
   readonly retro: Retro
@@ -172,6 +174,7 @@ export class Motor implements ApiDoCelular {
     })
     this.administracao = new Administracao({ pedir })
     this.perfis = new PerfisDosAmigos({ pedir, imagens: imagensDoJogo, icone: enderecoDoIconeDoPerfil, celular: true })
+    this.etapas = new DuasEtapas({ pedir })
     this.backlog = new Backlog({ pedir, imagens: imagensDoJogo })
     this.protecao = new Protecao({
       pedir,
@@ -306,6 +309,9 @@ export class Motor implements ApiDoCelular {
   cancelarEntrada = () => this.conta.cancelarEntrada()
   paginaFechada = () => this.conta.paginaFechada()
   receberRetorno = (endereco: string) => this.conta.receberRetorno(endereco)
+  confirmarEtapa = (codigo: string) => this.conta.confirmarEtapa(codigo)
+  pedirCodigoDaEtapa = () => this.conta.pedirCodigoDaEtapa()
+  cancelarEtapa = () => this.conta.cancelarEtapa()
   juntarContas = () => this.conta.juntarContas()
   desligarLogin = (provedor: Provedor) => this.conta.desligarLogin(provedor)
   escolherNome = (nome: string) => this.conta.escolherNome(nome)

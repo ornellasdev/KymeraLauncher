@@ -143,7 +143,7 @@ export class DuasEtapas {
     app.post('/', async (c) => {
       const corpo: any = await c.req.json().catch(() => null)
       const pessoa = selo.ler('etapa', String(corpo?.bilhete ?? ''))?.pessoa
-      if (!pessoa) return c.json({ erro: VENCEU, venceu: true }, 400)
+      if (!pessoa) return c.json({ erro: VENCEU }, 400)
       const recusa = await this.#conferir(pessoa, corpo.codigo)
       return recusa ? c.json({ erro: recusa.erro }, recusa.status) : c.json({ token: criarSessao(pessoa) })
     })
@@ -153,7 +153,7 @@ export class DuasEtapas {
       const corpo: any = await c.req.json().catch(() => null)
       const pessoa = selo.ler('etapa', String(corpo?.bilhete ?? ''))?.pessoa
       const email = pessoa && (await this.#ver(pessoa)).email
-      if (!pessoa || !email) return c.json({ erro: VENCEU, venceu: true }, 400)
+      if (!pessoa || !email) return c.json({ erro: VENCEU }, 400)
       const falha = await this.#enviar(pessoa, email, idiomaDe(c), 'etapa')
       return falha ? c.json({ erro: falha.erro }, 429) : c.json({ ok: true })
     })

@@ -85,6 +85,8 @@ it.each([
   definirIdioma('en')
   const sem = frases(pasta, fim).filter(([, frase]) => traduzirMensagem(frase) === frase)
   // O e-mail tem a própria tradução, e as outras duas só quem instala o servidor vê.
-  const deFora = ['Se você não pediu este código, ignore este e-mail.', 'If you did not ask for this code, ignore this email.', 'Falta 7.', 'SEGREDO precisa ter pelo menos 32 caracteres.']
+  const deFora = ['Se você não pediu este código, ignore este e-mail.', 'If you did not ask for this code, ignore this email.',
+    'Se não é você, alguém entrou com a sua conta da Steam, do Google ou da Epic Games. Não passe o código e troque a senha dela.',
+    'If this is not you, someone signed in with your Steam, Google or Epic Games account. Do not share the code, and change that password.', 'Falta 7.', 'SEGREDO precisa ter pelo menos 32 caracteres.']
   expect(sem.filter(([, frase]) => !deFora.includes(frase))).toEqual([])
 })

@@ -255,5 +255,15 @@ export const MENSAGENS = {
   'Não foi possível guardar a sessão.': 'Could not save the session.',
   'Lembretes inválidos.': 'Invalid reminders.',
   'Endereço inválido.': 'Invalid address.',
-  'Dados do Firebase incompletos.': 'Incomplete Firebase data.'
+  'Dados do Firebase incompletos.': 'Incomplete Firebase data.',
+  'Esse login é de outra conta do Kymera, que tem a verificação em duas etapas. Entre nela e desligue a verificação antes de juntar as duas.': 'That sign-in belongs to another Kymera account, which has two-step verification. Sign in to it and turn off verification before merging the two.',
+  'Esta conta tem a verificação em duas etapas. Atualize o Kymera para entrar.': 'This account has two-step verification. Update Kymera to sign in.',
+  'Confirme a verificação atual antes de mudar.': 'Confirm the current verification before changing it.',
+  'Você errou o código muitas vezes. Espere 15 minutos e tente de novo.': 'You entered the wrong code too many times. Wait 15 minutes and try again.',
+  'O envio de códigos por e-mail não está disponível agora.': 'Sending codes by email isn\'t available right now.',
+  'O Kymera chegou ao limite de e-mails de hoje. Tente amanhã.': 'Kymera reached today\'s email limit. Try again tomorrow.',
+  'A verificação por e-mail não está ligada.': 'Email verification isn\'t on.',
+  'O QR Code venceu. Comece de novo.': 'The QR code expired. Start again.',
+  'Código errado. Confira se a hora do celular está certa e digite o código que aparece agora.': 'Wrong code. Check that your phone\'s time is correct and enter the code shown now.',
+  'A verificação em duas etapas está desligada.': 'Two-step verification is off.'
 } as const
