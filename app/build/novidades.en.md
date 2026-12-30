@@ -1,5 +1,5 @@
-# 0.51.0
+# 0.52.0
 
-- Your profile now has a game backlog. Mark what you want to play, what you are playing, beat, got the platinum in, put on hold or dropped, with the date, and write about each game. The same game can have several entries.
-- The "Add to backlog" button is also on each game's page, even for games outside your library.
-- Your friends can read your backlog. To hide it, open Settings, "Data and privacy". What you mark there does not change your achievements or your level.
+- You can now turn on two-step verification. After you sign in, Kymera asks for a code, so nobody gets into your account with just your Steam or Google password. Turn it on in Settings, "Account".
+- There are two options: a code by email, the basic protection, or Google Authenticator and other authenticator apps, the highest one. If you own a server, use the app.
+- When you turn it on, save the backup codes. They open your account if you lose your phone or email.

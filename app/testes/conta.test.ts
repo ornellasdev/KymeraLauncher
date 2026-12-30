@@ -289,3 +289,26 @@ it('encerra no servidor a sessão de quem saiu', async () => {
   await conta.encerrar(token)
   expect(erros).toHaveBeenCalled()
 })
+
+it('com a verificação em duas etapas, só entra depois do código', async () => {
+  servidor.etapas.meio = 'app'
+  let pagina = ''
+  const conta = criar(async (e) => void fetch(e).then(async (r) => (pagina = await r.text())))
+  expect(await conta.confirmarEtapa('654321')).toMatchObject({ ok: false })
+  expect(await conta.entrar('steam')).toEqual({ ok: true })
+  await vi.waitFor(() => expect(pagina).toContain('Falta um passo'))
+  expect(conta.conectada).toBe(false)
+  expect(conta.naTela()).toMatchObject({ nome: null, abrindo: false, etapa: { meio: 'app', para: null, aviso: null } })
+  expect(JSON.stringify(conta.naTela())).not.toContain('bilhete')
+  expect(await conta.confirmarEtapa('000000')).toMatchObject({ ok: false, erro: 'Código errado ou vencido. Confira ou peça outro.' })
+  expect(conta.naTela().etapa).not.toBeNull()
+  expect(await conta.pedirCodigoDaEtapa()).toEqual({ ok: true })
+  expect(await conta.confirmarEtapa('654321')).toEqual({ ok: true })
+  expect(conta.naTela()).toMatchObject({ nome: 'Ana', etapa: null })
+
+  conta.sair()
+  await conta.entrar('steam')
+  conta.cancelarEtapa()
+  expect(conta.naTela()).toMatchObject({ nome: null, etapa: null })
+  expect((await conta.confirmarEtapa('654321')).ok).toBe(false)
+})

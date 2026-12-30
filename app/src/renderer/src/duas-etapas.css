@@ -1,0 +1,122 @@
+/* A verificação em duas etapas, nas Configurações, no login e na página do servidor. */
+.duas-etapas {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.duas-etapas > p {
+  margin: 0;
+}
+
+.duas-etapas ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.duas-etapas li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 10px 0;
+}
+
+.duas-etapas li > svg,
+.duas-etapas li > button {
+  flex: none;
+}
+
+.duas-etapas li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.duas-etapas li small {
+  display: block;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.enviar-codigo {
+  display: grid;
+  justify-items: start;
+}
+
+.enviar-codigo p {
+  margin: 0;
+}
+
+.enviar-codigo p:empty {
+  display: none;
+}
+
+.qr-code {
+  display: block;
+  width: 208px;
+  margin: 0 auto;
+  border-radius: 10px;
+}
+
+.chave-do-autenticador {
+  font-family: ui-monospace, monospace;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.codigos-reserva {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  font-family: ui-monospace, monospace;
+  list-style: none;
+  user-select: text;
+}
+
+.proteja-o-servidor {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px;
+  padding: 12px;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+}
+
+.proteja-o-servidor > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.proteja-o-servidor > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.proteja-o-servidor p {
+  margin: 4px 0 10px;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+/* O campo do código não passa da borda do diálogo no celular. */
+.campo > .numero {
+  width: 100%;
+  min-width: 0;
+}
+
+.abrir-autenticador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--texto);
+  text-decoration: none;
+}

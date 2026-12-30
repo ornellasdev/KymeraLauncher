@@ -4,6 +4,8 @@ export function criarServidor(): Promise<{
   steamFora: boolean
   /** A ligação do RetroAchievements que está na conta. */
   retro: { usuario: string; chave: string } | null
+  /** A verificação em duas etapas. Com um `meio`, o login espera o código 654321. */
+  etapas: { meio: 'email' | 'app' | null }
   consultas: string[][]
   pedirAmizade(nome: string): void
   presencas: { estado: string; jogo: { nome: string; appId: string | null } | null }[]

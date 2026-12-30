@@ -6,6 +6,7 @@ import { SOBRE_O_ALPHA } from '../componentes/Alpha'
 import { Aparelhos } from '../componentes/Aparelhos'
 import { Avatar } from '../componentes/Avatar'
 import { Dialogo } from '../componentes/Dialogo'
+import { DuasEtapas } from '../componentes/DuasEtapas'
 import { DialogoNome } from '../componentes/Entrar'
 import { EscolherIdioma } from '../componentes/EscolherIdioma'
 import { FormasDeEntrar, SeusDados } from '../componentes/MinhaConta'
@@ -34,7 +35,7 @@ type Id = 'conta' | 'privacidade' | 'bloqueios' | 'atividade' | 'voz' | 'overlay
 type ContaAberta = ContaNaTela & { nome: string }
 
 const DA_CONTA: Categoria<Id>[] = [
-  { id: 'conta', nome: t('Conta'), icone: UserRound, partes: [t('Informações da conta'), t('Formas de entrar'), t('Apagar a conta')], palavras: t('nome login e-mail steam google epic') },
+  { id: 'conta', nome: t('Conta'), icone: UserRound, partes: [t('Informações da conta'), t('Formas de entrar'), t('Verificação em duas etapas'), t('Apagar a conta')], palavras: t('nome login e-mail steam google epic 2fa autenticador segurança') },
   { id: 'privacidade', nome: t('Dados e privacidade'), icone: ShieldCheck, partes: [t('Privacidade nas chamadas'), TITULO_DAS_PARTES, t('Seus dados')], palavras: t('ocultar ip esconder perfil') },
   { id: 'bloqueios', nome: t('Bloqueios e denúncias'), icone: UserRoundX, partes: [], palavras: t('pessoas bloqueadas desbloquear denunciar') },
   { id: 'atividade', nome: t('Atividade'), icone: Activity, partes: ['Spotify'], palavras: t('música amigos') }
@@ -229,6 +230,9 @@ function Conta({ conta, aoFalhar }: { conta: ContaAberta; aoFalhar: (erro: strin
       </Parte>
       <Parte titulo={t('Formas de entrar')}>
         <FormasDeEntrar conta={conta} aoFalhar={aoFalhar} />
+      </Parte>
+      <Parte titulo={t('Verificação em duas etapas')}>
+        <DuasEtapas />
       </Parte>
       <Parte titulo={t('Apagar a conta')}>
         <Linha titulo={t('Apagar minha conta')} detalhe={t('Remove seus dados do servidor do Kymera. Não dá para desfazer.')}>

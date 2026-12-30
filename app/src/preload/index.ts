@@ -6,6 +6,7 @@ import {
   ACOES_DA_PAGINA,
   ACOES_DA_TELA,
   ACOES_DA_VOZ,
+  ACOES_DAS_ETAPAS,
   ACOES_DO_BACKLOG,
   ACOES_DO_RETRO,
   ACOES_DOS_ANEXOS,
@@ -20,6 +21,7 @@ import {
   type ApiDaPagina,
   type ApiDaTela,
   type ApiDaVoz,
+  type ApiDasEtapas,
   type ApiDoBacklog,
   type ApiDoRetro,
   type ApiDosAnexos,
@@ -96,6 +98,10 @@ const backlog = Object.fromEntries(
   ACOES_DO_BACKLOG.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.backlog, acao, ...dados)])
 ) as unknown as ApiDoBacklog
 
+const etapas = Object.fromEntries(
+  ACOES_DAS_ETAPAS.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.etapas, acao, ...dados)])
+) as unknown as ApiDasEtapas
+
 const partidas = Object.fromEntries(
   ACOES_DAS_PARTIDAS.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.partidas, acao, ...dados)])
 ) as unknown as ApiDasPartidas
@@ -127,6 +133,9 @@ const api: ApiKymera = {
   entrar: (provedor) => ipcRenderer.invoke(CANAIS.entrar, provedor),
   pedirCodigoEmail: (email, humano) => ipcRenderer.invoke(CANAIS.pedirCodigoEmail, email, humano),
   entrarComEmail: (numero) => ipcRenderer.invoke(CANAIS.entrarComEmail, numero),
+  confirmarEtapa: (codigo) => ipcRenderer.invoke(CANAIS.confirmarEtapa, codigo),
+  pedirCodigoDaEtapa: () => ipcRenderer.invoke(CANAIS.pedirCodigoDaEtapa),
+  cancelarEtapa: () => ipcRenderer.invoke(CANAIS.cancelarEtapa),
   juntarContas: () => ipcRenderer.invoke(CANAIS.juntarContas),
   desligarLogin: (provedor) => ipcRenderer.invoke(CANAIS.desligarLogin, provedor),
   escolherNome: (nome) => ipcRenderer.invoke(CANAIS.escolherNome, nome),
@@ -182,6 +191,7 @@ const api: ApiKymera = {
   protecao,
   perfis,
   backlog,
+  etapas,
   pagina,
   mods,
   retro,

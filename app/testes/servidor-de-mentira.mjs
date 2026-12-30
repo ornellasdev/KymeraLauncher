@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import { criarAdministracao } from './administracao-de-mentira.mjs'
 import { buscarNoKlipy, criarAnexos } from './anexos-de-mentira.mjs'
+import { criarEtapas } from './etapas-de-mentira.mjs'
 import { criarPartidas } from './partidas-de-mentira.mjs'
 import { criarPaginas, responderDaLoja } from './paginas-de-mentira.mjs'
 import { criarPerfis } from './perfis-de-mentira.mjs'
@@ -96,6 +97,7 @@ export async function criarServidor() {
   let lida = 1
   const anexos = criarAnexos()
   const protecao = criarProtecao()
+  const etapas = criarEtapas()
   const perfis = criarPerfis('bia')
   const servidores = criarServidores('ana', anexos, protecao.bloqueou)
   const receber = (minha, texto) => mensagens.push({ id: mensagens.at(-1).id + 1, minha, texto, em: new Date().toISOString() })
@@ -153,10 +155,21 @@ export async function criarServidor() {
       if (ligando && provedor === 'epic' && !juntar) {
         return json({ erro: 'Esse login já é de outra conta do Kymera.', juntar: true }, 409)
       }
+      const etapa = !ligando && etapas.pedir()
+      if (etapa) return json(etapa, 403)
       if (!ligando) Object.assign(conta, { id: `conta-${provedor}`, nome: 'Jogador', logins: [], semNome: true })
       entrarCom(provedor)
       encerrada = false
       return json({ token: 'sessao-certa' })
+    }
+    if (url.pathname === `${PREFIXO}/sessao/etapa/codigo`) return json({ ok: true })
+    if (url.pathname === `${PREFIXO}/sessao/etapa`) {
+      const passou = etapas.passar(JSON.parse(corpo))
+      if (passou.erro) return json(passou, 400)
+      Object.assign(conta, { id: `conta-${provedor}`, nome: 'Jogador', logins: [], semNome: true })
+      entrarCom(provedor)
+      encerrada = false
+      return json(passou)
     }
     if (url.pathname.startsWith('/klipy/')) {
       if (url.search.includes('inst%C3%A1vel') && !caiu) return json({ result: !(caiu = true) }, 500)
@@ -242,6 +255,8 @@ export async function criarServidor() {
     if (daAdministracao) return json(daAdministracao)
     const daProtecao = protecao(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo))
     if (daProtecao) return json(daProtecao)
+    const dasEtapas = etapas.responder(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo))
+    if (dasEtapas) return json(dasEtapas, dasEtapas.erro ? 400 : 200)
     const dosPerfis = perfis(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo), url.searchParams)
     if (dosPerfis) return json(dosPerfis, dosPerfis.erro ? 500 : 200)
     const dasPartidas = await partidas(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo))
@@ -293,6 +308,7 @@ export async function criarServidor() {
     /** Alguém pede amizade, e o aplicativo descobre na próxima lista. */
     pedirAmizade: (nome) => void lista.recebidos.push(pessoa(nome.toLowerCase(), nome)),
     edicoes,
+    etapas: etapas.estado,
     anexos,
     denuncias: protecao.recebidas,
     perfis,

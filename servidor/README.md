@@ -66,11 +66,24 @@ O servidor confere cada token com o Cloudflare: ele vale uma vez, por 5 minutos,
 
 Tudo isso só liga com `TURNSTILE_SECRET` salvo, e apagá-lo desliga. A chave secreta fica no [painel do Turnstile](https://dash.cloudflare.com/?to=/:account/turnstile), em "Kymera login". A pública está em `site/publico/verificar.js`. Antes de salvar a secreta, publique o site e a versão do aplicativo que mostra a página. Em `/saude`, `"humano":true` diz que a verificação está ligada.
 
+### Verificação em duas etapas
+
+Quem quiser protege a conta com um segundo código, em Configurações, "Conta". Há dois meios, um por vez:
+
+- **E-mail:** 6 números enviados a cada login, com as mesmas regras do login por e-mail. É a proteção básica. Quem entra pelo mesmo e-mail que recebe os códigos não recebe um segundo, porque ele não provaria mais nada. Cada envio conta no limite do dia, que é de todos, e uma conta pode pedir 5 por hora e 10 por dia.
+- **Aplicativo autenticador:** o código de 30 segundos do Google Authenticator e de outros ([RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238)). É a proteção alta, recomendada aos donos de servidores. Cada código vale uma vez, e o banco guarda a chave cifrada.
+
+Com ela ligada, `/sessao` responde 403 com `etapa`, que tem um bilhete de 10 minutos, e `POST /sessao/etapa` troca o bilhete e o código por uma sessão. As versões até a 0.51 mostram um aviso para atualizar. Depois de 5 erros, a conta espera 15 minutos.
+
+Ao ligar, a pessoa recebe 8 códigos reserva, que valem uma vez cada, e o banco guarda só o resumo deles. Para trocar o meio, os códigos reserva ou desligar, é preciso confirmar um código, então uma sessão roubada não basta. As outras sessões abertas continuam valendo. Uma conta protegida também não pode ser juntada a outra, porque isso pularia a segunda etapa.
+
+Quem perder tudo não consegue entrar. Depois de confirmar que a conta é mesmo da pessoa, desligue a verificação no editor de SQL do Supabase: `select public.desligar_etapas('id da conta');`
+
 As respostas da Steam ficam na memória por até 5 minutos. 
 
 A sessão é um texto assinado, com a conta e o prazo. Sair a encerra também aqui: `POST /eu/sessao/encerrar` guarda um resumo dela, que não serve para entrar, até o dia em que ela venceria. `POST /eu/sessoes/encerrar` encerra todas as outras da conta, para quem perdeu um aparelho. Uma sessão encerrada recebe 401.
 
-As sessões são assinadas com a chave secreta do Supabase. Para trocá-la sem desconectar ninguém, salve a chave antiga no segredo `SEGREDO_ANTERIOR`: as novas saem com a chave nova, e as antigas valem até vencer. Depois de 90 dias, apague-o. Se a chave antiga vazou, não use `SEGREDO_ANTERIOR`, porque quem a tem conseguiria criar sessões. O que está cifrado com ela, como a permissão do Google Drive e a chave do RetroAchievements, precisa ser ligado de novo.
+As sessões são assinadas com a chave secreta do Supabase. Para trocá-la sem desconectar ninguém, salve a chave antiga no segredo `SEGREDO_ANTERIOR`: as novas saem com a chave nova, e as antigas valem até vencer. Depois de 90 dias, apague-o. Se a chave antiga vazou, não use `SEGREDO_ANTERIOR`, porque quem a tem conseguiria criar sessões. A chave do aplicativo autenticador é cifrada de novo quando a pessoa a usa durante a troca. Sem `SEGREDO_ANTERIOR`, quem usa o aplicativo só entra com um código reserva. O que mais está cifrado com ela, como a permissão do Google Drive e a chave do RetroAchievements, precisa ser ligado de novo.
 
 Cada resposta leva um número em `Kymera-Pedido`. Uma falha vai para os registros do Supabase em uma linha de JSON com esse número, o método e o molde da rota, sem o endereço nem a conta.
 

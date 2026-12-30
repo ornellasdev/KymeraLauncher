@@ -2,6 +2,7 @@ import { LoaderCircle } from 'lucide-react'
 import { useState } from 'react'
 import type { ContaNaTela } from '../../../compartilhado/api'
 import { SeloAlpha } from '../componentes/Alpha'
+import { DialogoDaEtapa } from '../componentes/DuasEtapas'
 import { BotoesDeLogin } from '../componentes/Entrar'
 import { IdiomaNaEntrada } from '../componentes/EscolherIdioma'
 import desenho from '../logo.svg?raw'
@@ -72,6 +73,7 @@ export function Entrada({ conta, erro = null }: Props) {
               )}
             </div>
           )}
+          {conta.etapa && <DialogoDaEtapa etapa={conta.etapa} />}
           {!conta.abrindo && !conta.entrando && <IdiomaNaEntrada />}
         </main>
       )}

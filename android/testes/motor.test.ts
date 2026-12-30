@@ -57,7 +57,7 @@ function criarCelular() {
   const falhas: string[] = []
   const pedidos: string[] = []
   const estado = {
-    retro: null as { usuario: string; chave: string } | null, visivel: true, vencida: false, semInternet: false, steamId: '1', deOutraConta: false, versao: '0.17.0', semRaridade: false, steamFora: false, sessao: 'sessao-certa', juntar: 0, driveVencido: false, drive: '', perfil: {}, partidas: [] as unknown[], recebidos: [] as unknown[] }
+    retro: null as { usuario: string; chave: string } | null, visivel: true, vencida: false, semInternet: false, steamId: '1', deOutraConta: false, versao: '0.17.0', semRaridade: false, steamFora: false, sessao: 'sessao-certa', juntar: 0, driveVencido: false, duasEtapas: false, drive: '', perfil: {}, partidas: [] as unknown[], recebidos: [] as unknown[] }
 
   const siteDoRetro = criarRetro()
   const responder = (url: URL, opcoes?: RequestInit): unknown => {
@@ -87,7 +87,13 @@ function criarCelular() {
       const { codigo, verificador } = JSON.parse(String(opcoes?.body))
       const desafio = createHash('sha256').update(verificador).digest('base64url')
       const certo = codigo === 'certo' && desafio === paginas.at(-1)?.searchParams.get('desafio')
+      if (certo && estado.duasEtapas) return Response.json({ erro: 'Atualize.', etapa: { bilhete: 'b', meio: 'email', para: 'a•••@x.com', aviso: null } }, { status: 403 })
       return certo ? { token: (estado.sessao = 'sessao-certa') } : null
+    }
+    if (caminho === '/sessao/etapa/codigo') return { ok: true }
+    if (caminho === '/sessao/etapa') {
+      const { bilhete, codigo } = JSON.parse(String(opcoes?.body))
+      return bilhete === 'b' && codigo === '654321' ? { token: (estado.sessao = 'sessao-certa') } : null
     }
     if (caminho === '/eu/logins') {
       const { codigo, juntar } = JSON.parse(String(opcoes?.body))
@@ -262,6 +268,38 @@ describe('login', () => {
     await motor.receberRetorno(`${RETORNO}?codigo=errado`)
     expect(aparelho.falhas).toEqual(['O login venceu.'])
     expect(await motor.verConta()).toMatchObject({ nome: null, entrando: false })
+  })
+})
+
+describe('verificação em duas etapas', () => {
+  it('espera o código, mesmo que o Android feche o Kymera no meio', async () => {
+    aparelho.estado.duasEtapas = true
+    const motor = aparelho.abrir()
+    await motor.entrar('steam')
+    await motor.receberRetorno(`${RETORNO}?codigo=certo`)
+    expect(aparelho.falhas).toEqual([])
+    const etapa = { meio: 'email', para: 'a•••@x.com', aviso: null }
+    expect(await motor.verConta()).toMatchObject({ nome: null, entrando: false, abrindo: false, etapa })
+
+    const outro = aparelho.abrir()
+    expect((await outro.verConta()).etapa).toEqual(etapa)
+    expect((await outro.confirmarEtapa('000000')).ok).toBe(false)
+    expect(await outro.pedirCodigoDaEtapa()).toEqual({ ok: true })
+    expect(await outro.confirmarEtapa('654321')).toEqual({ ok: true })
+    expect(await outro.verConta()).toMatchObject({ nome: 'Ana', etapa: null })
+    expect(aparelho.disco.has('etapa')).toBe(false)
+  })
+
+  it('esquece a etapa cancelada ou velha', async () => {
+    aparelho.estado.duasEtapas = true
+    const motor = aparelho.abrir()
+    await motor.entrar('steam')
+    await motor.receberRetorno(`${RETORNO}?codigo=certo`)
+    aparelho.disco.set('etapa', { ...(aparelho.disco.get('etapa') as object), quando: Date.now() - 11 * 60_000 })
+    expect((await aparelho.abrir().verConta()).etapa).toBeNull()
+    await motor.cancelarEtapa()
+    expect((await motor.verConta()).etapa).toBeNull()
+    expect(aparelho.disco.has('etapa')).toBe(false)
   })
 })
 

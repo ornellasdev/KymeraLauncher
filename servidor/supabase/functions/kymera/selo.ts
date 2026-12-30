@@ -2,7 +2,7 @@ import { Buffer } from 'node:buffer'
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
 
 /** Para que serve o texto assinado. Impede que um código de login seja aceito como sessão. */
-export type Uso = 'estado' | 'codigo' | 'sessao' | 'drive'
+export type Uso = 'estado' | 'codigo' | 'sessao' | 'drive' | 'etapa' | 'prova' | 'autenticador'
 
 /** Assina e confere textos curtos com prazo de validade, sem precisar de banco de dados. */
 export class Selo {

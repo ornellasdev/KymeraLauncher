@@ -11,6 +11,7 @@ import { avisoDeSuspensao, Contas, type NomeDoProvedor, type Variaveis } from '.
 import { rotasDeConversas, type Campainha } from './conversas.ts'
 import type { Despertador } from './despertador.ts'
 import { rotasDoBacklog } from './backlog.ts'
+import { DuasEtapas } from './duas-etapas.ts'
 import { criarDrive, type GoogleDrive } from './drive.ts'
 import type { Carteiro } from './email.ts'
 import { idiomaDe } from './idioma.ts'
@@ -131,6 +132,7 @@ export function criarServidor({
   const icones = new Memoria<Map<string, Icones>>(DIA * 1000)
   const perfil = (id: string) => perfis.obter(id, () => steam.perfil(id))
   const contas = new Contas({ banco, selo, segredo, enderecoPublico, perfil, carteiro, porteiro })
+  const etapas = new DuasEtapas({ banco, selo, segredo, segredoAnterior, carteiro })
   const volta = new URL(`${enderecoPublico}/entrar/volta`)
   /** Página do site que confere se há uma pessoa. */
   const verificar = new URL('/verificar', enderecoPublico)
@@ -300,8 +302,12 @@ export function criarServidor({
     const pessoa = await contas.entrar(login.provedor, login.identidade)
     const conta = await contas.abrir({ pessoa })
     if (conta?.suspensa) throw falha(403, avisoDeSuspensao(conta))
+    const etapa = await etapas.pedir(pessoa, login, idiomaDe(c))
+    // Um aplicativo antigo só mostra o erro.
+    if (etapa) return c.json({ erro: 'Esta conta tem a verificação em duas etapas. Atualize o Kymera para entrar.', etapa }, 403)
     return c.json({ token: contas.criarSessao(pessoa) })
   })
+  app.route('/sessao/etapa', etapas.rotasDeEntrada((pessoa) => contas.criarSessao(pessoa)))
 
   app.use('/eu/*', async (c, next) => {
     const token = /^Bearer (\S+)$/.exec(c.req.header('Authorization') ?? '')?.[1]
@@ -342,6 +348,7 @@ export function criarServidor({
     await album.faxina()
   })
   app.route('/eu', contas.rotas())
+  app.route('/eu/duas-etapas', etapas.rotas())
   app.route('/eu', rotasDeAmigos({ banco, perfil, segredo, campainha, despertador }))
   app.route('/eu', rotasDeConversas({ banco, segredo, campainha, despertador, album, gifs }))
   app.route('/eu', album.rotas)

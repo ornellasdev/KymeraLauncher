@@ -2,6 +2,7 @@ import { Hash, LogIn, Plus, Server } from 'lucide-react'
 import { useState } from 'react'
 import type { CanalNaTela, ServidorNaTela } from '../../../compartilhado/api'
 import { BotoesDoCanal, LateralDoCanal, type Lateral } from '../componentes/Canal'
+import { ProtejaOServidor } from '../componentes/DuasEtapas'
 import { Conversa } from '../componentes/Conversa'
 import { JogosEmComum } from '../componentes/JogosEmComum'
 import { BotaoCriarPartida, ListaDePartidas } from '../componentes/Partidas'
@@ -80,6 +81,7 @@ export function Servidor({ entrou, servidor, amigos, lugar, aoAbrir, aoAdicionar
         <CapaDoServidor servidor={servidor}>
           <OpcoesDoServidor servidor={servidor} aoCriarCanal={aoAbrir} />
         </CapaDoServidor>
+        <ProtejaOServidor dono={servidor.papel === 'dono'} />
         <div className="lugares">
           <CanaisDoServidor servidor={servidor} paginas={['eventos', 'jogos']} aberto={naPagina ? lugar : canal?.id} aoAbrir={aoAbrir} />
         </div>

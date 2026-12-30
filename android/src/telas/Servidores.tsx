@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { CanalNaTela, ServidorNaTela } from '@app/compartilhado/api'
 import { LateralDoCanal, silenciarCanal, type Lateral } from '@app/renderer/src/componentes/Canal'
 import { Conversa } from '@app/renderer/src/componentes/Conversa'
+import { ProtejaOServidor } from '@app/renderer/src/componentes/DuasEtapas'
 import { Novas } from '@app/renderer/src/componentes/ListaAmigos'
 import { JogosEmComum } from '@app/renderer/src/componentes/JogosEmComum'
 import { BotaoCriarPartida, ListaDePartidas } from '@app/renderer/src/componentes/Partidas'
@@ -134,6 +135,7 @@ function PaginaDoServidor({ servidor, amigos, lugar, membros, aoAbrir, aoVoltar,
         <BotaoVoltar aoVoltar={aoVoltar} />
         <OpcoesDoServidor servidor={servidor} aoCriarCanal={aoAbrir} />
       </CapaDoServidor>
+      <ProtejaOServidor dono={servidor.papel === 'dono'} celular />
       <CanaisDoServidor servidor={servidor} paginas={['eventos', 'jogos', 'membros']} aoAbrir={aoAbrir} />
     </>
   )

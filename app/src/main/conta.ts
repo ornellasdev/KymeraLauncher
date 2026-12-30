@@ -11,6 +11,7 @@ import {
   type ConquistaNaTela,
   type Conquistas,
   type ContaNaTela,
+  type EtapaNaTela,
   type LoginNaTela,
   type MudancasDoPerfil,
   type Provedor,
@@ -67,6 +68,11 @@ interface Comprovante {
   verificador: string
 }
 
+/** O login de uma conta com a verificação em duas etapas, que espera o código. */
+export interface EtapaPendente extends EtapaNaTela {
+  bilhete: string
+}
+
 interface ConquistasGuardadas extends Conquistas {
   /** Tempo de jogo quando a consulta foi feita. Se ele mudar, pode haver conquistas novas. */
   minutosJogados: number
@@ -114,7 +120,8 @@ class ErroConta extends Error {
     mensagem: string,
     readonly sessaoVencida = false,
     readonly juntar = false,
-    readonly status?: number
+    readonly status?: number,
+    readonly etapa?: EtapaPendente
   ) {
     super(mensagem)
   }
@@ -148,6 +155,7 @@ export class Conta {
   private email: string | null = null
   /** Login de outra conta, que espera a pessoa decidir se junta as duas. */
   private aJuntar: Comprovante | null = null
+  private etapa: EtapaPendente | null = null
   private buscaDosJogos: NodeJS.Timeout | undefined
 
   constructor(private readonly opcoes: Opcoes) {}
@@ -200,6 +208,7 @@ export class Conta {
       // Os servidores mais antigos só têm a Steam.
       provedores: this.provedores ?? ['steam'],
       humano: this.humano,
+      etapa: this.etapa && { meio: this.etapa.meio, para: this.etapa.para, aviso: this.etapa.aviso },
       logins: perfil?.logins ?? (perfil?.steamId ? [{ provedor: 'steam', rotulo: perfil.nome }] : []),
       semNome: perfil?.semNome ?? false,
       nome: perfil?.nome ?? null,
@@ -299,6 +308,33 @@ export class Conta {
     }
   }
 
+  /** Termina o login com o código do e-mail, do aplicativo autenticador ou com um código reserva. */
+  async confirmarEtapa(codigo: string): Promise<ResultadoLogin> {
+    if (!this.etapa) return { ok: false, erro: 'O login venceu. Tente de novo.' }
+    try {
+      const { bilhete } = this.etapa
+      await this.abrir('/sessao/etapa', { method: 'POST', body: JSON.stringify({ bilhete, codigo }) })
+      return { ok: true }
+    } catch (erro) {
+      return this.falhar(erro)
+    }
+  }
+
+  async pedirCodigoDaEtapa(): Promise<Resultado> {
+    if (!this.etapa) return { ok: false, erro: 'O login venceu. Tente de novo.' }
+    try {
+      await this.pedir('/sessao/etapa/codigo', { method: 'POST', body: JSON.stringify({ bilhete: this.etapa.bilhete }) })
+      return { ok: true }
+    } catch (erro) {
+      return this.falhar(erro)
+    }
+  }
+
+  cancelarEtapa(): void {
+    this.etapa = null
+    this.opcoes.aoMudar()
+  }
+
   async juntar(): Promise<ResultadoLogin> {
     const comprovante = this.aJuntar
     if (!comprovante) return { ok: false, erro: 'O login venceu. Tente de novo.' }
@@ -331,7 +367,7 @@ export class Conta {
     this.aJuntar = null
     const antes = this.guardado
     const pedido = { method: 'POST', body: JSON.stringify({ ...comprovante, ...(juntar && { juntar }) }) }
-    if (!antes) return this.abrir(pedido)
+    if (!antes) return this.abrir('/sessao', pedido)
     try {
       const { token } = await this.pedir<{ token: string }>('/eu/logins', {
         ...pedido,
@@ -346,11 +382,14 @@ export class Conta {
     }
   }
 
-  private async abrir(pedido: RequestInit): Promise<void> {
+  /** Troca o login por uma sessão. Se faltar a segunda etapa, guarda o que ela precisa, e a tela pede o código. */
+  private async abrir(caminho: '/sessao' | '/sessao/etapa', pedido: RequestInit): Promise<void> {
     this.abrindo = true
     this.opcoes.aoMudar()
     try {
-      const { token } = await this.pedir<{ token: string }>('/sessao', pedido)
+      const { token } = await this.pedir<{ token: string }>(caminho, pedido)
+      // O código já foi gasto, mesmo que o perfil não chegue.
+      this.etapa = null
       let faltamJogos = false
       const novo = await this.buscar(token, () => (faltamJogos = true))
       this.abrindo = false
@@ -359,8 +398,10 @@ export class Conta {
       if (faltamJogos) this.insistirNosJogos(token)
     } catch (erro) {
       this.abrindo = false
+      const etapa = erro instanceof ErroConta ? erro.etapa : undefined
+      if (etapa) this.etapa = etapa
       this.opcoes.aoMudar()
-      throw erro
+      if (!etapa) throw erro
     }
   }
 
@@ -392,6 +433,7 @@ export class Conta {
     this.guardado = null
     this.aJuntar = null
     this.email = null
+    this.etapa = null
     this.nivelPronto = false
     clearTimeout(this.buscaDosJogos)
     this.buscaDosJogos = undefined
@@ -557,12 +599,13 @@ export class Conta {
       throw semResposta
     }
     if (resposta.ok) return corpo as T
-    const { erro, juntar } = (corpo ?? {}) as { erro?: unknown; juntar?: unknown }
+    const { erro, juntar, etapa } = (corpo ?? {}) as { erro?: unknown; juntar?: unknown; etapa?: EtapaPendente }
     throw new ErroConta(
       typeof erro === 'string' ? erro : 'O servidor do Kymera falhou.',
       resposta.status === 401,
       juntar === true,
-      resposta.status
+      resposta.status,
+      etapa
     )
   }
 
@@ -605,7 +648,7 @@ export class Conta {
           recebido = true
           try {
             const valor = await aoReceber(codigo)
-            responder(200, 'Tudo certo. Você já pode voltar ao Kymera.')
+            responder(200, this.etapa ? 'Falta um passo. Volte ao Kymera.' : 'Tudo certo. Você já pode voltar ao Kymera.')
             resolver(valor)
           } catch (erro) {
             const juntar = erro instanceof ErroConta && erro.juntar

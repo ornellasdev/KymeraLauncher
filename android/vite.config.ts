@@ -8,7 +8,7 @@ export default defineConfig({
   resolve: {
     alias: { '@app': resolve(import.meta.dirname, '../app/src') },
     // O código de `app/` usa os pacotes desta pasta, para não haver dois Reacts.
-    dedupe: ['react', 'react-dom', 'lucide-react', 'simple-icons']
+    dedupe: ['react', 'react-dom', 'lucide-react', 'simple-icons', 'uqr']
   },
   build: {
     outDir: 'saida',
