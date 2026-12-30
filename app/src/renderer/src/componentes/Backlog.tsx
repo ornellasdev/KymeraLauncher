@@ -14,6 +14,7 @@ import { localidade, t } from '../../../compartilhado/idioma'
 import { chaveDoJogo } from '../../../compartilhado/partida'
 import { usePartidas } from '../usePartidas'
 import { useProtecao } from '../useProtecao'
+import { CampoDoJogo } from './CampoDoJogo'
 import { Dialogo } from './Dialogo'
 import { Capa } from './Imagens'
 import { Texto } from './jogo/Analises'
@@ -246,6 +247,7 @@ function EscreverNoBacklog({ rascunho, aoSalvar, aoFechar }: PropsDeEscrever) {
   const [daLoja, setDaLoja] = useState<string[]>([])
   const nome = jogo.trim()
   const daBiblioteca = useMemo(() => [...new Set(jogos.map((j) => j.nome))].sort((a, b) => a.localeCompare(b, localidade())), [jogos])
+  const sugestoes = useMemo(() => [...new Set([...daBiblioteca, ...daLoja])], [daBiblioteca, daLoja])
   const mudouOJogo = nome !== (rascunho?.jogo ?? '')
 
   useEffect(() => {
@@ -275,24 +277,7 @@ function EscreverNoBacklog({ rascunho, aoSalvar, aoFechar }: PropsDeEscrever) {
   return (
     <Dialogo titulo={rascunho?.id ? t('Editar registro') : t('Registrar no backlog')} confirmar={t('Salvar')} aoConfirmar={salvar} aoFechar={aoFechar}>
       <div className="escrever-no-backlog">
-        <label className="campo">
-          {t('Jogo')}
-          <input
-            list="jogos-do-backlog"
-            value={jogo}
-            onChange={(e) => setJogo(e.target.value)}
-            placeholder={t('Da sua biblioteca, ou outro')}
-            maxLength={120}
-            autoComplete="off"
-            required
-            autoFocus={!rascunho}
-          />
-          <datalist id="jogos-do-backlog">
-            {[...new Set([...daBiblioteca, ...daLoja])].map((n) => (
-              <option key={n} value={n} />
-            ))}
-          </datalist>
-        </label>
+        <CampoDoJogo valor={jogo} sugestoes={sugestoes} aoMudar={setJogo} autoFocus={!rascunho} />
         <div className="situacoes-do-backlog" role="group" aria-label={t('Situação')}>
           {SITUACOES_DO_BACKLOG.map((s) => {
             const { nome, icone: Icone } = SITUACOES[s]
