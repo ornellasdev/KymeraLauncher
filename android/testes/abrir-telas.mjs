@@ -804,7 +804,13 @@ try {
     await pagina.getByText('Zerei em um fim de semana chuvoso.').waitFor()
     await conferir('backlog')
     await pagina.getByRole('button', { name: 'Registrar jogo' }).click()
+    await dialogo.getByLabel('Jogo', { exact: true }).fill('a')
+    await dialogo.getByRole('option').nth(3).waitFor()
+    await conferir('backlog-sugestoes')
+    // Um jogo que nenhuma lista conhece também entra, com o nome que a pessoa escreveu.
     await dialogo.getByLabel('Jogo', { exact: true }).fill('Vila Perdida')
+    await dialogo.getByRole('option', { name: 'Usar “Vila Perdida”' }).click()
+    await dialogo.getByRole('option').first().waitFor({ state: 'detached' })
     await dialogo.getByRole('button', { name: 'Quero jogar' }).click()
     await conferir('backlog-registrar')
     await dialogo.getByRole('button', { name: 'Salvar' }).click()

@@ -859,6 +859,7 @@ export const INGLES = {
   'Publicar convite': 'Post invite',
   'Escolha um jogo': 'Choose a game',
   'Da sua biblioteca, ou outro': 'From your library, or another one',
+  'Usar “{nome}”': 'Use “{nome}”',
   'Nome da partida': 'Match name',
   'Data': 'Date',
   'Horário': 'Time',
