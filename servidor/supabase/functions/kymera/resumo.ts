@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import type { Banco } from './banco.ts'
 import { limpar, UUID, type Variaveis } from './contas.ts'
 
-const PARTES = ['nivel', 'horas', 'jogos', 'jogados', 'conquistas']
+const PARTES = ['nivel', 'horas', 'jogos', 'jogados', 'conquistas', 'backlog']
 const JOGADOS = 6
 const NA_VITRINE = 3
 /** O número do jogo e o arquivo na Steam, ou o caminho no RetroAchievements. O endereço é o aplicativo que monta. */

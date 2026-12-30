@@ -2,6 +2,10 @@ import type { Conquistas, JogoDoRetro, JogoNaTela } from '../../compartilhado/ap
 import { normalizar } from './formato'
 import { localidade } from '../../compartilhado/idioma'
 
+/** O número de um jogo na loja da Steam, se ele veio dela. */
+export const steamDe = (jogo: Pick<JogoNaTela, 'id' | 'origem'> | null): string | null =>
+  jogo?.origem === 'steam' ? jogo.id.slice('steam:'.length) : null
+
 export type Filtro =
   | 'todos'
   | 'instalados'

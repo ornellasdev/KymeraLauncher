@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 import type { JogoNaTela } from '../../../compartilhado/api'
 import { BotaoFavorito } from '../componentes/BotaoFavorito'
 import { BotaoJogar } from '../componentes/BotaoJogar'
+import { BotaoDoBacklog } from '../componentes/Backlog'
 import { RemoverJogo, RenomearJogo } from '../componentes/DialogosJogo'
 import { Arte } from '../componentes/Imagens'
 import { AbasDoJogo, type AbaDoJogo } from '../componentes/jogo/AbasDoJogo'
 import type { JogoDeFora } from '../componentes/jogo/ForaDaBiblioteca'
 import { VerTrailer } from '../componentes/jogo/Midia'
 import { NOMES_DAS_LOJAS, formatarPreco } from '../formato'
+import { steamDe } from '../jogos'
 import { usePagina } from '../usePagina'
 import { usePartidas } from '../usePartidas'
 import { useVoltar } from '../useVoltar'
@@ -75,6 +77,7 @@ export function Jogo({ aoVoltar, aoFalhar, ...quem }: Props) {
             <CalendarPlus aria-hidden size={18} />
             {t('Criar partida')}
           </button>
+          <BotaoDoBacklog jogo={nome} appId={pagina?.appId ?? appId ?? steamDe(jogo)} />
           {jogo && <BotoesDaBiblioteca jogo={jogo} aoFalhar={aoFalhar} />}
         </div>
         {aba === 'geral'

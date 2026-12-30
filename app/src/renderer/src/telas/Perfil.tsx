@@ -19,6 +19,7 @@ import { BordaNivel } from '../componentes/BordaNivel'
 import { NivelCarregando } from '../componentes/Carregando'
 import { CartaoJogo } from '../componentes/CartaoJogo'
 import { ListaVitrine, TodasAsConquistas } from '../componentes/Conquistas'
+import { Backlog } from '../componentes/Backlog'
 import { EditarPerfil } from '../componentes/EditarPerfil'
 import { Fileira } from '../componentes/Fileira'
 import { Arte } from '../componentes/Imagens'
@@ -66,6 +67,7 @@ export function Perfil(props: Props) {
 
 const ABAS = [
   { id: 'geral', nome: t('Visão geral') },
+  { id: 'backlog', nome: t('Backlog') },
   { id: 'jogos', nome: t('Jogos') },
   { id: 'conquistas', nome: t('Conquistas') },
   { id: 'atividade', nome: t('Atividade') },
@@ -161,6 +163,7 @@ function PerfilConectado(props: Props & { nome: string }) {
           </section>
         </div>
       )}
+      {aba === 'backlog' && <Backlog amigo={null} aoAbrir={aoAbrir} aoFalhar={aoFalhar} />}
       {aba === 'jogos' && (
         <ul className="grade todos">
           {jogados.map((jogo) => (

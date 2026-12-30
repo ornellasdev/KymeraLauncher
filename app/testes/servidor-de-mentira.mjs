@@ -242,7 +242,7 @@ export async function criarServidor() {
     if (daAdministracao) return json(daAdministracao)
     const daProtecao = protecao(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo))
     if (daProtecao) return json(daProtecao)
-    const dosPerfis = perfis(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo))
+    const dosPerfis = perfis(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo), url.searchParams)
     if (dosPerfis) return json(dosPerfis, dosPerfis.erro ? 500 : 200)
     const dasPartidas = await partidas(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo))
     if (dasPartidas) return json(dasPartidas, dasPartidas.erro ? 404 : 200)

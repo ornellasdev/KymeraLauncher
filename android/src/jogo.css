@@ -224,3 +224,14 @@ dialog.janela-de-midia {
 .do-dialogo > .icone {
   margin: -10px -12px 0 0;
 }
+
+/* O backlog, com os botões no tamanho do dedo. */
+.backlog .filtros-do-backlog button,
+.escrever-no-backlog .situacoes-do-backlog button {
+  min-height: 48px;
+}
+
+.backlog .paginas-do-backlog h3 button {
+  min-height: 48px;
+  margin-block: -11px;
+}

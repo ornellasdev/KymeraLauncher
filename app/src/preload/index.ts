@@ -6,6 +6,7 @@ import {
   ACOES_DA_PAGINA,
   ACOES_DA_TELA,
   ACOES_DA_VOZ,
+  ACOES_DO_BACKLOG,
   ACOES_DO_RETRO,
   ACOES_DOS_ANEXOS,
   ACOES_DOS_MODS,
@@ -19,6 +20,7 @@ import {
   type ApiDaPagina,
   type ApiDaTela,
   type ApiDaVoz,
+  type ApiDoBacklog,
   type ApiDoRetro,
   type ApiDosAnexos,
   type ApiDosMods,
@@ -89,6 +91,10 @@ const protecao = Object.fromEntries(
 const perfis = Object.fromEntries(
   ACOES_DOS_PERFIS.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.perfis, acao, ...dados)])
 ) as unknown as ApiDosPerfis
+
+const backlog = Object.fromEntries(
+  ACOES_DO_BACKLOG.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.backlog, acao, ...dados)])
+) as unknown as ApiDoBacklog
 
 const partidas = Object.fromEntries(
   ACOES_DAS_PARTIDAS.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.partidas, acao, ...dados)])
@@ -175,6 +181,7 @@ const api: ApiKymera = {
   administracao,
   protecao,
   perfis,
+  backlog,
   pagina,
   mods,
   retro,

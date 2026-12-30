@@ -1,4 +1,5 @@
-# 0.50.1
+# 0.51.0
 
-- Backups no longer store only steam_autocloud.vdf, a Steam Cloud file, in place of the save. This happened in Borderlands 4 and could happen in other games. If the save is in a folder with another number, Kymera now finds it.
-- An old copy that only has that file can no longer be restored, so it doesn't remove your save.
+- Your profile now has a game backlog. Mark what you want to play, what you are playing, beat, got the platinum in, put on hold or dropped, with the date, and write about each game. The same game can have several entries.
+- The "Add to backlog" button is also on each game's page, even for games outside your library.
+- Your friends can read your backlog. To hide it, open Settings, "Data and privacy". What you mark there does not change your achievements or your level.

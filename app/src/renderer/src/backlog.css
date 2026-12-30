@@ -1,0 +1,196 @@
+/* O backlog de jogos, no perfil do computador e do celular. */
+.backlog {
+  max-width: 900px;
+  margin-top: 22px;
+}
+
+.backlog > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.filtros-do-backlog {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.filtros-do-backlog button {
+  min-height: 36px;
+  padding: 5px 14px;
+  border: 1px solid var(--linha);
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+.filtros-do-backlog button[aria-pressed='true'] {
+  border-color: transparent;
+  background: rgb(123 243 187 / 0.16);
+  color: var(--destaque);
+}
+
+.filtros-do-backlog span {
+  margin-left: 2px;
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.paginas-do-backlog {
+  margin-top: 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.paginas-do-backlog > li {
+  display: grid;
+  grid-template-columns: 48px 76px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 18px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--linha);
+}
+
+.paginas-do-backlog time {
+  display: grid;
+  justify-items: center;
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.paginas-do-backlog time strong {
+  color: var(--texto);
+  font-size: 1.625rem;
+  line-height: 1.15;
+}
+
+.paginas-do-backlog .capa {
+  width: 76px;
+  border-radius: 8px;
+  font-size: 0.6875rem;
+}
+
+.paginas-do-backlog > li > div {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.paginas-do-backlog h3 {
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.paginas-do-backlog h3 button {
+  padding: 0;
+  font-weight: inherit;
+  text-align: left;
+}
+
+.paginas-do-backlog h3 button:hover {
+  color: var(--destaque);
+}
+
+.acoes-do-registro {
+  display: flex;
+  gap: 4px;
+}
+
+/* A cor de cada situação, na etiqueta e no botão de escolher. */
+.situacao-no-backlog,
+.situacoes-do-backlog button {
+  --cor: #8fc7ff;
+}
+
+:is(.situacao-no-backlog, .situacoes-do-backlog button).jogando {
+  --cor: #7bf3bb;
+}
+
+:is(.situacao-no-backlog, .situacoes-do-backlog button).zerei {
+  --cor: #ffd479;
+}
+
+:is(.situacao-no-backlog, .situacoes-do-backlog button).platinei {
+  --cor: #d3b8ff;
+}
+
+:is(.situacao-no-backlog, .situacoes-do-backlog button).pausei {
+  --cor: #c3c9d3;
+}
+
+:is(.situacao-no-backlog, .situacoes-do-backlog button).larguei {
+  --cor: #ff9187;
+}
+
+.situacao-no-backlog {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--cor);
+  font-weight: 650;
+}
+
+.escrever-no-backlog {
+  display: grid;
+  gap: 16px;
+}
+
+.escrever-no-backlog .campo > input {
+  width: 100%;
+  min-width: 0;
+}
+
+.situacoes-do-backlog {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.situacoes-do-backlog button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 6px 4px;
+  border: 1px solid #3a404b;
+  border-radius: 10px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.situacoes-do-backlog svg {
+  flex: none;
+}
+
+.situacoes-do-backlog button[aria-pressed='true'] {
+  border-color: var(--cor);
+  background: color-mix(in srgb, var(--cor) 14%, transparent);
+  color: var(--cor);
+}
+
+@media (max-width: 480px) {
+  .situacoes-do-backlog {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .paginas-do-backlog > li {
+    grid-template-columns: 38px 60px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .paginas-do-backlog .capa {
+    width: 60px;
+  }
+
+  .acoes-do-registro {
+    grid-column: 3;
+  }
+}

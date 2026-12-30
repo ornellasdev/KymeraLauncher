@@ -26,7 +26,34 @@ export function criarPerfis(amigo) {
     }
   }
   let escondidas = []
-  const responder = (metodo, caminho, corpo) => {
+  // O backlog da própria pessoa muda com o uso, e o do amigo é fixo.
+  const linha = (id, jogo, appId, situacao, dia, texto = '', spoiler = false) => ({ id, jogo, appId, situacao, dia, texto, spoiler })
+  const meu = []
+  const doAmigo = [
+    linha(3, 'Farol', '100', 'platinei', '2026-12-20', 'Todas as conquistas! A última foi a mais difícil.'),
+    linha(2, 'Farol', '100', 'zerei', '2026-12-11', 'O faroleiro era o irmão dela.', true),
+    linha(1, 'Crônicas do Vale Esquecido: Edição Definitiva de Aniversário', null, 'quero', '2026-12-02')
+  ]
+  const verBacklog = (registros, situacao) => {
+    const vistos = new Set()
+    const atuais = registros.filter((r) => !vistos.has(r.jogo) && vistos.add(r.jogo))
+    const quantos = {}
+    for (const r of atuais) quantos[r.situacao] = (quantos[r.situacao] ?? 0) + 1
+    return { total: registros.length, quantos, registros: situacao ? atuais.filter((r) => r.situacao === situacao) : registros }
+  }
+  const responder = (metodo, caminho, corpo, busca) => {
+    if (/^\/backlog(\/|$)/.test(caminho)) {
+      const id = Number(caminho.split('/')[2])
+      const i = meu.findIndex((r) => r.id === id)
+      if (metodo === 'GET') return verBacklog(meu, busca?.get('situacao'))
+      if (metodo === 'POST') meu.push({ ...corpo, id: Math.max(0, ...meu.map((r) => r.id)) + 1 })
+      else if (metodo === 'PUT') meu[i] = { ...corpo, id }
+      else meu.splice(i, 1)
+      meu.sort((a, b) => b.dia.localeCompare(a.dia) || b.id - a.id)
+      return { ok: true }
+    }
+    const doBacklog = /^\/amigos\/([^/]+)\/backlog$/.exec(caminho)?.[1]
+    if (doBacklog) return verBacklog(doBacklog === amigo ? doAmigo : [], busca?.get('situacao'))
     if (caminho === '/resumo') {
       if (metodo === 'GET') return { escondidas }
       responder.enviados.push(corpo)
@@ -43,5 +70,5 @@ export function criarPerfis(amigo) {
     return pedido === amigo ? responder.doAmigo : { fundo: null, resumo: null }
   }
   /** O que o servidor entrega do amigo. O teste troca para esconder partes. */
-  return Object.assign(responder, { enviados: [], cheio, doAmigo: cheio, redesPublicas: {} })
+  return Object.assign(responder, { enviados: [], backlog: meu, cheio, doAmigo: cheio, redesPublicas: {} })
 }
