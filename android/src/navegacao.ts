@@ -9,7 +9,7 @@ export type CategoriaDoCelular = 'conta' | 'privacidade' | 'bloqueios' | 'ativid
 
 export interface Lugar {
   tela: Tela
-  /** Página aberta por cima da tela: um jogo, uma conversa, o perfil de um amigo, um servidor, os saves, o backlog, as configurações, a administração, as partidas ou os jogos em comum. */
+  /** Página aberta por cima da tela: um jogo, uma conversa, o perfil de um amigo, um servidor, os saves, o backlog, as configurações, a ajuda, a administração, as partidas ou os jogos em comum. */
   aberto:
     | { tipo: 'jogo'; id: string }
     /** Um jogo da loja da Steam. */
@@ -18,6 +18,7 @@ export interface Lugar {
     | { tipo: 'configuracoes'; categoria?: CategoriaDoCelular }
     | { tipo: 'saves' }
     | { tipo: 'backlog' }
+    | { tipo: 'ajuda' }
     | { tipo: 'administracao' }
     | { tipo: 'partidas' }
     | { tipo: 'comuns' }
@@ -99,6 +100,7 @@ export function useNavegacao() {
     ),
     abrirConfiguracoes: (categoria?: CategoriaDoCelular) => setLugar((l) => ({ ...l, aberto: { tipo: 'configuracoes', categoria } })),
     abrirAdministracao: () => setLugar((l) => ({ ...l, aberto: { tipo: 'administracao' } })),
+    abrirAjuda: () => setLugar((l) => ({ ...l, aberto: { tipo: 'ajuda' } })),
     abrirPartidas: () => setLugar((l) => ({ ...l, aberto: { tipo: 'partidas' } })),
     abrirComuns: () => setLugar((l) => ({ ...l, aberto: { tipo: 'comuns' } })),
     abrirBacklog: () => setLugar((l) => ({ ...l, aberto: { tipo: 'backlog' } })),

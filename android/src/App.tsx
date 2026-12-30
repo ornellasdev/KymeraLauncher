@@ -1,6 +1,8 @@
 import { House, LibraryBig, Server, UserRound, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PREFIXO_RETRO, type NovidadesNaTela } from '@app/compartilhado/api'
+import type { DestinoDaAjuda } from '@app/compartilhado/ajuda'
+import { Ajuda } from '@app/renderer/src/componentes/Ajuda'
 import { Backlog } from '@app/renderer/src/componentes/Backlog'
 import { JogosEmComum } from '@app/renderer/src/componentes/JogosEmComum'
 import { ListaDePartidas, ProvedorDePartidas } from '@app/renderer/src/componentes/Partidas'
@@ -91,7 +93,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
   usePublicarPerfil({ conta, jogos, retro, colecao })
   const servidores = useServidores()
   const alertas = useAlertasDaConta(conta?.nome != null)
-  const { lugar, voltar, irPara, abrirJogo, abrirJogoDeFora, abrirConversa, abrirPerfilDoAmigo, abrirServidor, abrirConfiguracoes, abrirSaves, abrirBacklog, abrirAdministracao, abrirPartidas, abrirComuns } = useNavegacao()
+  const { lugar, voltar, irPara, abrirJogo, abrirJogoDeFora, abrirConversa, abrirPerfilDoAmigo, abrirServidor, abrirConfiguracoes, abrirSaves, abrirBacklog, abrirAjuda, abrirAdministracao, abrirPartidas, abrirComuns } = useNavegacao()
   const [nomeAdiado, setNomeAdiado] = useState(false)
   const atualizacao = useAtualizacao()
   const janela = useJanelaDaAtualizacao(atualizacao)
@@ -219,6 +221,32 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
     else if (servidor) abrirServidor(servidor, onde.canal)
   }
 
+  const abrirDaAjuda = (destino: DestinoDaAjuda) => {
+    switch (destino) {
+      case 'novo-servidor':
+        irPara('servidores')
+        return setAdicionando({ convite: null })
+      case 'partidas':
+        return abrirPartidas()
+      case 'saves':
+        return abrirSaves()
+      case 'backlog':
+        return abrirBacklog()
+      case 'biblioteca':
+      case 'amigos':
+      case 'conquistas':
+      case 'perfil':
+        return irPara(destino)
+      case 'conta':
+      case 'privacidade':
+      case 'atividade':
+        return abrirConfiguracoes(destino)
+      case 'overlay':
+        // Só existe no computador.
+        return
+    }
+  }
+
   return (
     <ContextoDosServidores value={{ servidores, abrirServidor }}>
     <ContextoDoPerfilDoAmigo value={abrirPerfilDoAmigo}>
@@ -255,6 +283,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
             abrirConquistas={() => irPara('conquistas')}
             abrirSaves={abrirSaves}
             abrirBacklog={abrirBacklog}
+            abrirAjuda={abrirAjuda}
           />
         )}
       </main>
@@ -308,6 +337,12 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
           <Backlog amigo={null} aoAbrir={abrirJogo} aoFalhar={setErro} />
         </main>
       )}
+      {aberto?.tipo === 'ajuda' && (
+        <main>
+          <Cabecalho titulo={t('Ajuda e tutoriais')} aoVoltar={voltar} />
+          <Ajuda celular aoIr={abrirDaAjuda} />
+        </main>
+      )}
       {aberto?.tipo === 'saves' && (
         <main>
           <Saves motor={motor} jogos={jogos} aoVoltar={voltar} aoFalhar={setErro} />
@@ -330,6 +365,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
             abrirAtualizacao={janela.abrir}
             abrirNovidades={() => void motor.verNovidades().then(setNovidades)}
             abrirAdministracao={abrirAdministracao}
+            abrirAjuda={abrirAjuda}
             aoVoltar={voltar}
             aoSair={() => irPara('inicio')}
             aoFalhar={setErro}

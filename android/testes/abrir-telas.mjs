@@ -891,6 +891,15 @@ try {
     }
     await pagina.getByText('Aparência').waitFor()
     await conferir('configuracoes')
+    await abrirCategoria('Ajuda')
+    await pagina.getByText('Trazer os seus jogos').click()
+    await conferir('ajuda')
+    await pagina.getByRole('searchbox', { name: 'Procurar na ajuda' }).fill('autenticador')
+    await pagina.getByText('Trazer os seus jogos').waitFor({ state: 'detached' })
+    await pagina.getByText('Proteger a sua conta').click()
+    await pagina.getByRole('button', { name: 'Abrir Conta' }).click()
+    await pagina.getByRole('button', { name: 'Ligar Google' }).waitFor()
+    await pagina.getByRole('button', { name: 'Voltar' }).click()
     // A busca acha a categoria pelo que há dentro dela, sem os acentos.
     await pagina.getByRole('searchbox').fill('camera')
     await pagina.getByText('Aparência').waitFor({ state: 'detached' })
@@ -1007,6 +1016,10 @@ try {
       await aba(rotulo).click()
       await conferirIngles(rotulo.toLowerCase())
     }
+    await pagina.getByRole('button', { name: 'Help and tutorials' }).click()
+    await pagina.evaluate(() => document.querySelectorAll('.ajuda details').forEach((d) => (d.open = true)))
+    await conferirIngles('ajuda')
+    await pagina.getByRole('button', { name: 'Back', exact: true }).click()
     await pagina.getByRole('button', { name: 'Settings' }).click()
     await conferirIngles('configuracoes')
     for (const categoria of ['Account', 'Data and privacy', 'Activity', 'Notifications', 'Appearance', 'Voice and video', 'About and updates', 'Language']) {

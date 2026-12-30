@@ -172,7 +172,8 @@ main {
   color: var(--destaque);
 }
 
-.lateral .icone:last-child {
+/* A ajuda e as configurações ficam embaixo. */
+.lateral .icone:nth-last-child(2) {
   margin-top: auto;
 }
 

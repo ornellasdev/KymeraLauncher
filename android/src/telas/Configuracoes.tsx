@@ -1,4 +1,4 @@
-import { Activity, Bell, ChevronRight, Info, Languages, Mic, Palette, Search, ShieldCheck, UserRound, UserRoundX, Wrench } from 'lucide-react'
+import { Activity, Bell, ChevronRight, CircleHelp, Info, Languages, Mic, Palette, Search, ShieldCheck, UserRound, UserRoundX, Wrench } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { version } from '../../../app/package.json'
 import { PARTES_DO_PERFIL, type AtualizacaoNaTela, type ContaNaTela } from '@app/compartilhado/api'
@@ -56,6 +56,7 @@ interface Props {
   abrirAtualizacao: () => void
   abrirNovidades: () => void
   abrirAdministracao: () => void
+  abrirAjuda: () => void
   aoVoltar: () => void
   aoSair: () => void
   aoFalhar: (erro: string) => void
@@ -64,13 +65,14 @@ interface Props {
 const temVersaoNova = (atualizacao: AtualizacaoNaTela | null) => ['disponivel', 'baixando', 'pronta'].includes(atualizacao?.estado ?? '')
 
 export function Configuracoes(props: Props) {
-  const { motor, conta, atualizacao, categoria, abrirCategoria, abrirAdministracao, aoVoltar, aoSair, aoFalhar } = props
+  const { motor, conta, atualizacao, categoria, abrirCategoria, abrirAdministracao, abrirAjuda, aoVoltar, aoSair, aoFalhar } = props
   const [busca, setBusca] = useState('')
-  const grupos: GrupoDeCategorias<CategoriaDoCelular | 'administracao'>[] = [
+  const grupos: GrupoDeCategorias<CategoriaDoCelular | 'administracao' | 'ajuda'>[] = [
     ...GRUPOS,
     {
       nome: 'Kymera',
       categorias: [
+        { id: 'ajuda', nome: t('Ajuda'), icone: CircleHelp, partes: [t('Tutoriais'), t('Perguntas frequentes')], palavras: 'faq' },
         {
           id: 'sobre',
           nome: t('Sobre e atualizações'),
@@ -139,7 +141,7 @@ export function Configuracoes(props: Props) {
         <section key={grupo} className="categorias" aria-label={grupo}>
           <h2>{grupo}</h2>
           {categorias.map(({ id, nome, icone: Icone, partes, aviso }) => (
-            <button key={id} type="button" onClick={() => (id === 'administracao' ? abrirAdministracao() : abrirCategoria(id))}>
+            <button key={id} type="button" onClick={() => (id === 'administracao' ? abrirAdministracao() : id === 'ajuda' ? abrirAjuda() : abrirCategoria(id))}>
               <Icone aria-hidden size={22} />
               <span>
                 <strong>{nome}</strong>

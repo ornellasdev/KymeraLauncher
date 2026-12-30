@@ -1,5 +1,5 @@
-# 0.52.0
+# 0.53.0
 
-- Agora dá para ligar a verificação em duas etapas. Depois do login, o Kymera pede um código, para ninguém entrar na sua conta só com a sua senha da Steam ou do Google. Ligue em Configurações, "Conta".
-- São duas opções: um código por e-mail, a proteção básica, ou o Google Authenticator e outros aplicativos autenticadores, a mais alta. Se você é dono de um servidor, prefira o aplicativo.
-- Ao ligar, guarde os códigos reserva. Eles abrem a sua conta se você perder o celular ou o e-mail.
+- O Kymera agora tem uma tela de Ajuda, com tutoriais passo a passo e respostas para as dúvidas mais comuns. No computador, ela fica no ponto de interrogação, na barra da esquerda. No celular, em Perfil e em Configurações.
+- Os tutoriais ensinam a trazer os jogos, adicionar amigos, ligar, transmitir a tela, criar um servidor, guardar os saves, proteger a conta e mais. Cada um tem um botão que leva à tela certa.
+- A busca da Ajuda acha a resposta por qualquer palavra.

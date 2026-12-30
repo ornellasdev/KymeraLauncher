@@ -1214,6 +1214,22 @@ try {
   await botao(pagina, 'Aparecer online').click()
   await esperarPresenca({ estado: 'online', jogo: null }, { estado: 'ausente', jogo: null })
 
+  // A ajuda acha pelo texto dos passos, sem acentos, e leva à tela de que o tutorial fala.
+  await botao(pagina, 'Ajuda').click()
+  await titulo(pagina, 'Ajuda e tutoriais')
+  await pagina.getByText('Trazer os seus jogos').click()
+  await foto('ajuda')
+  await pagina.getByText('Usar o overlay durante o jogo').click()
+  await botao(pagina, 'Abrir Overlay').click()
+  await pagina.getByRole('heading', { name: 'Prévia no jogo' }).waitFor()
+  await botao(pagina, 'Ajuda').click()
+  const buscaDaAjuda = pagina.getByRole('searchbox', { name: 'Procurar na ajuda' })
+  await buscaDaAjuda.fill('autenticador')
+  await pagina.getByText('Trazer os seus jogos').waitFor({ state: 'detached' })
+  await pagina.getByText('Proteger a sua conta').click()
+  await botao(pagina, 'Abrir Conta').click()
+  await titulo(pagina, 'Conta')
+
   // A música só é lida e contada aos amigos com a opção ligada. Aqui não há um Spotify aberto.
   const caixaDaMusica = (checked) =>
     pagina.getByRole('switch', { name: /^Mostrar a música que estou ouvindo/, checked })
