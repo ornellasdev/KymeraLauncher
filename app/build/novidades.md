@@ -1,5 +1,5 @@
-# 0.53.0
+# 0.54.0
 
-- O Kymera agora tem uma tela de Ajuda, com tutoriais passo a passo e respostas para as dúvidas mais comuns. No computador, ela fica no ponto de interrogação, na barra da esquerda. No celular, em Perfil e em Configurações.
-- Os tutoriais ensinam a trazer os jogos, adicionar amigos, ligar, transmitir a tela, criar um servidor, guardar os saves, proteger a conta e mais. Cada um tem um botão que leva à tela certa.
-- A busca da Ajuda acha a resposta por qualquer palavra.
+- Conheça o Kymera Guard. O seu celular passa a proteger a sua conta: quando alguém entra nela, ele pergunta se é você, e basta tocar no número que aparece na tela do login. Se não for você, toque em "Não sou eu", e ninguém entra.
+- O Kymera Guard também mostra um código que muda a cada 30 segundos e funciona sem internet, mesmo depois de você sair da conta no celular.
+- Para ligar, abra o Kymera no celular, em Configurações, "Conta". Guarde os códigos reserva: eles abrem a sua conta se você perder o celular. O Google Authenticator e o código por e-mail continuam disponíveis.

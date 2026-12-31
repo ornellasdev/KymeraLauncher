@@ -1,5 +1,5 @@
 import { LoaderCircle } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { ContaNaTela } from '../../../compartilhado/api'
 import { SeloAlpha } from '../componentes/Alpha'
 import { DialogoDaEtapa } from '../componentes/DuasEtapas'
@@ -22,10 +22,12 @@ interface Props {
   conta: ContaNaTela | null
   /** O que não deu certo fora daqui, como a volta do navegador no celular. */
   erro?: string | null
+  /** O que só o celular tem, embaixo das formas de entrar. */
+  children?: ReactNode
 }
 
 /** A única tela de quem não entrou na conta, no computador e no celular. */
-export function Entrada({ conta, erro = null }: Props) {
+export function Entrada({ conta, erro = null, children }: Props) {
   const [falha, setFalha] = useState<string | null>(null)
   return (
     <div className="entrada">
@@ -71,6 +73,7 @@ export function Entrada({ conta, erro = null }: Props) {
                   {falha ?? erro}
                 </p>
               )}
+              {children}
             </div>
           )}
           {conta.etapa && <DialogoDaEtapa etapa={conta.etapa} />}

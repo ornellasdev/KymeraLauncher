@@ -1,6 +1,7 @@
 import type { Resultado } from '@app/compartilhado/api'
 import { idioma, t } from '@app/compartilhado/idioma'
-import type { EtapaPendente, Resposta } from '@app/main/conta'
+import type { EtapaPendente } from '@app/compartilhado/etapa'
+import type { Resposta } from '@app/main/conta'
 import type { Partes } from './tipos'
 
 export class ErroServidor extends Error {

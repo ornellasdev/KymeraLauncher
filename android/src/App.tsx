@@ -28,6 +28,7 @@ import type { SalaAberta } from '@app/renderer/src/voz/chamada'
 import { PainelDeAdministracao } from '@app/renderer/src/componentes/PainelDeAdministracao'
 import { Carregando } from '@app/renderer/src/componentes/Carregando'
 import { ChamadaRecebida, PainelDeVoz } from '@app/renderer/src/componentes/Voz'
+import { BotaoDosCodigos, PedidosDoGuard } from '@app/renderer/src/componentes/Guard'
 import { Entrada } from '@app/renderer/src/telas/Entrada'
 import { Novas } from '@app/renderer/src/componentes/ListaAmigos'
 import { DialogoAdicionarServidor } from '@app/renderer/src/componentes/AdicionarServidor'
@@ -188,7 +189,9 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
   if (conta.nome === null) {
     return (
       <>
-        <Entrada conta={conta} erro={erro} />
+        <Entrada conta={conta} erro={erro}>
+          <BotaoDosCodigos guard={motor.guard} />
+        </Entrada>
         {versoes}
       </>
     )
@@ -310,6 +313,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
       {aberto?.tipo === 'servidor' && (
         <main key={`${aberto.id} ${aberto.canal}`} className={lendo ? 'com-conversa' : undefined}>
           <Servidor
+            guard={motor.guard}
             servidor={servidores.find((s) => s.id === aberto.id)}
             amigos={amigos?.amigos.map((a) => a.id) ?? []}
             lugar={aberto.canal}
@@ -423,6 +427,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
         </div>
       )}
       {aviso}
+      <PedidosDoGuard guard={motor.guard} />
       <Janelinha />
     </div>
     </ProvedorDePartidas>

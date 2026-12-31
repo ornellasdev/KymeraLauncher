@@ -190,7 +190,7 @@ function Conta({ motor, conta, aoSair, aoFalhar }: Pick<Props, 'motor' | 'conta'
       </section>
       <section className="opcao grupo" aria-label={t('Verificação em duas etapas')}>
         <h2>{t('Verificação em duas etapas')}</h2>
-        <DuasEtapas celular />
+        <DuasEtapas celular guard={motor.guard} />
       </section>
       <div className="opcao">
         <span>

@@ -1,8 +1,11 @@
-import { createHash, createHmac, randomInt } from 'node:crypto'
+import { Buffer } from 'node:buffer'
+import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { Hono } from 'hono'
 import type { Banco } from './banco.ts'
 import { criarCifra } from './cifra.ts'
-import { RECUSAS_EMAIL, sortearCodigo, type NomeDoProvedor, type Variaveis } from './contas.ts'
+import { limpar, RECUSAS_EMAIL, sortearCodigo, UUID, type NomeDoProvedor, type Variaveis } from './contas.ts'
+import { canalDaPessoa, type Campainha } from './conversas.ts'
+import { acordarPessoa, type Despertador } from './despertador.ts'
 import { lerEmail, type Carteiro, type UsoDoCodigo } from './email.ts'
 import { idiomaDe, type Idioma } from './idioma.ts'
 import type { Identidade } from './provedores.ts'
@@ -16,6 +19,9 @@ interface Etapas {
   chave: string | null
   reservas: number
   dono: boolean
+  /** O celular do Kymera Guard, se a chave estiver em um. */
+  guard: string | null
+  aparelho: string | null
 }
 
 /** O que o aplicativo precisa para pedir o código que falta. */
@@ -27,13 +33,22 @@ interface EtapaPendente {
   para: string | null
   /** Por que o código não foi enviado agora. */
   aviso: string | null
+  /**
+   * Só no Kymera Guard. O `id` diz ao próprio celular que a chave está nele, e `numero` é o que a pessoa toca no celular
+   * para aprovar. Sem número, só o código serve.
+   */
+  guard?: { id: string; numero: number | null }
 }
 
 const VALIDADE = 10 * 60
 const QUANTAS_RESERVAS = 8
+/** Quantos números o celular mostra para a pessoa achar o da tela do login. */
+const QUANTAS_OPCOES = 3
+const LETRAS_NO_APARELHO = 60
 const LETRAS_NA_RESERVA = 12
 const VENCEU = 'O login venceu. Tente de novo.'
 const ERRADO = 'Código errado ou vencido. Confira ou peça outro.'
+const PEDIDO_VENCEU = 'Esse pedido de login não vale mais.'
 const JA_LIGADA = 'Confirme a verificação atual antes de mudar.'
 
 const RECUSAS: Record<string, { erro: string; status: 400 | 429 }> = {
@@ -47,6 +62,17 @@ const lerDigitado = (valor: unknown) => (typeof valor === 'string' ? valor.toUpp
 /** O código tem 60 bits sorteados, então o resumo não precisa de um segredo, que um dia pode ser trocado. */
 const resumirReserva = (pessoa: string, codigo: string) => createHash('sha256').update(`${pessoa}.${codigo}`).digest('base64url')
 
+/** Números de dois dígitos, todos diferentes. */
+function sortearNumeros(): number[] {
+  const numeros = new Set<number>()
+  while (numeros.size < QUANTAS_OPCOES) numeros.add(randomInt(10, 100))
+  return [...numeros]
+}
+
+/** O que o celular assina com a chave dele ao responder. Uma sessão aberta em outro aparelho não aprova nada. */
+export const assinarResposta = (chave: string, pedido: string, numero: number | null) =>
+  createHmac('sha256', chave).update(`guard.${pedido}.${numero ?? 'recusar'}`).digest('base64url')
+
 interface Opcoes {
   banco: Banco
   selo: Selo
@@ -54,9 +80,12 @@ interface Opcoes {
   segredoAnterior: string | null
   /** `null` enquanto o envio de e-mails não estiver configurado. */
   carteiro: Carteiro | null
+  /** Avisam o celular de que há um login esperando. */
+  campainha: Campainha | null
+  despertador: Despertador | null
 }
 
-/** A verificação em duas etapas: um código do e-mail ou de um aplicativo autenticador, depois do login. */
+/** A verificação em duas etapas, depois do login: um código do e-mail ou de um aplicativo autenticador, ou o Kymera Guard. */
 export class DuasEtapas {
   readonly #opcoes: Opcoes
   /** A primeira cifra. As outras só abrem. */
@@ -93,10 +122,28 @@ export class DuasEtapas {
     }
   }
 
+  /** Pergunta ao celular do Kymera Guard se é a pessoa que está entrando. */
+  async #perguntar(pessoa: string, guard: string, aparelho: unknown): Promise<EtapaPendente> {
+    const { banco, selo, segredo, campainha, despertador } = this.#opcoes
+    const opcoes = sortearNumeros()
+    const numero = opcoes[randomInt(opcoes.length)]!
+    const de = aparelho === 'computador' || aparelho === 'celular' ? aparelho : null
+    const pedido: string | null = await banco('pedir_entrada', { p_eu: pessoa, p_numero: numero, p_opcoes: opcoes, p_de: de })
+    if (pedido) {
+      await Promise.all([
+        campainha?.tocar([{ canal: canalDaPessoa(segredo, pessoa), dados: { tipo: 'entrada' } }]).catch((erro) => console.error('Campainha:', erro)),
+        acordarPessoa(banco, despertador, pessoa, 'entrada')
+      ])
+    }
+    const bilhete = selo.criar('etapa', { pessoa, ...(pedido && { pedido }) }, VALIDADE)
+    return { bilhete, meio: 'app', para: null, aviso: null, guard: { id: guard, numero: pedido ? numero : null } }
+  }
+
   /** O que falta para entrar, ou `null` se o login já basta. Envia o código de quem usa o e-mail. */
-  async pedir(pessoa: string, login: { provedor: NomeDoProvedor; identidade: Identidade }, idioma: Idioma): Promise<EtapaPendente | null> {
-    const { meio, email } = await this.#ver(pessoa)
+  async pedir(pessoa: string, login: { provedor: NomeDoProvedor; identidade: Identidade }, idioma: Idioma, aparelho?: unknown): Promise<EtapaPendente | null> {
+    const { meio, email, guard } = await this.#ver(pessoa)
     if (!meio) return null
+    if (guard) return this.#perguntar(pessoa, guard, aparelho)
     const bilhete = this.#opcoes.selo.criar('etapa', { pessoa }, VALIDADE)
     if (meio === 'app') return { bilhete, meio, para: null, aviso: null }
     // Um segundo código no mesmo e-mail não provaria mais nada.
@@ -137,15 +184,31 @@ export class DuasEtapas {
 
   /** Rotas de quem passou pela primeira etapa e ainda não tem sessão. */
   rotasDeEntrada(criarSessao: (pessoa: string) => string) {
-    const { selo } = this.#opcoes
+    const { banco, selo } = this.#opcoes
     const app = new Hono()
 
     app.post('/', async (c) => {
       const corpo: any = await c.req.json().catch(() => null)
-      const pessoa = selo.ler('etapa', String(corpo?.bilhete ?? ''))?.pessoa
+      const { pessoa, pedido } = selo.ler('etapa', String(corpo?.bilhete ?? '')) ?? {}
       if (!pessoa) return c.json({ erro: VENCEU }, 400)
+      // A pessoa disse no celular que não era ela.
+      if (pedido && (await banco('conferir_entrada', { p_eu: pessoa, p_pedido: pedido, p_usar: false })) === 'recusado') {
+        return c.json({ erro: VENCEU }, 400)
+      }
       const recusa = await this.#conferir(pessoa, corpo.codigo)
-      return recusa ? c.json({ erro: recusa.erro }, recusa.status) : c.json({ token: criarSessao(pessoa) })
+      if (recusa) return c.json({ erro: recusa.erro }, recusa.status)
+      if (pedido) await banco('encerrar_entrada', { p_eu: pessoa, p_pedido: pedido })
+      return c.json({ token: criarSessao(pessoa) })
+    })
+
+    /** O aplicativo pergunta de tempos em tempos se o celular já respondeu. Aprovado, recebe a sessão. */
+    app.post('/guard', async (c) => {
+      const corpo: any = await c.req.json().catch(() => null)
+      const { pessoa, pedido } = selo.ler('etapa', String(corpo?.bilhete ?? '')) ?? {}
+      if (!pessoa || !pedido) return c.json({ situacao: 'venceu' })
+      const situacao = await banco('conferir_entrada', { p_eu: pessoa, p_pedido: pedido, p_usar: true })
+      if (situacao === 'aprovado') return c.json({ token: criarSessao(pessoa) })
+      return c.json({ situacao: situacao === 'usado' ? 'venceu' : situacao })
     })
 
     /** Envia outro código por e-mail. */
@@ -175,8 +238,37 @@ export class DuasEtapas {
     }
 
     app.get('/', async (c) => {
-      const { meio, email, reservas, dono } = await this.#ver((await c.get('conta')()).id)
-      return c.json({ meio, para: email && esconder(email), reservas, dono, email: this.#opcoes.carteiro !== null })
+      const { meio, email, reservas, dono, guard, aparelho } = await this.#ver((await c.get('conta')()).id)
+      return c.json({
+        meio, para: email && esconder(email), reservas, dono, email: this.#opcoes.carteiro !== null,
+        guard: guard && { id: guard, aparelho }
+      })
+    })
+
+    /** Os logins que esperam a resposta do celular. `hora` acerta o relógio dele, de que o código depende. */
+    app.get('/pedidos', async (c) => {
+      const { id } = await c.get('conta')()
+      const { guard } = await this.#ver(id)
+      return c.json({ guard, pedidos: guard ? await banco('ver_pedidos_de_entrada', { p_eu: id }) : [], hora: Date.now() })
+    })
+
+    app.post('/pedidos/:pedido', async (c) => {
+      const corpo: any = await c.req.json().catch(() => null)
+      const { id } = await c.get('conta')()
+      const pedido = c.req.param('pedido').toLowerCase()
+      const numero: unknown = corpo?.numero ?? null
+      if (!UUID.test(pedido) || (numero !== null && !(Number.isInteger(numero) && Number(numero) >= 10 && Number(numero) <= 99))) {
+        return c.json({ erro: PEDIDO_VENCEU }, 400)
+      }
+      const { guard, chave: cifrada } = await this.#ver(id)
+      const chave = guard && this.#abrirChave(id, cifrada!)
+      const esperada = chave && Buffer.from(assinarResposta(chave, pedido, numero as number | null))
+      const recebida = Buffer.from(String(corpo?.assinatura ?? ''))
+      if (!esperada || recebida.length !== esperada.length || !timingSafeEqual(recebida, esperada)) {
+        return c.json({ erro: 'O Kymera Guard não está neste celular.' }, 403)
+      }
+      const situacao = await banco('responder_entrada', { p_eu: id, p_pedido: pedido, p_numero: numero })
+      return situacao ? c.json({ situacao }) : c.json({ erro: PEDIDO_VENCEU }, 409)
     })
 
     /** Envia um código ao e-mail que já está ligado, para confirmar uma mudança. */
@@ -230,10 +322,12 @@ export class DuasEtapas {
       if (!(await podeLigar(id, corpo?.prova))) return c.json({ erro: JA_LIGADA }, 403)
       const chave = sortearChave()
       // A própria pessoa vê a chave na tela, então o pedido não precisa escondê-la.
-      const pedido = selo.criar('autenticador', { pessoa: id, chave }, 2 * VALIDADE)
-      return c.json({ chave, endereco: enderecoDoAutenticador(chave, nome), pedido })
+      const guard = randomUUID()
+      const pedido = selo.criar('autenticador', { pessoa: id, chave, guard }, 2 * VALIDADE)
+      return c.json({ chave, endereco: enderecoDoAutenticador(chave, nome), pedido, guard, hora: Date.now() })
     })
 
+    /** Com `aparelho`, a chave é do Kymera Guard desse celular. */
     app.post('/app/ligar', async (c) => {
       const corpo: any = await c.req.json().catch(() => null)
       const { id } = await c.get('conta')()
@@ -246,7 +340,9 @@ export class DuasEtapas {
       const { reservas, p_reservas } = sortearReservas(id)
       const p_trocar = confirmou(id, corpo.prova)
       const p_chave = this.#cifras[0]!.fechar(pedido.chave!, id)
-      const ligada = await banco('ligar_etapas', { p_eu: id, p_meio: 'app', p_email: null, p_chave, p_passo: passo, p_reservas, p_trocar })
+      const p_aparelho = limpar(corpo.aparelho, LETRAS_NO_APARELHO) || null
+      const p_guard = p_aparelho && pedido.guard!
+      const ligada = await banco('ligar_etapas', { p_eu: id, p_meio: 'app', p_email: null, p_chave, p_passo: passo, p_reservas, p_trocar, p_guard, p_aparelho })
       return ligada ? c.json({ reservas }) : c.json({ erro: JA_LIGADA }, 403)
     })
 

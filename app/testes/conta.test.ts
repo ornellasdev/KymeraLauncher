@@ -290,6 +290,27 @@ it('encerra no servidor a sessão de quem saiu', async () => {
   expect(erros).toHaveBeenCalled()
 })
 
+it('com o Kymera Guard, espera o celular aprovar', async () => {
+  servidor.etapas.meio = 'app'
+  servidor.etapas.guard = { id: 'g', aparelho: 'Galaxy' }
+  const conta = criar(async (e) => void fetch(e))
+  await conta.entrar('steam')
+  expect(conta.naTela().etapa).toEqual({ meio: 'app', para: null, aviso: null, guard: { numero: 47 } })
+  expect(await conta.conferirGuard()).toBe('esperando')
+  servidor.responderPeloCelular('recusado')
+  expect(await conta.conferirGuard()).toBe('recusado')
+  expect(conta.conectada).toBe(false)
+  servidor.responderPeloCelular('aprovado')
+  // Quem cancela enquanto o servidor responde não entra.
+  const tarde = conta.conferirGuard()
+  conta.cancelarEtapa()
+  expect(await tarde).toBe('venceu')
+  expect(conta.conectada).toBe(false)
+  await conta.entrar('steam')
+  expect(await conta.conferirGuard()).toBe('aprovado')
+  expect(conta.naTela()).toMatchObject({ nome: 'Ana', etapa: null })
+})
+
 it('com a verificação em duas etapas, só entra depois do código', async () => {
   servidor.etapas.meio = 'app'
   let pagina = ''
@@ -298,7 +319,8 @@ it('com a verificação em duas etapas, só entra depois do código', async () =
   expect(await conta.entrar('steam')).toEqual({ ok: true })
   await vi.waitFor(() => expect(pagina).toContain('Falta um passo'))
   expect(conta.conectada).toBe(false)
-  expect(conta.naTela()).toMatchObject({ nome: null, abrindo: false, etapa: { meio: 'app', para: null, aviso: null } })
+  expect(conta.naTela()).toMatchObject({ nome: null, abrindo: false, etapa: { meio: 'app', para: null, aviso: null, guard: null } })
+  expect(await conta.conferirGuard()).toBe('venceu')
   expect(JSON.stringify(conta.naTela())).not.toContain('bilhete')
   expect(await conta.confirmarEtapa('000000')).toMatchObject({ ok: false, erro: 'Código errado ou vencido. Confira ou peça outro.' })
   expect(conta.naTela().etapa).not.toBeNull()

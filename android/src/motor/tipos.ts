@@ -1,5 +1,6 @@
 import type {
   AssinaturaNaTela,
+  ApiDoGuard,
   ApiKymera,
   Conquistas,
   LoginNaTela,
@@ -17,6 +18,7 @@ import type { Biblioteca } from './biblioteca'
 import type { Celular } from './celular'
 import type { ConquistasDoCelular } from './conquistas'
 import type { ContaDoCelular } from './conta'
+import type { Guard } from './guard'
 import type { Guarda } from './guarda'
 import type { ApiDosSavesNoCelular, Saves } from './saves'
 import type { Servidor } from './servidor'
@@ -49,6 +51,7 @@ export type ApiDoCelular = Pick<
   | 'editarPerfil'
   | 'confirmarEtapa'
   | 'pedirCodigoDaEtapa'
+  | 'conferirGuard'
   | 'cancelarEtapa'
   | 'etapas'
   | 'juntarContas'
@@ -104,7 +107,7 @@ export type ApiDoCelular = Pick<
   | 'verNovidades'
   | 'novidadesVistas'
   | 'mudarIdioma'
-> & { saves: ApiDosSavesNoCelular }
+> & { saves: ApiDosSavesNoCelular; guard: ApiDoGuard }
 
 export interface JogoDaConta {
   appId: string
@@ -177,6 +180,7 @@ export interface Partes {
   loja: LojaSteam
   /** Entrar, sair, o perfil e a sessão. */
   conta: ContaDoCelular
+  guard: Guard
   biblioteca: Biblioteca
   conquistas: ConquistasDoCelular
   amigos: AmigosDoCelular

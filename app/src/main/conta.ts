@@ -11,7 +11,7 @@ import {
   type ConquistaNaTela,
   type Conquistas,
   type ContaNaTela,
-  type EtapaNaTela,
+  type RespostaDoGuard,
   type LoginNaTela,
   type MudancasDoPerfil,
   type Provedor,
@@ -19,6 +19,7 @@ import {
   type ResultadoConquistas,
   type ResultadoLogin
 } from '../compartilhado/api'
+import { etapaNaTela, type EtapaPendente } from '../compartilhado/etapa'
 import { emParalelo, emPartes } from '../compartilhado/paralelo'
 import { idioma, localidade } from '../compartilhado/idioma'
 import { lerRedes, type QuemVeRedes, type Redes } from '../compartilhado/redes'
@@ -68,10 +69,6 @@ interface Comprovante {
   verificador: string
 }
 
-/** O login de uma conta com a verificação em duas etapas, que espera o código. */
-export interface EtapaPendente extends EtapaNaTela {
-  bilhete: string
-}
 
 interface ConquistasGuardadas extends Conquistas {
   /** Tempo de jogo quando a consulta foi feita. Se ele mudar, pode haver conquistas novas. */
@@ -208,7 +205,7 @@ export class Conta {
       // Os servidores mais antigos só têm a Steam.
       provedores: this.provedores ?? ['steam'],
       humano: this.humano,
-      etapa: this.etapa && { meio: this.etapa.meio, para: this.etapa.para, aviso: this.etapa.aviso },
+      etapa: this.etapa && etapaNaTela(this.etapa),
       logins: perfil?.logins ?? (perfil?.steamId ? [{ provedor: 'steam', rotulo: perfil.nome }] : []),
       semNome: perfil?.semNome ?? false,
       nome: perfil?.nome ?? null,
@@ -313,7 +310,7 @@ export class Conta {
     if (!this.etapa) return { ok: false, erro: 'O login venceu. Tente de novo.' }
     try {
       const { bilhete } = this.etapa
-      await this.abrir('/sessao/etapa', { method: 'POST', body: JSON.stringify({ bilhete, codigo }) })
+      await this.abrir(() => this.pedir('/sessao/etapa', { method: 'POST', body: JSON.stringify({ bilhete, codigo }) }))
       return { ok: true }
     } catch (erro) {
       return this.falhar(erro)
@@ -327,6 +324,30 @@ export class Conta {
       return { ok: true }
     } catch (erro) {
       return this.falhar(erro)
+    }
+  }
+
+  /** Se o celular já respondeu. Uma falha da internet não encerra a espera. */
+  async conferirGuard(): Promise<RespostaDoGuard> {
+    const { etapa } = this
+    if (!etapa?.guard) return 'venceu'
+    let resposta: { token: string } | { situacao: RespostaDoGuard }
+    try {
+      resposta = await this.pedir('/sessao/etapa/guard', { method: 'POST', body: JSON.stringify({ bilhete: etapa.bilhete }) })
+    } catch (erro) {
+      console.error('Kymera Guard:', erro)
+      return 'esperando'
+    }
+    if (!('token' in resposta)) return resposta.situacao
+    // A pessoa cancelou ou entrou com o código enquanto o servidor respondia.
+    if (this.etapa !== etapa) return 'venceu'
+    try {
+      const { token } = resposta
+      await this.abrir(async () => ({ token }))
+      return 'aprovado'
+    } catch (erro) {
+      console.error('Kymera Guard:', erro)
+      return 'venceu'
     }
   }
 
@@ -366,8 +387,11 @@ export class Conta {
   private async concluir(comprovante: Comprovante, juntar = false): Promise<void> {
     this.aJuntar = null
     const antes = this.guardado
+    if (!antes) {
+      const corpo = JSON.stringify({ ...comprovante, aparelho: 'computador' })
+      return this.abrir(() => this.pedir('/sessao', { method: 'POST', body: corpo }))
+    }
     const pedido = { method: 'POST', body: JSON.stringify({ ...comprovante, ...(juntar && { juntar }) }) }
-    if (!antes) return this.abrir('/sessao', pedido)
     try {
       const { token } = await this.pedir<{ token: string }>('/eu/logins', {
         ...pedido,
@@ -383,11 +407,11 @@ export class Conta {
   }
 
   /** Troca o login por uma sessão. Se faltar a segunda etapa, guarda o que ela precisa, e a tela pede o código. */
-  private async abrir(caminho: '/sessao' | '/sessao/etapa', pedido: RequestInit): Promise<void> {
+  private async abrir(pegar: () => Promise<{ token: string }>): Promise<void> {
     this.abrindo = true
     this.opcoes.aoMudar()
     try {
-      const { token } = await this.pedir<{ token: string }>(caminho, pedido)
+      const { token } = await pegar()
       // O código já foi gasto, mesmo que o perfil não chegue.
       this.etapa = null
       let faltamJogos = false

@@ -48,6 +48,11 @@ export interface Celular {
   lerSessao(): Promise<{ sessao: string | null }>
   gravarSessao(dados: { sessao: string }): Promise<void>
   apagarSessao(): Promise<void>
+  /** As chaves do Kymera Guard, cifradas como a sessão. Sair da conta não as apaga. */
+  lerGuard(): Promise<{ guard: string | null }>
+  gravarGuard(dados: { guard: string }): Promise<void>
+  /** Como a pessoa chama este celular, ou o modelo dele. */
+  verAparelho(): Promise<{ nome: string }>
   /** Abre no aplicativo dono do endereço, ou no navegador. */
   abrirFora(dados: { endereco: string }): Promise<void>
   /** Só os jogos instalados pela Play Store. */
@@ -99,6 +104,7 @@ export interface Celular {
 }
 
 const CHAVE_DE_TESTE = 'sessao-de-teste'
+const GUARD_DE_TESTE = 'guard-de-teste'
 
 export const celular = registerPlugin<Celular>('Celular', {
   // Só nos testes de tela, com uma sessão de mentira.
@@ -107,6 +113,9 @@ export const celular = registerPlugin<Celular>('Celular', {
     lerSessao: async () => ({ sessao: localStorage.getItem(CHAVE_DE_TESTE) }),
     gravarSessao: async ({ sessao }: { sessao: string }) => localStorage.setItem(CHAVE_DE_TESTE, sessao),
     apagarSessao: async () => localStorage.removeItem(CHAVE_DE_TESTE),
+    lerGuard: async () => ({ guard: localStorage.getItem(GUARD_DE_TESTE) }),
+    gravarGuard: async ({ guard }: { guard: string }) => localStorage.setItem(GUARD_DE_TESTE, guard),
+    verAparelho: async () => ({ nome: 'Galaxy S24' }),
     abrirFora: async ({ endereco }: { endereco: string }) => void window.open(endereco),
     listarJogos: async () => ({ jogos: JSON.parse(localStorage.getItem('jogos-de-teste') ?? '[]') }),
     abrirJogo: async () => {},

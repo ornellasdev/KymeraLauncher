@@ -68,10 +68,14 @@ Tudo isso só liga com `TURNSTILE_SECRET` salvo, e apagá-lo desliga. A chave se
 
 ### Verificação em duas etapas
 
-Quem quiser protege a conta com um segundo código, em Configurações, "Conta". Há dois meios, um por vez:
+Quem quiser protege a conta com um segundo código, em Configurações, "Conta". Há três meios, um por vez:
 
 - **E-mail:** 6 números enviados a cada login, com as mesmas regras do login por e-mail. É a proteção básica. Quem entra pelo mesmo e-mail que recebe os códigos não recebe um segundo, porque ele não provaria mais nada. Cada envio conta no limite do dia, que é de todos, e uma conta pode pedir 5 por hora e 10 por dia.
 - **Aplicativo autenticador:** o código de 30 segundos do Google Authenticator e de outros ([RFC 6238](https://datatracker.ietf.org/doc/html/rfc6238)). É a proteção alta, recomendada aos donos de servidores. Cada código vale uma vez, e o banco guarda a chave cifrada.
+
+- **Kymera Guard:** o Kymera do celular no papel do aplicativo autenticador. A chave fica só naquele celular, cifrada pelo Android Keystore, e continua lá depois de sair da conta. No banco, ele é um `meio` `app` com a coluna `guard` preenchida, então o código, os códigos reserva e as versões até a 0.53 funcionam sem saber dele.
+
+No Kymera Guard, o login também espera um toque no celular. `etapa.guard` traz um número, que o aplicativo mostra. O celular é avisado pelo Firebase (`tipo` `entrada`) e pelo Realtime, lê `/eu/duas-etapas/pedidos` e mostra três números. A resposta vai assinada com a chave dele, então uma sessão aberta em outro aparelho não aprova nada. Quem está entrando pergunta a `/sessao/etapa/guard` a cada 3 segundos. O número errado recusa, e um login recusado não aceita nem o código. O pedido vale por 10 minutos, e depois de 5 seguidos só o código serve, para ninguém encher o celular de avisos.
 
 Com ela ligada, `/sessao` responde 403 com `etapa`, que tem um bilhete de 10 minutos, e `POST /sessao/etapa` troca o bilhete e o código por uma sessão. As versões até a 0.51 mostram um aviso para atualizar. Depois de 5 erros, a conta espera 15 minutos.
 

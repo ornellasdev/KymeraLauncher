@@ -203,6 +203,40 @@ public class CelularPlugin extends Plugin {
     }
 
     @PluginMethod
+    public void lerGuard(PluginCall chamada) {
+        Cofre guard = Cofre.doGuard(getContext());
+        boolean vazio = guard.vazio();
+        String chaves = guard.ler();
+        // Uma falha passageira não pode parecer um cofre vazio, que a tela gravaria por cima.
+        if (chaves == null && !vazio && !guard.vazio()) {
+            chamada.reject("Não foi possível ler o Kymera Guard.");
+            return;
+        }
+        chamada.resolve(new JSObject().put("guard", chaves == null ? JSONObject.NULL : chaves));
+    }
+
+    @PluginMethod
+    public void gravarGuard(PluginCall chamada) {
+        String chaves = chamada.getString("guard");
+        if (chaves == null) {
+            chamada.reject("Faltam as chaves do Kymera Guard.");
+            return;
+        }
+        try {
+            Cofre.doGuard(getContext()).gravar(chaves);
+            chamada.resolve();
+        } catch (Exception erro) {
+            chamada.reject("Não foi possível guardar as chaves do Kymera Guard.", erro);
+        }
+    }
+
+    @PluginMethod
+    public void verAparelho(PluginCall chamada) {
+        String nome = Settings.Global.getString(getContext().getContentResolver(), Settings.Global.DEVICE_NAME);
+        chamada.resolve(new JSObject().put("nome", nome == null || nome.trim().isEmpty() ? Build.MODEL : nome));
+    }
+
+    @PluginMethod
     public void apagarSessao(PluginCall chamada) {
         // Quem entrar depois decide de novo se quer mostrar o jogo e a música.
         JogoService.desligar(getContext());
