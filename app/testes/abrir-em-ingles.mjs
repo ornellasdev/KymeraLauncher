@@ -111,6 +111,11 @@ try {
   await pagina.getByText('Vou levar a lanterna.').waitFor()
   await conferir('servidor')
 
+  await botao('Help').click()
+  await titulo('Help and tutorials')
+  await pagina.evaluate(() => document.querySelectorAll('.ajuda details').forEach((d) => (d.open = true)))
+  await conferir('ajuda')
+
   await botao('Settings').click()
   const categorias = pagina.getByRole('navigation', { name: 'Settings categories' })
   for (const nome of ['Data and privacy', 'Blocks and reports', 'Activity', 'Voice and video', 'Overlay', 'About and updates', 'Language', 'Account']) {

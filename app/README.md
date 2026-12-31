@@ -68,6 +68,10 @@ O Kymera fala português e inglês. O texto em português é a chave: `t('Olá, 
 
 `testes/abrir-em-ingles.mjs` passa pelas telas em inglês e falha se achar um texto em português.
 
+## Ajuda
+
+O ponto de interrogação da barra da esquerda abre os tutoriais e as perguntas frequentes. No celular, a tela fica em Perfil e em Configurações. Os textos estão em `src/compartilhado/ajuda.ts`, com os passos de cada aparelho, e a tela em `src/renderer/src/componentes/Ajuda.tsx`. O nome de um botão ou de uma tela vai entre `**`, e `testes/ajuda.test.ts` falha se ele não existir mais no aplicativo. Ao mudar uma função, confira o tutorial dela.
+
 ## Atualizações
 
 O Kymera procura uma versão nova 5 segundos depois de abrir e a cada 15 minutos, e também quando a pessoa volta para a janela, com pelo menos 5 minutos entre uma procura e outra. Ele olha a página de [versões do GitHub](https://github.com/ornellasdev/KymeraLauncher/releases). A versão achada ao abrir aparece em uma janela com as novidades. A achada depois só mostra o botão "Atualizar" ao lado do sino, que baixa e instala com um clique. Com um jogo ou uma chamada abertos, ele baixa e espera a pessoa confirmar. O arquivo é conferido antes de instalar:

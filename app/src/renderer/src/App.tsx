@@ -1,7 +1,9 @@
 import { Bell, Check, ChevronDown, Monitor, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { MODOS, PREFIXO_RETRO, type AtualizacaoNaTela, type ContaNaTela, type JogoNaTela, type Modo, type NovidadesNaTela } from '../../compartilhado/api'
+import type { DestinoDaAjuda } from '../../compartilhado/ajuda'
 import { useColecao } from './colecao'
+import { Ajuda } from './componentes/Ajuda'
 import { PainelDeAdministracao } from './componentes/PainelDeAdministracao'
 import { BotaoDeAtualizar } from './componentes/BotaoDeAtualizar'
 import { Avatar } from './componentes/Avatar'
@@ -21,7 +23,7 @@ import { calcularNivel, coresDaFaixa, faixaDoNivel } from './nivel'
 import { formatarPreco, NOMES_DOS_MODOS } from './formato'
 import logo from './logo-pequena.svg'
 import { Biblioteca, type Vista } from './telas/Biblioteca'
-import { Configuracoes } from './telas/Configuracoes'
+import { Configuracoes, type CategoriaDoComputador } from './telas/Configuracoes'
 import { Conquistas } from './telas/Conquistas'
 import { Inicio } from './telas/Inicio'
 import { Jogo } from './telas/Jogo'
@@ -66,7 +68,7 @@ const ABAS = [
 /** Sempre a mesma lista, para nada ser refeito enquanto a biblioteca não chega. */
 const NENHUM_JOGO: JogoNaTela[] = []
 
-type Tela = (typeof ABAS)[number]['id'] | 'servidores' | 'perfil' | 'configuracoes' | 'administracao'
+type Tela = (typeof ABAS)[number]['id'] | 'servidores' | 'perfil' | 'configuracoes' | 'ajuda' | 'administracao'
 
 /** A aba que fica marcada em uma tela que não tem a própria. */
 const ABA_DA_TELA: Partial<Record<Tela, Tela>> = { servidores: 'social' }
@@ -179,6 +181,8 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
   const [lugares, setLugares] = useState<Record<string, LugarNoServidor>>({})
   /** O convite é o do link que abriu o Kymera, se houve um. */
   const [adicionando, setAdicionando] = useState<{ convite: string | null } | null>(null)
+  /** Categoria das Configurações pedida por outra tela. */
+  const [categoria, setCategoria] = useState<CategoriaDoComputador>()
   const [nomeAdiado, setNomeAdiado] = useState(false)
 
   const irPara = (destino: Tela) => {
@@ -210,6 +214,34 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
   const adicionarServidor = () => {
     if (conta.nome == null) irPara('servidores')
     else setAdicionando({ convite: null })
+  }
+  const abrirConfiguracoes = (qual?: CategoriaDoComputador) => {
+    setCategoria(qual)
+    irPara('configuracoes')
+  }
+  const abrirDaAjuda = (destino: DestinoDaAjuda) => {
+    switch (destino) {
+      case 'novo-servidor':
+        return adicionarServidor()
+      case 'amigos':
+        return irPara('social')
+      case 'partidas':
+        setNoSocial('partidas')
+        return irPara('social')
+      case 'perfil':
+        return abrirPerfil()
+      case 'backlog':
+        return abrirPerfil('backlog')
+      case 'biblioteca':
+      case 'conquistas':
+      case 'saves':
+        return irPara(destino)
+      case 'overlay':
+        return abrirConfiguracoes('overlay')
+      default:
+        // As outras categorias só existem para quem entrou na conta.
+        return abrirConfiguracoes(conta.nome === null ? undefined : destino)
+    }
   }
   useEffect(() => {
     const pegar = () => void window.kymera.pegarConvite().then((convite) => convite && setAdicionando({ convite }))
@@ -425,7 +457,8 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
         servidor={servidor}
         abrirServidor={abrirServidor}
         adicionarServidor={adicionarServidor}
-        abrirConfiguracoes={() => irPara('configuracoes')}
+        abrirAjuda={() => irPara('ajuda')}
+        abrirConfiguracoes={() => abrirConfiguracoes()}
       />
       <main key={tela} hidden={comPagina}>
         {tela === 'inicio' && jogos && (
@@ -507,8 +540,17 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
             <PainelDeAdministracao />
           </>
         )}
+        {tela === 'ajuda' && (
+          <>
+            <header className="cabecalho">
+              <h1>{t('Ajuda e tutoriais')}</h1>
+            </header>
+            <Ajuda aoIr={abrirDaAjuda} />
+          </>
+        )}
         {tela === 'configuracoes' && atualizacao && (
           <Configuracoes
+            inicial={categoria}
             atualizacao={atualizacao}
             abrirAtualizacao={abrirAtualizacao}
             abrirNovidades={abrirNovidades}

@@ -1,4 +1,4 @@
-import { MessageSquareMore, Plus, Settings } from 'lucide-react'
+import { CircleHelp, MessageSquareMore, Plus, Settings } from 'lucide-react'
 import type { ServidorNaTela } from '../../../compartilhado/api'
 import { Novas } from './ListaAmigos'
 import { novasDoServidor, SimboloDoServidor } from './Servidores'
@@ -14,11 +14,12 @@ interface Props {
   servidor: string | null
   abrirServidor: (id: string) => void
   adicionarServidor: () => void
+  abrirAjuda: () => void
   abrirConfiguracoes: () => void
 }
 
 export function BarraLateral(props: Props) {
-  const { tela, novas, abrirSocial, servidores, servidor, abrirServidor, abrirConfiguracoes } = props
+  const { tela, novas, abrirSocial, servidores, servidor, abrirServidor, abrirAjuda, abrirConfiguracoes } = props
   return (
     <aside className="lateral" aria-label={t('Servidores')}>
       <button
@@ -56,6 +57,16 @@ export function BarraLateral(props: Props) {
         onClick={props.adicionarServidor}
       >
         <Plus aria-hidden size={22} />
+      </button>
+      <button
+        type="button"
+        className="icone"
+        aria-label={t('Ajuda')}
+        title={t('Ajuda e tutoriais')}
+        aria-current={tela === 'ajuda' ? 'page' : undefined}
+        onClick={abrirAjuda}
+      >
+        <CircleHelp aria-hidden size={25} />
       </button>
       <button
         type="button"

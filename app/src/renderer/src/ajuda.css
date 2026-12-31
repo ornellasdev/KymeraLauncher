@@ -1,0 +1,103 @@
+/* Ajuda: os tutoriais e as perguntas frequentes, no computador e no celular. */
+
+.ajuda {
+  display: grid;
+  gap: 20px;
+  max-width: 760px;
+}
+
+.ajuda > .busca {
+  width: 100%;
+}
+
+.ajuda h2 {
+  margin-bottom: 12px;
+  font-size: 1.3125rem;
+  font-weight: 650;
+}
+
+.ajuda h3 {
+  margin: 18px 0 8px;
+  color: var(--texto-suave);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.itens-da-ajuda {
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--superficie);
+}
+
+.itens-da-ajuda details + details {
+  border-top: 1px solid var(--linha);
+}
+
+.itens-da-ajuda summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.itens-da-ajuda summary::-webkit-details-marker {
+  display: none;
+}
+
+.itens-da-ajuda summary:focus-visible {
+  outline-offset: -3px;
+}
+
+.itens-da-ajuda summary svg {
+  flex: none;
+  color: var(--destaque);
+}
+
+.itens-da-ajuda summary svg:last-child {
+  margin-left: auto;
+  color: var(--texto-suave);
+}
+
+.itens-da-ajuda details[open] summary svg:last-child {
+  rotate: 180deg;
+}
+
+.itens-da-ajuda ol {
+  display: grid;
+  gap: 10px;
+  padding: 2px 18px 0 40px;
+  list-style: decimal;
+}
+
+.itens-da-ajuda li::marker {
+  color: var(--destaque);
+  font-weight: 700;
+}
+
+.itens-da-ajuda :is(ol, p) {
+  max-width: 68ch;
+  color: var(--texto-suave);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+
+.itens-da-ajuda :is(ol, p) strong {
+  color: var(--texto);
+  font-weight: 600;
+}
+
+.itens-da-ajuda p {
+  padding: 2px 18px 18px;
+}
+
+.itens-da-ajuda .secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 18px 18px;
+}

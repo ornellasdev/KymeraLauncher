@@ -1,4 +1,5 @@
-# 0.52.1
+# 0.53.0
 
-- On the phone, the list of games shown when you add to your backlog or create a match is no longer see-through on top of the buttons.
-- You can type the name of any game. Tap "Use", at the top of the list, to keep what you typed, even if the game is not in your library.
+- Kymera now has a Help screen, with step-by-step tutorials and answers to the most common questions. On the computer, it is the question mark in the left bar. On the phone, it is in Profile and in Settings.
+- The tutorials show how to bring in your games, add friends, call, share your screen, create a server, back up your saves, protect your account and more. Each one has a button that takes you to the right screen.
+- The Help search finds answers by any word.

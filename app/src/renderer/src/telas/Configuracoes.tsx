@@ -31,7 +31,8 @@ export const SITUACAO: Record<AtualizacaoNaTela['estado'], string> = {
   instalando: t('Instalando…')
 }
 
-type Id = 'conta' | 'privacidade' | 'bloqueios' | 'atividade' | 'voz' | 'overlay' | 'idioma' | 'linux' | 'sobre'
+export type CategoriaDoComputador = 'conta' | 'privacidade' | 'bloqueios' | 'atividade' | 'voz' | 'overlay' | 'idioma' | 'linux' | 'sobre'
+type Id = CategoriaDoComputador
 type ContaAberta = ContaNaTela & { nome: string }
 
 const DA_CONTA: Categoria<Id>[] = [
@@ -53,6 +54,8 @@ interface Props {
   abrirNovidades: () => void
   abrirPerfil: () => void
   conta: ContaNaTela | null
+  /** A que abre primeiro. */
+  inicial?: CategoriaDoComputador
   jogos: JogoNaTela[]
   aoFalhar: (erro: string) => void
 }
@@ -61,7 +64,7 @@ export function Configuracoes(props: Props) {
   const { atualizacao, abrirPerfil, jogos, aoFalhar } = props
   const conta: ContaAberta | null = props.conta && props.conta.nome !== null ? { ...props.conta, nome: props.conta.nome } : null
   const [info, setInfo] = useState<InfoApp | null>(null)
-  const [aberta, setAberta] = useState<Id>(conta ? 'conta' : 'sobre')
+  const [aberta, setAberta] = useState<Id>(props.inicial ?? (conta ? 'conta' : 'sobre'))
   const [busca, setBusca] = useState('')
   /** A parte escolhida na lista, que a tela mostra assim que a categoria abre. */
   const [parte, setParte] = useState<{ titulo: string } | null>(null)
