@@ -233,7 +233,8 @@ public class CelularPlugin extends Plugin {
     @PluginMethod
     public void verAparelho(PluginCall chamada) {
         String nome = Settings.Global.getString(getContext().getContentResolver(), Settings.Global.DEVICE_NAME);
-        chamada.resolve(new JSObject().put("nome", nome == null || nome.trim().isEmpty() ? Build.MODEL : nome));
+        if (nome == null || nome.trim().isEmpty()) nome = Build.MODEL;
+        chamada.resolve(new JSObject().put("nome", nome == null || nome.trim().isEmpty() ? "Android" : nome.trim()));
     }
 
     @PluginMethod

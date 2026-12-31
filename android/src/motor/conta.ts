@@ -67,6 +67,8 @@ export class ContaDoCelular {
   /** Último login recusado por ser de outra conta que dá para juntar. */
   private aJuntar: Comprovante | null = null
   private etapa: EtapaPendente | null = null
+  /** Sessão já entregue pela segunda etapa enquanto o perfil ainda não chegou. */
+  private sessaoDaEtapa: { etapa: EtapaPendente; token: string } | null = null
   private trocandoCodigo = false
   private atualizadoEm = 0
   private buscaDosJogos: ReturnType<typeof setTimeout> | undefined
@@ -197,26 +199,32 @@ export class ContaDoCelular {
 
   /** Se o celular do Kymera Guard já respondeu. Uma falha da internet não encerra a espera. */
   async conferirGuard(): Promise<RespostaDoGuard> {
-    const { conquistas, servidor } = this.partes
+    const { conquistas, opcoes, servidor } = this.partes
     const { etapa } = this
     if (!etapa?.guard) return 'venceu'
-    let resposta: { token: string } | { situacao: RespostaDoGuard }
-    try {
-      resposta = await servidor.pedir('/sessao/etapa/guard', null, comCorpo('POST', { bilhete: etapa.bilhete }))
-    } catch (erro) {
-      console.error('Kymera Guard:', erro)
-      return 'esperando'
+    if (this.sessaoDaEtapa?.etapa !== etapa) {
+      let resposta: { token: string } | { situacao: RespostaDoGuard }
+      try {
+        resposta = await servidor.pedir('/sessao/etapa/guard', null, comCorpo('POST', { bilhete: etapa.bilhete }))
+      } catch (erro) {
+        console.error('Kymera Guard:', erro)
+        return 'esperando'
+      }
+      if (!('token' in resposta)) return resposta.situacao
+      // A pessoa cancelou ou entrou com o código enquanto o servidor respondia.
+      if (this.etapa !== etapa) return 'venceu'
+      this.sessaoDaEtapa = { etapa, token: resposta.token }
     }
-    if (!('token' in resposta)) return resposta.situacao
-    // A pessoa cancelou ou entrou com o código enquanto o servidor respondia.
-    if (this.etapa !== etapa) return 'venceu'
     try {
-      const { token } = resposta
+      const { token } = this.sessaoDaEtapa
       await this.abrirSessao(async () => ({ token }))
+      if (!this.sessao) return 'venceu'
       void conquistas.completar()
       return 'aprovado'
     } catch (erro) {
       console.error('Kymera Guard:', erro)
+      if (this.etapa === etapa) return 'esperando'
+      opcoes.aoFalhar(servidor.mensagem(erro))
       return 'venceu'
     }
   }
@@ -230,6 +238,7 @@ export class ContaDoCelular {
   private async mudarEtapa(etapa: EtapaPendente | null): Promise<void> {
     const { guarda } = this.partes.opcoes
     this.etapa = etapa
+    if (this.sessaoDaEtapa?.etapa !== etapa) this.sessaoDaEtapa = null
     await (etapa ? guarda.gravar('etapa', { ...etapa, quando: Date.now() }) : guarda.apagar('etapa'))
   }
 
@@ -421,13 +430,18 @@ export class ContaDoCelular {
   /** Troca o login por uma sessão. Se faltar a segunda etapa, guarda o que ela precisa, e a tela pede o código. */
   private async abrirSessao(pegar: () => Promise<{ token: string }>): Promise<void> {
     const { biblioteca, conquistas, opcoes } = this.partes
+    const etapaAntes = this.etapa
     this.mudarAbrindo(true)
     try {
-      const { token } = await this.passarPeloGuard(pegar)
-      // O código já foi gasto, mesmo que o perfil não chegue.
-      await this.mudarEtapa(null)
+      const { token } =
+        etapaAntes && this.sessaoDaEtapa?.etapa === etapaAntes
+          ? this.sessaoDaEtapa
+          : await this.passarPeloGuard(pegar)
+      if (etapaAntes) this.sessaoDaEtapa = { etapa: etapaAntes, token }
       let faltamJogos = false
       const novos = await this.buscar(token, () => (faltamJogos = true))
+      if (etapaAntes && this.etapa !== etapaAntes) return
+      await this.mudarEtapa(null)
       const { steamId } = novos.perfil
       if (steamId === null || steamId !== this.dados?.perfil.steamId) await this.esquecer()
       await biblioteca.abrirFavoritos(novos.perfil.id)
@@ -437,8 +451,20 @@ export class ContaDoCelular {
       this.receber(novos)
       if (faltamJogos) this.insistirNosJogos(token)
     } catch (erro) {
-      if (!(erro instanceof ErroServidor) || !erro.etapa) throw erro
-      await this.mudarEtapa(erro.etapa)
+      if (erro instanceof ErroServidor && erro.etapa) {
+        await this.mudarEtapa(erro.etapa)
+        return
+      }
+      if (
+        etapaAntes &&
+        this.sessaoDaEtapa?.etapa === etapaAntes &&
+        erro instanceof ErroServidor &&
+        erro.status !== undefined &&
+        erro.status < 500
+      ) {
+        await this.mudarEtapa(null)
+      }
+      throw erro
     } finally {
       this.mudarAbrindo(false)
     }
@@ -527,6 +553,7 @@ export class ContaDoCelular {
     const semDono = this.dados !== null && !this.dados.perfil.id
     this.sessao = null
     this.aJuntar = null
+    this.sessaoDaEtapa = null
     this.dados = null
     this.atualizadoEm = 0
     conquistas.esquecer()

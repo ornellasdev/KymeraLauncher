@@ -153,6 +153,8 @@ export class Conta {
   /** Login de outra conta, que espera a pessoa decidir se junta as duas. */
   private aJuntar: Comprovante | null = null
   private etapa: EtapaPendente | null = null
+  /** Sessão já entregue pela segunda etapa enquanto o perfil ainda não chegou. */
+  private sessaoDaEtapa: { etapa: EtapaPendente; token: string } | null = null
   private buscaDosJogos: NodeJS.Timeout | undefined
 
   constructor(private readonly opcoes: Opcoes) {}
@@ -331,28 +333,32 @@ export class Conta {
   async conferirGuard(): Promise<RespostaDoGuard> {
     const { etapa } = this
     if (!etapa?.guard) return 'venceu'
-    let resposta: { token: string } | { situacao: RespostaDoGuard }
-    try {
-      resposta = await this.pedir('/sessao/etapa/guard', { method: 'POST', body: JSON.stringify({ bilhete: etapa.bilhete }) })
-    } catch (erro) {
-      console.error('Kymera Guard:', erro)
-      return 'esperando'
+    if (this.sessaoDaEtapa?.etapa !== etapa) {
+      let resposta: { token: string } | { situacao: RespostaDoGuard }
+      try {
+        resposta = await this.pedir('/sessao/etapa/guard', { method: 'POST', body: JSON.stringify({ bilhete: etapa.bilhete }) })
+      } catch (erro) {
+        console.error('Kymera Guard:', erro)
+        return 'esperando'
+      }
+      if (!('token' in resposta)) return resposta.situacao
+      // A pessoa cancelou ou entrou com o código enquanto o servidor respondia.
+      if (this.etapa !== etapa) return 'venceu'
+      this.sessaoDaEtapa = { etapa, token: resposta.token }
     }
-    if (!('token' in resposta)) return resposta.situacao
-    // A pessoa cancelou ou entrou com o código enquanto o servidor respondia.
-    if (this.etapa !== etapa) return 'venceu'
     try {
-      const { token } = resposta
+      const { token } = this.sessaoDaEtapa
       await this.abrir(async () => ({ token }))
-      return 'aprovado'
+      return this.conectada ? 'aprovado' : 'venceu'
     } catch (erro) {
       console.error('Kymera Guard:', erro)
-      return 'venceu'
+      return this.etapa === etapa ? 'esperando' : 'venceu'
     }
   }
 
   cancelarEtapa(): void {
     this.etapa = null
+    this.sessaoDaEtapa = null
     this.opcoes.aoMudar()
   }
 
@@ -408,14 +414,24 @@ export class Conta {
 
   /** Troca o login por uma sessão. Se faltar a segunda etapa, guarda o que ela precisa, e a tela pede o código. */
   private async abrir(pegar: () => Promise<{ token: string }>): Promise<void> {
+    const etapaAntes = this.etapa
     this.abrindo = true
     this.opcoes.aoMudar()
     try {
-      const { token } = await pegar()
-      // O código já foi gasto, mesmo que o perfil não chegue.
-      this.etapa = null
+      const { token } =
+        etapaAntes && this.sessaoDaEtapa?.etapa === etapaAntes
+          ? this.sessaoDaEtapa
+          : await pegar()
+      if (etapaAntes) this.sessaoDaEtapa = { etapa: etapaAntes, token }
       let faltamJogos = false
       const novo = await this.buscar(token, () => (faltamJogos = true))
+      if (etapaAntes && this.etapa !== etapaAntes) {
+        this.abrindo = false
+        this.opcoes.aoMudar()
+        return
+      }
+      this.etapa = null
+      this.sessaoDaEtapa = null
       this.abrindo = false
       this.nivelPronto = false
       await this.guardar(novo)
@@ -423,7 +439,19 @@ export class Conta {
     } catch (erro) {
       this.abrindo = false
       const etapa = erro instanceof ErroConta ? erro.etapa : undefined
-      if (etapa) this.etapa = etapa
+      if (etapa) {
+        this.etapa = etapa
+        this.sessaoDaEtapa = null
+      } else if (
+        etapaAntes &&
+        this.sessaoDaEtapa?.etapa === etapaAntes &&
+        erro instanceof ErroConta &&
+        erro.status !== undefined &&
+        erro.status < 500
+      ) {
+        this.etapa = null
+        this.sessaoDaEtapa = null
+      }
       this.opcoes.aoMudar()
       if (!etapa) throw erro
     }
@@ -458,6 +486,7 @@ export class Conta {
     this.aJuntar = null
     this.email = null
     this.etapa = null
+    this.sessaoDaEtapa = null
     this.nivelPronto = false
     clearTimeout(this.buscaDosJogos)
     this.buscaDosJogos = undefined
