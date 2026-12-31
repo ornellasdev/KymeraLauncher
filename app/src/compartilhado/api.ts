@@ -153,7 +153,12 @@ export interface EtapaNaTela {
   para: string | null
   /** Por que o código não foi enviado. */
   aviso: string | null
+  /** Só no Kymera Guard: o número para a pessoa tocar no celular. Sem número, só o código serve. */
+  guard: { numero: number | null } | null
 }
+
+/** O que o celular respondeu, em um login que espera o Kymera Guard. */
+export type RespostaDoGuard = 'esperando' | 'aprovado' | 'recusado' | 'venceu'
 
 export interface ContaNaTela {
   /** Separa o que cada conta deixa guardado neste aparelho. */
@@ -599,6 +604,8 @@ export interface DuasEtapasNaTela {
   dono: boolean
   /** O Kymera consegue enviar códigos por e-mail. */
   email: boolean
+  /** O celular do Kymera Guard, quando ele é o autenticador. */
+  guard: { id: string; aparelho: string } | null
 }
 
 /** Os ajustes da verificação em duas etapas. A `prova` vem de `confirmar`, e só falta em quem ainda não a ligou. */
@@ -613,6 +620,38 @@ export interface ApiDasEtapas {
   ligarApp(pedido: string, codigo: string, prova: string | null): Promise<ResultadoCom<{ reservas: string[] }>>
   trocarReservas(prova: string): Promise<ResultadoCom<{ reservas: string[] }>>
   desligar(prova: string): Promise<Resultado>
+}
+
+/** Um login que espera a resposta do celular. */
+export interface PedidoDeEntrada {
+  id: string
+  /** Um deles está na tela de quem está entrando. */
+  opcoes: number[]
+  de: 'computador' | 'celular' | null
+  /** Data em ISO 8601. */
+  em: string
+}
+
+export interface GuardNaTela {
+  /** As contas que este celular protege. Continuam aqui depois de sair, porque voltar a entrar precisa do código. */
+  contas: { id: string; nome: string }[]
+  pedidos: PedidoDeEntrada[]
+}
+
+/** O Kymera Guard, que só existe no celular. */
+export interface ApiDoGuard {
+  ver(): Promise<GuardNaTela>
+  /** Pergunta ao servidor se há logins à espera. As mudanças chegam por `aoMudar`. */
+  buscar(): Promise<void>
+  aoMudar(avisar: (guard: GuardNaTela) => void): () => void
+  /** Faz deste celular o Kymera Guard da conta aberta. */
+  ligar(prova: string | null): Promise<ResultadoCom<{ reservas: string[] }>>
+  /** O código que vale agora e quantos segundos faltam para o próximo. `null` se a chave não estiver aqui. */
+  verCodigo(id: string): Promise<{ codigo: string; faltam: number } | null>
+  /** Confirma com este celular uma mudança na verificação. */
+  confirmar(id: string): Promise<ResultadoCom<{ prova: string }>>
+  /** `null` diz que não é a pessoa. */
+  responder(pedido: string, numero: number | null): Promise<ResultadoCom<{ situacao: 'aprovado' | 'recusado' }>>
 }
 
 export const ACOES_DAS_ETAPAS = [
@@ -1557,6 +1596,8 @@ export interface ApiKymera {
   confirmarEtapa(codigo: string): Promise<ResultadoLogin>
   /** Envia outro código por e-mail para terminar de entrar. */
   pedirCodigoDaEtapa(): Promise<Resultado>
+  /** Se o celular já respondeu. Aprovado, a conta abre. */
+  conferirGuard(): Promise<RespostaDoGuard>
   cancelarEtapa(): Promise<void>
   /** Junta à conta atual a outra conta do último login recusado. */
   juntarContas(): Promise<ResultadoLogin>
@@ -1690,6 +1731,7 @@ export const CANAIS = {
   entrarComEmail: 'conta:entrar-com-email',
   confirmarEtapa: 'conta:confirmar-etapa',
   pedirCodigoDaEtapa: 'conta:codigo-da-etapa',
+  conferirGuard: 'conta:conferir-guard',
   cancelarEtapa: 'conta:cancelar-etapa',
   juntarContas: 'conta:juntar',
   desligarLogin: 'conta:desligar-login',

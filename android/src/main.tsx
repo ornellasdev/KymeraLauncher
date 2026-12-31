@@ -88,6 +88,8 @@ const receberEndereco = (url: string) => {
   if (convite) return motor.receberConvite(convite)
   const [partida] = partidasNoTexto(url)
   if (partida) return motor.receberPartida(partida)
+  // Os logins à espera aparecem sozinhos em qualquer tela.
+  if (url === 'br.com.ornsoft.kymera:/guard') return void motor.guard.buscar()
   if (url === 'br.com.ornsoft.kymera:/amigos') {
     if (abrirAmigos) abrirAmigos()
     else amigosPendente = true

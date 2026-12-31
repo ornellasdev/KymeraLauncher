@@ -1,16 +1,18 @@
 import { KeyRound, Mail, ShieldAlert, ShieldCheck, Smartphone, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { encode } from 'uqr'
-import type { DuasEtapasNaTela, EtapaNaTela, Resultado } from '../../../compartilhado/api'
+import type { ApiDoGuard, DuasEtapasNaTela, EtapaNaTela, Resultado } from '../../../compartilhado/api'
 import { t } from '../../../compartilhado/idioma'
 import { traduzirMensagem } from '../../../compartilhado/mensagens'
 import { useGuardado } from '../useGuardado'
 import { Dialogo } from './Dialogo'
+import { BotaoDosCodigos, useGuard, useRespostaDoGuard } from './Guard'
 
 /** O que a pessoa quer mudar. */
-type Mudanca = 'email' | 'app' | 'reservas' | 'desligar'
+type Mudanca = 'guard' | 'email' | 'app' | 'reservas' | 'desligar'
 
 const TITULOS: Record<Mudanca, string> = {
+  guard: t('Kymera Guard'),
   email: t('Código por e-mail'),
   app: t('Aplicativo autenticador'),
   reservas: t('Trocar os códigos reserva?'),
@@ -70,13 +72,40 @@ function EnviarCodigo({ texto, enviar }: { texto: string; enviar: () => Promise<
 /** A segunda etapa do login, por cima da tela de entrada. */
 export function DialogoDaEtapa({ etapa }: { etapa: EtapaNaTela }) {
   const [codigo, setCodigo] = useState('')
+  const numero = etapa.guard?.numero ?? null
+  const resposta = useRespostaDoGuard(numero !== null)
+  const cancelar = () => void window.kymera.cancelarEtapa()
+  if (resposta === 'recusado') {
+    return (
+      <Dialogo key="recusado" titulo={t('Login recusado')} confirmar={t('Voltar')} cancelar={null} aoConfirmar={async () => ({ ok: true })} aoFechar={cancelar}>
+        <p role="alert">{t('O celular recusou este login. Se era você, entre de novo e toque no mesmo número que aparecer aqui.')}</p>
+      </Dialogo>
+    )
+  }
+  if (etapa.guard) {
+    return (
+      <Dialogo key="guard" titulo={t('Kymera Guard')} confirmar={t('Entrar')} fecharAoConfirmar={false} aoConfirmar={() => window.kymera.confirmarEtapa(codigo)} aoFechar={cancelar}>
+        {numero !== null && resposta !== 'venceu' ? (
+          <>
+            <p>{t('Abra o Kymera no seu celular e toque neste número:')}</p>
+            <p className="numero-do-guard">{numero}</p>
+            <p className="nota">{t('Sem internet no celular? Digite o código que o Kymera Guard mostra nele.')}</p>
+          </>
+        ) : (
+          <p>{t('Abra o Kymera no seu celular, veja o código do Kymera Guard e digite aqui.')}</p>
+        )}
+        <CampoDoCodigo valor={codigo} aoMudar={setCodigo} comReserva />
+        <p className="nota">{t('Sem acesso a ele? Digite um dos seus códigos reserva.')}</p>
+      </Dialogo>
+    )
+  }
   return (
     <Dialogo
       titulo={t('Verificação em duas etapas')}
       confirmar={t('Entrar')}
       fecharAoConfirmar={false}
       aoConfirmar={() => window.kymera.confirmarEtapa(codigo)}
-      aoFechar={() => void window.kymera.cancelarEtapa()}
+      aoFechar={cancelar}
     >
       {etapa.meio === 'app' ? (
         <p>{t('Abra o seu aplicativo autenticador, como o Google Authenticator, e digite o código do Kymera.')}</p>
@@ -118,12 +147,14 @@ interface PropsDoDialogo {
   etapas: DuasEtapasNaTela
   /** O autenticador costuma estar neste mesmo aparelho, que não lê o próprio QR Code. */
   celular: boolean
+  /** Só no celular. */
+  guard: ApiDoGuard | null
   aoMudar: () => void
   aoFechar: () => void
 }
 
 /** Os passos de uma mudança: confirmar a verificação atual, se houver uma, mudar e guardar os códigos reserva. */
-function DialogoDeMudanca({ mudanca, etapas, celular, aoMudar, aoFechar }: PropsDoDialogo) {
+function DialogoDeMudanca({ mudanca, etapas, celular, guard, aoMudar, aoFechar }: PropsDoDialogo) {
   const [prova, setProva] = useState<string | null>(null)
   const [codigo, setCodigo] = useState('')
   const [email, setEmail] = useState('')
@@ -132,9 +163,17 @@ function DialogoDeMudanca({ mudanca, etapas, celular, aoMudar, aoFechar }: Props
   const [reservas, setReservas] = useState<string[] | null>(null)
   const acoes = window.kymera.etapas
   const titulo = TITULOS[mudanca]
+  const contas = useGuard(guard)?.contas
+  /** A chave está neste celular, que confirma sem a pessoa digitar nada. */
+  const daqui = etapas.guard && contas?.some((c) => c.id === etapas.guard!.id) ? etapas.guard.id : null
 
   /** A mudança que não precisa de mais nada da pessoa, ou o começo da que precisa. */
   const seguir = async (comProva: string | null): Promise<Resultado> => {
+    if (mudanca === 'guard') {
+      const resultado = await guard!.ligar(comProva)
+      if (resultado.ok) setReservas(resultado.reservas)
+      return resultado
+    }
     if (mudanca === 'app') {
       const resultado = await acoes.comecarApp(comProva)
       if (resultado.ok) setAutenticador(resultado)
@@ -156,7 +195,7 @@ function DialogoDeMudanca({ mudanca, etapas, celular, aoMudar, aoFechar }: Props
     return { ok: true }
   }
   const confirmar = async (): Promise<Resultado> => {
-    const resultado = await acoes.confirmar(codigo)
+    const resultado = await (daqui ? guard!.confirmar(daqui) : acoes.confirmar(codigo))
     if (!resultado.ok) return resultado
     setProva(resultado.prova)
     setCodigo('')
@@ -190,13 +229,18 @@ function DialogoDeMudanca({ mudanca, etapas, celular, aoMudar, aoFechar }: Props
       <Dialogo key="confirmar" titulo={titulo} confirmar={t('Continuar')} perigo={mudanca === 'desligar'} fecharAoConfirmar={false} aoConfirmar={confirmar} aoFechar={aoFechar}>
         {mudanca === 'desligar' && <p>{t('Quem conseguir entrar na sua Steam, no seu Google ou no seu e-mail passa a entrar também no Kymera.')}</p>}
         {mudanca === 'reservas' && <p>{t('Os códigos antigos deixam de valer.')}</p>}
+        {mudanca === 'guard' && <p>{t('Este celular passa a guardar a chave, e o autenticador que você usa agora deixa de valer.')}</p>}
         <p>
-          {etapas.meio === 'app'
-            ? t('Primeiro, digite o código que o seu aplicativo autenticador mostra agora, ou um código reserva.')
-            : t('Primeiro, digite o código que enviarmos para {email}, ou um código reserva.', { email: etapas.para ?? '' })}
+          {daqui
+            ? t('Este celular confirma a mudança para você.')
+            : etapas.guard
+              ? t('Primeiro, digite o código que o Kymera Guard mostra no celular {aparelho}, ou um código reserva.', { aparelho: etapas.guard.aparelho })
+              : etapas.meio === 'app'
+                ? t('Primeiro, digite o código que o seu aplicativo autenticador mostra agora, ou um código reserva.')
+                : t('Primeiro, digite o código que enviarmos para {email}, ou um código reserva.', { email: etapas.para ?? '' })}
         </p>
         {etapas.meio === 'email' && <EnviarCodigo texto={t('Enviar código')} enviar={() => acoes.pedirCodigo()} />}
-        <CampoDoCodigo valor={codigo} aoMudar={setCodigo} comReserva />
+        {!daqui && <CampoDoCodigo valor={codigo} aoMudar={setCodigo} comReserva />}
       </Dialogo>
     )
   }
@@ -252,6 +296,15 @@ function DialogoDeMudanca({ mudanca, etapas, celular, aoMudar, aoFechar }: Props
       </Dialogo>
     )
   }
+  if (mudanca === 'guard') {
+    return (
+      <Dialogo key="guard" titulo={titulo} confirmar={t('Ativar')} fecharAoConfirmar={false} aoConfirmar={() => seguir(prova)} aoFechar={aoFechar}>
+        <p>{t('Este celular passa a proteger a sua conta. Quando alguém entrar nela em outro aparelho, você aprova aqui com um toque.')}</p>
+        <p>{t('Ele também mostra um código, que funciona sem internet.')}</p>
+        <p className="nota">{t('Se você desinstalar o Kymera ou trocar de celular, vai precisar de um código reserva. Eles aparecem no próximo passo.')}</p>
+      </Dialogo>
+    )
+  }
   // Só o aplicativo autenticador chega aqui, em quem ainda não tem a verificação ligada.
   return (
     <Dialogo key="comeco" titulo={titulo} confirmar={t('Continuar')} fecharAoConfirmar={false} aoConfirmar={() => seguir(prova)} aoFechar={aoFechar}>
@@ -274,9 +327,10 @@ function useEtapas(ligado = true) {
 }
 
 /** A parte das Configurações em que a pessoa liga, troca e desliga a verificação. */
-export function DuasEtapas({ celular = false }: { celular?: boolean }) {
+export function DuasEtapas({ celular = false, guard = null }: { celular?: boolean; guard?: ApiDoGuard | null }) {
   const { etapas, erro, buscar } = useEtapas()
   const [mudanca, setMudanca] = useState<Mudanca | null>(null)
+  const contas = useGuard(guard)?.contas
   if (erro) {
     return (
       <div className="duas-etapas">
@@ -289,10 +343,34 @@ export function DuasEtapas({ celular = false }: { celular?: boolean }) {
   }
   if (!etapas) return <p className="nota">{t('Carregando…')}</p>
   const { meio, para, reservas, dono, email } = etapas
+  const noGuard = etapas.guard
+  const daqui = noGuard !== null && contas?.some((c) => c.id === noGuard.id)
+  const autenticador = meio === 'app' && !noGuard
   return (
     <div className="duas-etapas">
       <p className="nota">{t('Além do login, o Kymera pede um código. Assim, quem descobrir a sua senha da Steam ou do Google não entra na sua conta.')}</p>
       <ul>
+        <li>
+          <ShieldCheck aria-hidden size={20} />
+          <span>
+            <strong>{t('Kymera Guard')}</strong>
+            <small>
+              {daqui
+                ? t('Ligado neste celular')
+                : noGuard
+                  ? t('Ligado no celular {aparelho}', { aparelho: noGuard.aparelho })
+                  : guard
+                    ? t('Proteção alta. Você aprova cada login com um toque neste celular.')
+                    : t('Proteção alta. Você aprova cada login com um toque no celular. Para ligar, abra o Kymera no celular, em Configurações, Conta.')}
+            </small>
+          </span>
+          {guard && daqui && <BotaoDosCodigos guard={guard} id={noGuard.id} />}
+          {guard && !daqui && (
+            <button type="button" className="secundario" aria-label={noGuard ? t('Passar o Kymera Guard para este celular') : t('Usar o Kymera Guard')} onClick={() => setMudanca('guard')}>
+              {noGuard ? t('Trazer para cá') : t('Usar')}
+            </button>
+          )}
+        </li>
         {(email || meio === 'email') && (
           <li>
             <Mail aria-hidden size={20} />
@@ -312,15 +390,17 @@ export function DuasEtapas({ celular = false }: { celular?: boolean }) {
           <span>
             <strong>{t('Aplicativo autenticador')}</strong>
             <small>
-              {meio === 'app'
+              {autenticador
                 ? t('Ligado')
-                : dono
+                : noGuard
+                  ? t('Proteção alta, com o Google Authenticator.')
+                  : dono
                   ? t('Proteção alta, com o Google Authenticator. Recomendado para você, que é dono de um servidor.')
                   : t('Proteção alta, com o Google Authenticator. Recomendado para donos de servidores.')}
             </small>
           </span>
-          <button type="button" className="secundario" aria-label={meio === 'app' ? t('Trocar o aplicativo autenticador') : t('Usar o aplicativo autenticador')} onClick={() => setMudanca('app')}>
-            {meio === 'app' ? t('Trocar') : t('Usar')}
+          <button type="button" className="secundario" aria-label={autenticador ? t('Trocar o aplicativo autenticador') : t('Usar o aplicativo autenticador')} onClick={() => setMudanca('app')}>
+            {autenticador ? t('Trocar') : t('Usar')}
           </button>
         </li>
         {meio && (
@@ -341,13 +421,13 @@ export function DuasEtapas({ celular = false }: { celular?: boolean }) {
           {t('Desligar a verificação em duas etapas')}
         </button>
       )}
-      {mudanca && <DialogoDeMudanca mudanca={mudanca} etapas={etapas} celular={celular} aoMudar={() => void buscar()} aoFechar={() => setMudanca(null)} />}
+      {mudanca && <DialogoDeMudanca mudanca={mudanca} etapas={etapas} celular={celular} guard={guard} aoMudar={() => void buscar()} aoFechar={() => setMudanca(null)} />}
     </div>
   )
 }
 
 /** Lembra o dono de um servidor de proteger a conta com o aplicativo autenticador, até ele fechar o aviso. */
-export function ProtejaOServidor({ dono, celular = false }: { dono: boolean; celular?: boolean }) {
+export function ProtejaOServidor({ dono, celular = false, guard = null }: { dono: boolean; celular?: boolean; guard?: ApiDoGuard | null }) {
   const [fechado, setFechado] = useGuardado('proteja-o-servidor')
   const { etapas, buscar } = useEtapas(dono && fechado === null)
   const [ligando, setLigando] = useState(false)
@@ -358,7 +438,7 @@ export function ProtejaOServidor({ dono, celular = false }: { dono: boolean; cel
       <ShieldAlert aria-hidden size={20} />
       <div>
         <strong>{t('Proteja o seu servidor')}</strong>
-        <p>{t('Quem entra na sua conta controla o servidor. Ligue o Google Authenticator.')}</p>
+        <p>{guard ? t('Quem entra na sua conta controla o servidor. Ligue o Kymera Guard.') : t('Quem entra na sua conta controla o servidor. Ligue o Google Authenticator.')}</p>
         <button type="button" className="secundario" onClick={() => setLigando(true)}>
           <ShieldCheck aria-hidden size={18} />
           {t('Proteger')}
@@ -367,7 +447,7 @@ export function ProtejaOServidor({ dono, celular = false }: { dono: boolean; cel
       <button type="button" className="icone" aria-label={t('Dispensar o aviso')} onClick={() => setFechado('sim')}>
         <X aria-hidden size={18} />
       </button>
-      {ligando && <DialogoDeMudanca mudanca="app" etapas={etapas} celular={celular} aoMudar={() => void buscar()} aoFechar={() => setLigando(false)} />}
+      {ligando && <DialogoDeMudanca mudanca={guard ? 'guard' : 'app'} etapas={etapas} celular={celular} guard={guard} aoMudar={() => void buscar()} aoFechar={() => setLigando(false)} />}
     </aside>
   )
 }

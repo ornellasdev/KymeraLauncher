@@ -540,6 +540,13 @@ try {
   await botao(pagina, 'Já guardei').click()
   await pagina.getByText('Restam 8 códigos.').scrollIntoViewIfNeeded()
   await foto('duas-etapas')
+  // O Kymera Guard só se liga no celular. Aqui aparece em qual ele está.
+  servidor.etapas.guard = { id: 'g', aparelho: 'Galaxy S24' }
+  await botao(pagina, 'Biblioteca').click()
+  await botao(pagina, 'Configurações').click()
+  await pagina.getByText('Ligado no celular Galaxy S24').scrollIntoViewIfNeeded()
+  await foto('guard')
+  servidor.etapas.guard = null
   await botao(logins, 'Desligar e-mail').click()
   await botao(pagina, 'Desligar').last().click()
   await logins.getByText('e-mail', { exact: true }).waitFor({ state: 'hidden' })
@@ -550,6 +557,15 @@ try {
   // Com tudo lento, a pessoa vê o que está carregando, e o nível só aparece quando está certo.
   const soltarJogos = servidor.segurar('/eu/jogos')
   const soltarContagens = servidor.segurar('/eu/conquistas')
+  // O celular recusa um login pelo Kymera Guard.
+  servidor.etapas.guard = { id: 'g', aparelho: 'Galaxy S24' }
+  await botao(pagina, 'Entrar com a Steam').click()
+  await pagina.getByRole('dialog', { name: 'Kymera Guard' }).getByText('47', { exact: true }).waitFor()
+  await foto('guard-login')
+  servidor.responderPeloCelular('recusado')
+  await pagina.getByRole('dialog', { name: 'Login recusado' }).waitFor()
+  await botao(pagina, 'Voltar').click()
+  servidor.etapas.guard = null
   await botao(pagina, 'Entrar com a Steam').click()
   await pagina.getByRole('dialog', { name: 'Verificação em duas etapas' }).waitFor()
   await foto('duas-etapas-login')

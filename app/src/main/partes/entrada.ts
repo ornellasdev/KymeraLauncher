@@ -4,6 +4,7 @@ import {
   PROVEDORES,
   type ContaNaTela,
   type Provedor,
+  type RespostaDoGuard,
   type Resultado,
   type ResultadoLogin
 } from '../../compartilhado/api'
@@ -44,6 +45,14 @@ export class Entrada {
     atender(CANAIS.entrarComEmail, (_, numero: unknown) => this.mudar(() => conta.entrarComEmail(String(numero))))
     atender(CANAIS.confirmarEtapa, (_, codigo: unknown) => this.mudar(() => conta.confirmarEtapa(String(codigo))))
     atender(CANAIS.pedirCodigoDaEtapa, () => conta.pedirCodigoDaEtapa())
+    atender(CANAIS.conferirGuard, async () => {
+      let resposta: RespostaDoGuard = 'esperando'
+      await this.mudar(async () => {
+        resposta = await conta.conferirGuard()
+        return { ok: true }
+      })
+      return resposta
+    })
     atender(CANAIS.cancelarEtapa, () => conta.cancelarEtapa())
     atenderAcoes(CANAIS.etapas, ACOES_DAS_ETAPAS, new DuasEtapas({ pedir: (...pedido) => conta.pedirComSessao(...pedido) }))
     atender(CANAIS.juntarContas, () => this.mudar(() => conta.juntar()))

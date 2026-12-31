@@ -34,6 +34,7 @@ import { Voz } from '@app/main/voz'
 import { AmigosDoCelular } from './amigos'
 import { Avisos } from './avisos'
 import { Biblioteca } from './biblioteca'
+import { Guard } from './guard'
 import { ConquistasDoCelular } from './conquistas'
 import { ContaDoCelular } from './conta'
 import { Saves } from './saves'
@@ -58,6 +59,7 @@ export class Motor implements ApiDoCelular {
   readonly perfis: PerfisDosAmigos
   readonly backlog: Backlog
   readonly etapas: DuasEtapas
+  readonly guard: Guard
   readonly partidas: Partidas
   readonly pagina: Pagina
   readonly retro: Retro
@@ -116,6 +118,7 @@ export class Motor implements ApiDoCelular {
     partes.biblioteca = this.biblioteca = new Biblioteca(partes)
     partes.conquistas = this.conquistas = new ConquistasDoCelular(partes)
     partes.amigos = this.amigos = new AmigosDoCelular(partes)
+    partes.guard = this.guard = new Guard(partes)
     this.telefone = new Telefone(partes)
     this.aoMudarConta = this.conta.mudou.ouvir
     this.aoMudarJogos = this.biblioteca.mudou.ouvir
@@ -148,11 +151,13 @@ export class Motor implements ApiDoCelular {
           // Sem a amizade, a conversa some.
           return void this.conversas.buscar()
         }
+        if (aviso.tipo === 'entrada') return void this.guard.buscar()
         this.servidores.ouvir(aviso)
         this.voz.ouvirAviso(aviso)
         this.partidas.ouvir(aviso)
       },
       aoConectar: () => {
+        void this.guard.buscar()
         void this.amigos.atualizar()
         this.servidores.conectou()
         this.partidas.conectou()
@@ -247,6 +252,7 @@ export class Motor implements ApiDoCelular {
     if (!this.conta.sessao) return this.conta.buscarProvedores()
     this.ligarAvisosNaHora(this.partes.visivel())
     if (this.amigos.mudaram.alguemOuve) void this.amigos.atualizar()
+    void this.guard.buscar()
     void this.retro.atualizarSeVelho()
     await this.conta.atualizarSeVelha()
   }
@@ -311,6 +317,7 @@ export class Motor implements ApiDoCelular {
   receberRetorno = (endereco: string) => this.conta.receberRetorno(endereco)
   confirmarEtapa = (codigo: string) => this.conta.confirmarEtapa(codigo)
   pedirCodigoDaEtapa = () => this.conta.pedirCodigoDaEtapa()
+  conferirGuard = () => this.conta.conferirGuard()
   cancelarEtapa = () => this.conta.cancelarEtapa()
   juntarContas = () => this.conta.juntarContas()
   desligarLogin = (provedor: Provedor) => this.conta.desligarLogin(provedor)

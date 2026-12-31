@@ -19,4 +19,8 @@
     <string name="canal_dos_pedidos">Friend requests</string>
     <string name="pedido_de_amizade">Friend request</string>
     <string name="quer_ser_amigo">%1$s wants to be your friend</string>
+    <string name="canal_do_guard">Kymera Guard</string>
+    <string name="entrada">Someone wants to sign in to your account. Tap to answer.</string>
+    <string name="entrada_do_computador">A computer wants to sign in to your account. Tap to answer.</string>
+    <string name="entrada_do_celular">Another phone wants to sign in to your account. Tap to answer.</string>
 </resources>

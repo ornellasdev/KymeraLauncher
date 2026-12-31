@@ -265,5 +265,10 @@ export const MENSAGENS = {
   'A verificação por e-mail não está ligada.': 'Email verification isn\'t on.',
   'O QR Code venceu. Comece de novo.': 'The QR code expired. Start again.',
   'Código errado. Confira se a hora do celular está certa e digite o código que aparece agora.': 'Wrong code. Check that your phone\'s time is correct and enter the code shown now.',
-  'A verificação em duas etapas está desligada.': 'Two-step verification is off.'
+  'A verificação em duas etapas está desligada.': 'Two-step verification is off.',
+  'Esse pedido de login não vale mais.': 'That sign-in request is no longer valid.',
+  'O Kymera Guard não está neste celular.': 'Kymera Guard isn\'t on this phone.',
+  'Não foi possível ler o Kymera Guard.': 'Couldn\'t read Kymera Guard.',
+  'Faltam as chaves do Kymera Guard.': 'The Kymera Guard keys are missing.',
+  'Não foi possível guardar as chaves do Kymera Guard.': 'Couldn\'t save the Kymera Guard keys.'
 } as const

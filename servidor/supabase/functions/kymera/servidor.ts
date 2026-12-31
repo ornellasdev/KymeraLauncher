@@ -132,7 +132,7 @@ export function criarServidor({
   const icones = new Memoria<Map<string, Icones>>(DIA * 1000)
   const perfil = (id: string) => perfis.obter(id, () => steam.perfil(id))
   const contas = new Contas({ banco, selo, segredo, enderecoPublico, perfil, carteiro, porteiro })
-  const etapas = new DuasEtapas({ banco, selo, segredo, segredoAnterior, carteiro })
+  const etapas = new DuasEtapas({ banco, selo, segredo, segredoAnterior, carteiro, campainha, despertador })
   const volta = new URL(`${enderecoPublico}/entrar/volta`)
   /** Página do site que confere se há uma pessoa. */
   const verificar = new URL('/verificar', enderecoPublico)
@@ -297,12 +297,13 @@ export function criarServidor({
   app.route('/foto', contas.rotaDeFotos())
 
   app.post('/sessao', async (c) => {
-    const login = contas.lerCodigo(await c.req.json().catch(() => null))
+    const corpo: any = await c.req.json().catch(() => null)
+    const login = contas.lerCodigo(corpo)
     if (!login) throw falha(400, 'O login venceu. Tente de novo.')
     const pessoa = await contas.entrar(login.provedor, login.identidade)
     const conta = await contas.abrir({ pessoa })
     if (conta?.suspensa) throw falha(403, avisoDeSuspensao(conta))
-    const etapa = await etapas.pedir(pessoa, login, idiomaDe(c))
+    const etapa = await etapas.pedir(pessoa, login, idiomaDe(c), corpo.aparelho)
     // Um aplicativo antigo só mostra o erro.
     if (etapa) return c.json({ erro: 'Esta conta tem a verificação em duas etapas. Atualize o Kymera para entrar.', etapa }, 403)
     return c.json({ token: contas.criarSessao(pessoa) })

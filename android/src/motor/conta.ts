@@ -3,12 +3,13 @@ import {
   type ContaNaTela,
   type MudancasDoPerfil,
   type Provedor,
+  type RespostaDoGuard,
   type Resultado,
   type ResultadoLogin
 } from '@app/compartilhado/api'
 import { idioma, t } from '@app/compartilhado/idioma'
 import { lerRedes } from '@app/compartilhado/redes'
-import type { EtapaPendente } from '@app/main/conta'
+import { etapaNaTela, type EtapaPendente } from '@app/compartilhado/etapa'
 import type { DadosDoRetro } from '@app/main/retro'
 import { Avisos } from './avisos'
 import type { Colecao } from './conquistas'
@@ -174,7 +175,8 @@ export class ContaDoCelular {
     const { conquistas, servidor } = this.partes
     if (!this.etapa) return { ok: false, erro: t('O login venceu. Tente de novo.') }
     try {
-      await this.abrirSessao('/sessao/etapa', comCorpo('POST', { bilhete: this.etapa.bilhete, codigo }))
+      const { bilhete } = this.etapa
+      await this.abrirSessao(() => servidor.pedir('/sessao/etapa', null, comCorpo('POST', { bilhete, codigo })))
       void conquistas.completar()
       return { ok: true }
     } catch (erro) {
@@ -190,6 +192,32 @@ export class ContaDoCelular {
       return { ok: true }
     } catch (erro) {
       return { ok: false, erro: servidor.mensagem(erro) }
+    }
+  }
+
+  /** Se o celular do Kymera Guard já respondeu. Uma falha da internet não encerra a espera. */
+  async conferirGuard(): Promise<RespostaDoGuard> {
+    const { conquistas, servidor } = this.partes
+    const { etapa } = this
+    if (!etapa?.guard) return 'venceu'
+    let resposta: { token: string } | { situacao: RespostaDoGuard }
+    try {
+      resposta = await servidor.pedir('/sessao/etapa/guard', null, comCorpo('POST', { bilhete: etapa.bilhete }))
+    } catch (erro) {
+      console.error('Kymera Guard:', erro)
+      return 'esperando'
+    }
+    if (!('token' in resposta)) return resposta.situacao
+    // A pessoa cancelou ou entrou com o código enquanto o servidor respondia.
+    if (this.etapa !== etapa) return 'venceu'
+    try {
+      const { token } = resposta
+      await this.abrirSessao(async () => ({ token }))
+      void conquistas.completar()
+      return 'aprovado'
+    } catch (erro) {
+      console.error('Kymera Guard:', erro)
+      return 'venceu'
     }
   }
 
@@ -301,9 +329,11 @@ export class ContaDoCelular {
 
   /** Apaga a conta do servidor e tudo o que está neste celular. */
   async apagar(): Promise<Resultado> {
-    const { retro, saves, servidor } = this.partes
+    const { guard, retro, saves, servidor } = this.partes
+    const conta = this.dados?.perfil.id
     const resultado = await servidor.pedirPelaPessoa('DELETE', '')
     if (!resultado.ok) return resultado
+    if (conta) await guard.esquecerConta(conta)
     await saves.desligar()
     await retro.esquecer()
     await this.limpar()
@@ -385,15 +415,15 @@ export class ContaDoCelular {
         throw erro
       }
     }
-    await this.abrirSessao('/sessao', pedido)
+    await this.abrirSessao(() => servidor.pedir('/sessao', null, comCorpo('POST', { ...comprovante, aparelho: 'celular' })))
   }
 
   /** Troca o login por uma sessão. Se faltar a segunda etapa, guarda o que ela precisa, e a tela pede o código. */
-  private async abrirSessao(caminho: '/sessao' | '/sessao/etapa', pedido: RequestInit): Promise<void> {
-    const { biblioteca, conquistas, opcoes, servidor } = this.partes
+  private async abrirSessao(pegar: () => Promise<{ token: string }>): Promise<void> {
+    const { biblioteca, conquistas, opcoes } = this.partes
     this.mudarAbrindo(true)
     try {
-      const { token } = await servidor.pedir<{ token: string }>(caminho, null, pedido)
+      const { token } = await this.passarPeloGuard(pegar)
       // O código já foi gasto, mesmo que o perfil não chegue.
       await this.mudarEtapa(null)
       let faltamJogos = false
@@ -411,6 +441,25 @@ export class ContaDoCelular {
       await this.mudarEtapa(erro.etapa)
     } finally {
       this.mudarAbrindo(false)
+    }
+  }
+
+  /** Se a segunda etapa é o Kymera Guard e a chave está neste celular, ele mesmo dá o código. */
+  private async passarPeloGuard(pegar: () => Promise<{ token: string }>): Promise<{ token: string }> {
+    const { guard, servidor } = this.partes
+    try {
+      return await pegar()
+    } catch (erro) {
+      const etapa = erro instanceof ErroServidor ? erro.etapa : undefined
+      const codigo = etapa?.guard && (await guard.usarCodigo(etapa.guard.id))
+      if (!etapa || !codigo) throw erro
+      try {
+        return await servidor.pedir('/sessao/etapa', null, comCorpo('POST', { bilhete: etapa.bilhete, codigo }))
+      } catch (outro) {
+        console.error('Kymera Guard:', outro)
+        // A pessoa ainda pode digitar um código reserva.
+        throw erro
+      }
     }
   }
 
@@ -535,7 +584,7 @@ export class ContaDoCelular {
       abrindo: this.abrindo,
       provedores: this.provedores ?? ['steam'],
       humano: this.humano,
-      etapa: this.etapa && { meio: this.etapa.meio, para: this.etapa.para, aviso: this.etapa.aviso },
+      etapa: this.etapa && etapaNaTela(this.etapa),
       logins: perfil?.logins ?? [],
       semNome: perfil?.semNome ?? false,
       nome: perfil?.nome ?? null,

@@ -5,8 +5,8 @@ import type { Banco } from './banco.ts'
 const ESPERA_MS = 5_000
 const PACOTE = 'br.com.ornsoft.kymera'
 const ESCOPO = 'https://www.googleapis.com/auth/firebase.messaging'
-/** Uma mensagem de ontem ainda interessa, mas uma chamada só enquanto toca. */
-const VALIDADES = { mensagem: '86400s', chamada: '45s', amizade: '86400s' }
+/** Uma mensagem de ontem ainda interessa, mas uma chamada só enquanto toca, e um login só enquanto espera. */
+const VALIDADES = { mensagem: '86400s', chamada: '45s', amizade: '86400s', entrada: '600s' }
 
 export type MotivoDeAcordar = keyof typeof VALIDADES
 

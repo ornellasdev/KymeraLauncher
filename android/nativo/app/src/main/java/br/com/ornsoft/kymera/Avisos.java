@@ -21,7 +21,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Notificação de mensagem nova, ligação ou pedido de amizade com o Kymera fechado. O Firebase só acorda o aplicativo. O texto vem
+ * Notificação de mensagem nova, ligação, pedido de amizade ou login à espera do Kymera Guard com o Kymera fechado. O Firebase só acorda o aplicativo. O texto vem
  * do servidor do Kymera, com a sessão, e não passa pelo Google.
  */
 final class Avisos {
@@ -29,6 +29,7 @@ final class Avisos {
     static final String CANAL = "mensagens";
     static final String CANAL_DAS_LIGACOES = "ligacoes";
     static final String CANAL_DOS_PEDIDOS = "pedidos";
+    static final String CANAL_DO_GUARD = "guard";
 
     private static final String SERVIDOR = "servidor";
     private static final String[] FIREBASE = { "projeto", "remetente", "app", "chave" };
@@ -41,6 +42,9 @@ final class Avisos {
     private static final int NOTIFICACAO = 2;
     private static final int LIGACAO = 4;
     private static final int AMIZADE = 7;
+    private static final int ENTRADA = 8;
+    /** Depois disso, o login não espera mais. */
+    private static final long ENTRADA_MS = 10 * 60_000;
     /** Quem liga desiste depois de 45 segundos. */
     private static final long TOQUE_MS = 40_000;
 
@@ -104,7 +108,7 @@ final class Avisos {
         NotificationManager notificacoes = contexto.getSystemService(NotificationManager.class);
         for (var notificacao : notificacoes.getActiveNotifications()) {
             int id = notificacao.getId();
-            if (id == NOTIFICACAO || id == LIGACAO || id == AMIZADE) notificacoes.cancel(notificacao.getTag(), id);
+            if (id == NOTIFICACAO || id == LIGACAO || id == AMIZADE || id == ENTRADA) notificacoes.cancel(notificacao.getTag(), id);
         }
     }
 
@@ -146,6 +150,18 @@ final class Avisos {
         } catch (IOException | JSONException erro) {
             // O pedido continua no servidor e aparece quando a pessoa abrir o Kymera.
             Log.w("Kymera", "Pedido de amizade", erro);
+        }
+    }
+
+    /** Alguém está entrando na conta, e este celular é o Kymera Guard dela. */
+    void buscarEntradas() {
+        if (Cofre.doGuard(contexto).vazio()) return;
+        try {
+            JSONObject resposta = pedir("GET", "/eu/duas-etapas/pedidos", null);
+            if (resposta != null) mostrarEntradas(resposta.getJSONArray("pedidos"));
+        } catch (IOException | JSONException erro) {
+            // O pedido aparece quando a pessoa abrir o Kymera, e o código funciona sem ele.
+            Log.w("Kymera", "Kymera Guard", erro);
         }
     }
 
@@ -302,6 +318,33 @@ final class Avisos {
             .setContentIntent(PendingIntent.getActivity(contexto, 0, amigos, PendingIntent.FLAG_IMMUTABLE))
             .setAutoCancel(true)
             .build();
+    }
+
+    /** Uma notificação só, porque a tela mostra todos. */
+    void mostrarEntradas(JSONArray pedidos) throws JSONException {
+        NotificationManager notificacoes = contexto.getSystemService(NotificationManager.class);
+        if (pedidos.length() == 0) {
+            notificacoes.cancel(ENTRADA);
+            return;
+        }
+        notificacoes.createNotificationChannel(
+            new NotificationChannel(CANAL_DO_GUARD, Idioma.texto(contexto, R.string.canal_do_guard), NotificationManager.IMPORTANCE_HIGH)
+        );
+        String de = pedidos.getJSONObject(0).optString("de");
+        int texto = de.equals("computador") ? R.string.entrada_do_computador : de.equals("celular") ? R.string.entrada_do_celular : R.string.entrada;
+        Intent guard = new Intent(Intent.ACTION_VIEW, Uri.parse("br.com.ornsoft.kymera:/guard"), contexto, MainActivity.class);
+        notificacoes.notify(
+            ENTRADA,
+            new NotificationCompat.Builder(contexto, CANAL_DO_GUARD)
+                .setSmallIcon(R.drawable.logo)
+                .setContentTitle("Kymera Guard")
+                .setContentText(Idioma.texto(contexto, texto))
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(PendingIntent.getActivity(contexto, 0, guard, PendingIntent.FLAG_IMMUTABLE))
+                .setTimeoutAfter(ENTRADA_MS)
+                .setAutoCancel(true)
+                .build()
+        );
     }
 
     /** Uma mensagem pode ter só uma imagem ou um GIF. */

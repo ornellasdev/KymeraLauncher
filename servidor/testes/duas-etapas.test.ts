@@ -82,9 +82,9 @@ describe('código do autenticador', () => {
 describe('entrar em duas etapas', () => {
   it('por e-mail: a Steam sozinha não entra mais', async () => {
     const { token } = (await entrar('google', 'g1')).corpo
-    assert.deepEqual(await situacao(token), { meio: null, para: null, reservas: 0, dono: false, email: true })
+    assert.deepEqual(await situacao(token), { meio: null, para: null, reservas: 0, dono: false, email: true, guard: null })
     assert.equal((await ligarEmail(token)).length, 8)
-    assert.deepEqual(await situacao(token), { meio: 'email', para: 'a•••@exemplo.com', reservas: 8, dono: false, email: true })
+    assert.deepEqual(await situacao(token), { meio: 'email', para: 'a•••@exemplo.com', reservas: 8, dono: false, email: true, guard: null })
 
     const { status, corpo } = await entrar('google', 'g1')
     assert.equal(status, 403)

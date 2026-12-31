@@ -163,8 +163,9 @@ export async function criarServidor() {
       return json({ token: 'sessao-certa' })
     }
     if (url.pathname === `${PREFIXO}/sessao/etapa/codigo`) return json({ ok: true })
-    if (url.pathname === `${PREFIXO}/sessao/etapa`) {
-      const passou = etapas.passar(JSON.parse(corpo))
+    if (url.pathname.startsWith(`${PREFIXO}/sessao/etapa`)) {
+      const passou = url.pathname.endsWith('/guard') ? etapas.conferirGuard() : etapas.passar(JSON.parse(corpo))
+      if (passou.situacao) return json(passou)
       if (passou.erro) return json(passou, 400)
       Object.assign(conta, { id: `conta-${provedor}`, nome: 'Jogador', logins: [], semNome: true })
       entrarCom(provedor)
@@ -309,6 +310,7 @@ export async function criarServidor() {
     pedirAmizade: (nome) => void lista.recebidos.push(pessoa(nome.toLowerCase(), nome)),
     edicoes,
     etapas: etapas.estado,
+    responderPeloCelular: etapas.responderPeloCelular,
     anexos,
     denuncias: protecao.recebidas,
     perfis,

@@ -1,6 +1,6 @@
 import { ArrowLeft, Hash, Plus, Server } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { CanalNaTela, ServidorNaTela } from '@app/compartilhado/api'
+import type { ApiDoGuard, CanalNaTela, ServidorNaTela } from '@app/compartilhado/api'
 import { LateralDoCanal, silenciarCanal, type Lateral } from '@app/renderer/src/componentes/Canal'
 import { Conversa } from '@app/renderer/src/componentes/Conversa'
 import { ProtejaOServidor } from '@app/renderer/src/componentes/DuasEtapas'
@@ -72,6 +72,7 @@ export function Servidores({ servidores, aoAbrir, aoAdicionar }: PropsLista) {
 }
 
 interface Props {
+  guard: ApiDoGuard
   /** Some se a pessoa sair, for removida ou o servidor for apagado. */
   servidor: ServidorNaTela | undefined
   /** Ids dos amigos, que são quem dá para convidar para uma partida. */
@@ -91,7 +92,7 @@ export function Servidor(props: Props) {
   )
 }
 
-function PaginaDoServidor({ servidor, amigos, lugar, membros, aoAbrir, aoVoltar, aoFalhar }: Props & { membros: ReturnType<typeof useMembros> }) {
+function PaginaDoServidor({ guard, servidor, amigos, lugar, membros, aoAbrir, aoVoltar, aoFalhar }: Props & { membros: ReturnType<typeof useMembros> }) {
   const canal = servidor?.canais.find((c) => c.id === lugar)
   const sumiu = !servidor || (typeof lugar === 'number' && !canal)
   useEffect(() => {
@@ -135,7 +136,7 @@ function PaginaDoServidor({ servidor, amigos, lugar, membros, aoAbrir, aoVoltar,
         <BotaoVoltar aoVoltar={aoVoltar} />
         <OpcoesDoServidor servidor={servidor} aoCriarCanal={aoAbrir} />
       </CapaDoServidor>
-      <ProtejaOServidor dono={servidor.papel === 'dono'} celular />
+      <ProtejaOServidor dono={servidor.papel === 'dono'} celular guard={guard} />
       <CanaisDoServidor servidor={servidor} paginas={['eventos', 'jogos', 'membros']} aoAbrir={aoAbrir} />
     </>
   )

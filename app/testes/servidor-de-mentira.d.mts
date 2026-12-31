@@ -5,7 +5,9 @@ export function criarServidor(): Promise<{
   /** A ligação do RetroAchievements que está na conta. */
   retro: { usuario: string; chave: string } | null
   /** A verificação em duas etapas. Com um `meio`, o login espera o código 654321. */
-  etapas: { meio: 'email' | 'app' | null }
+  etapas: { meio: 'email' | 'app' | null; guard: { id: string; aparelho: string } | null }
+  /** O que o celular do Kymera Guard respondeu ao login que espera. */
+  responderPeloCelular(resposta: 'esperando' | 'aprovado' | 'recusado' | 'venceu'): void
   consultas: string[][]
   pedirAmizade(nome: string): void
   presencas: { estado: string; jogo: { nome: string; appId: string | null } | null }[]

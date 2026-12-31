@@ -120,3 +120,82 @@
   color: var(--texto);
   text-decoration: none;
 }
+
+/* O Kymera Guard, no login e no celular. */
+.numero-do-guard {
+  margin: 0;
+  font-size: 3.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.numeros-do-guard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.numeros-do-guard > button {
+  justify-content: center;
+  min-height: 72px;
+  font-size: 1.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.codigos-do-guard {
+  display: grid;
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.codigos-do-guard li {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.codigos-do-guard strong {
+  font-size: 2.5rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  user-select: text;
+}
+
+.codigos-do-guard small {
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.codigos-do-guard progress {
+  width: min(100%, 220px);
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  appearance: none;
+}
+
+.codigos-do-guard progress::-webkit-progress-bar {
+  background: var(--linha);
+}
+
+.codigos-do-guard progress::-webkit-progress-value {
+  background: var(--destaque);
+}
+
+.codigo-do-guard {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Na tela de entrada, embaixo das formas de entrar. */
+.formas > .codigo-do-guard {
+  width: 100%;
+  margin-top: 12px;
+}

@@ -14,42 +14,60 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-/** Sessão da conta, cifrada com uma chave do Android Keystore. */
+/** A sessão da conta e as chaves do Kymera Guard, cifradas com uma chave do Android Keystore. */
 final class Cofre {
 
     private static final String COFRE = "AndroidKeyStore";
+    /** A chave do Android que cifra tudo, com o nome de quando só havia a sessão. */
     private static final String CHAVE = "sessao";
+    private static final String GUARD = "guard";
     private static final String CIFRA = "AES/GCM/NoPadding";
 
     private final SharedPreferences preferencias;
+    private final String nome;
 
+    /** A sessão. */
     Cofre(Context contexto) {
+        this(contexto, CHAVE);
+    }
+
+    private Cofre(Context contexto, String nome) {
         preferencias = contexto.getSharedPreferences("conta", Context.MODE_PRIVATE);
+        this.nome = nome;
+    }
+
+    /** As chaves do Kymera Guard, que continuam no celular depois de a pessoa sair da conta. */
+    static Cofre doGuard(Context contexto) {
+        return new Cofre(contexto, GUARD);
+    }
+
+    boolean vazio() {
+        return !preferencias.contains(nome);
     }
 
     String ler() {
-        String guardada = preferencias.getString(CHAVE, null);
+        String guardada = preferencias.getString(nome, null);
         if (guardada == null) return null;
         try {
             return decifrar(guardada);
         } catch (GeneralSecurityException | IllegalArgumentException erro) {
             // A chave some se o aparelho for restaurado. Basta entrar de novo.
-            Log.w("Kymera", "Sessão ilegível", erro);
+            Log.w("Kymera", "Cofre ilegível: " + nome, erro);
             apagar();
             return null;
         } catch (Exception erro) {
-            // Falha temporária do cofre em segundo plano não apaga a sessão.
-            Log.w("Kymera", "Sessão indisponível", erro);
+            // Falha temporária do cofre em segundo plano não apaga nada.
+            Log.w("Kymera", "Cofre indisponível: " + nome, erro);
             return null;
         }
     }
 
-    void gravar(String sessao) throws Exception {
-        preferencias.edit().putString(CHAVE, cifrar(sessao)).apply();
+    void gravar(String texto) throws Exception {
+        preferencias.edit().putString(nome, cifrar(texto)).commit();
     }
 
     void apagar() {
-        preferencias.edit().remove(CHAVE).apply();
+        preferencias.edit().remove(nome).apply();
     }
 
     private static String cifrar(String texto) throws Exception {

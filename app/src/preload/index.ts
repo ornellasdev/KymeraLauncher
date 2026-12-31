@@ -135,6 +135,7 @@ const api: ApiKymera = {
   entrarComEmail: (numero) => ipcRenderer.invoke(CANAIS.entrarComEmail, numero),
   confirmarEtapa: (codigo) => ipcRenderer.invoke(CANAIS.confirmarEtapa, codigo),
   pedirCodigoDaEtapa: () => ipcRenderer.invoke(CANAIS.pedirCodigoDaEtapa),
+  conferirGuard: () => ipcRenderer.invoke(CANAIS.conferirGuard),
   cancelarEtapa: () => ipcRenderer.invoke(CANAIS.cancelarEtapa),
   juntarContas: () => ipcRenderer.invoke(CANAIS.juntarContas),
   desligarLogin: (provedor) => ipcRenderer.invoke(CANAIS.desligarLogin, provedor),

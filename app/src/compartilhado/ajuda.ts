@@ -194,7 +194,10 @@ export function tutoriais(celular: boolean): Tutorial[] {
       destino: 'conta',
       passos: [
         t('Abra **Configurações**, **Conta**, e procure **Verificação em duas etapas**.'),
-        t('O **Aplicativo autenticador**, como o Google Authenticator, protege mais. O **Código por e-mail** é a opção básica.'),
+        celular
+          ? t('Toque em **Usar**, no **Kymera Guard**. Este celular passa a aprovar cada login com um toque e a mostrar um código.')
+          : t('Para usar o **Kymera Guard**, ligue por esse mesmo caminho no Kymera do celular. Ele aprova cada login com um toque e mostra um código.'),
+        t('O **Aplicativo autenticador**, como o Google Authenticator, também protege bem. O **Código por e-mail** é a opção básica.'),
         t('Guarde os **Códigos reserva** fora do aparelho. Eles abrem a sua conta se você perder o celular ou o e-mail.'),
         t('Ligue também uma segunda opção em **Formas de entrar**, para não depender de uma só.')
       ]

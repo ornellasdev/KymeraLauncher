@@ -1,14 +1,60 @@
-import { createHash } from 'node:crypto'
+import { createHash, createHmac } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Celular } from '../src/motor/celular'
 import type { Guarda } from '../src/motor/guarda'
 import { criarMotorDeAtualizacao, maisNova } from '../src/motor/atualizacao'
 import { Motor } from '../src/motor/motor'
+import { acharPasso } from '../../servidor/supabase/functions/kymera/totp'
 import { criarDrive } from '../../app/testes/drive-de-mentira.mjs'
 import { CHAVE, criarRetro } from '../../app/testes/retro-de-mentira.mjs'
 
 const SERVIDOR = 'https://servidor.exemplo/api'
 const RETORNO = 'br.com.ornsoft.kymera:/entrar'
+
+/** O Kymera Guard no servidor, com a conta de verdade do código e cada código valendo uma vez. */
+function criarServidorDoGuard() {
+  const guard = {
+    id: null as string | null,
+    aparelho: '',
+    chave: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ',
+    passo: 0,
+    /** Quanto o relógio do servidor está à frente do relógio do celular. */
+    adiantado: 0,
+    /** A internet cai depois de o servidor ligar, antes da resposta. */
+    cair: false,
+    sorteados: 0,
+    situacao: 'esperando',
+    pedidos: [] as object[],
+    respostas: [] as { pedido: string; numero: number | null; assinatura: string }[],
+    responder(caminho: string, corpo: any): unknown {
+      const hora = Date.now() + guard.adiantado
+      const passa = () => {
+        const passo = acharPasso(guard.chave, corpo.codigo, hora)
+        if (passo === null || passo <= guard.passo) return false
+        guard.passo = passo
+        return true
+      }
+      if (caminho === '/eu/duas-etapas/app') return { chave: guard.chave, pedido: 'p', guard: `guard-${++guard.sorteados}`, hora }
+      if (caminho === '/eu/duas-etapas/app/ligar') {
+        if (!passa()) return null
+        guard.id = `guard-${guard.sorteados}`
+        guard.aparelho = corpo.aparelho
+        if (guard.cair) throw new TypeError('sem rede')
+        return { reservas: ['R'] }
+      }
+      if (caminho === '/eu/duas-etapas/confirmar') return passa() ? { prova: 'prova' } : null
+      if (caminho === '/eu/duas-etapas/pedidos') return { guard: guard.id, pedidos: guard.pedidos, hora }
+      if (caminho.startsWith('/eu/duas-etapas/pedidos/')) {
+        guard.respostas.push({ pedido: caminho.split('/').at(-1)!, ...corpo })
+        return { situacao: corpo.numero === 47 ? 'aprovado' : 'recusado' }
+      }
+      if (caminho === '/sessao/etapa' && corpo.bilhete === 'g') return passa() ? { token: 'sessao-certa' } : null
+      if (caminho === '/sessao/etapa/guard') return guard.situacao === 'aprovado' ? { token: 'sessao-certa' } : { situacao: guard.situacao }
+      return undefined
+    }
+  }
+  return guard
+}
 
 /** Um celular, com o que fica guardado nele e o servidor que ele alcança. */
 function criarCelular() {
@@ -18,12 +64,15 @@ function criarCelular() {
     gravar: async (chave, valor) => void disco.set(chave, structuredClone(valor)),
     apagar: async (chave) => void disco.delete(chave)
   }
-  const cofre = { sessao: null as string | null }
+  const cofre = { sessao: null as string | null, guard: null as string | null }
   const celular = {
     mudarIdioma: async () => {},
     lerSessao: async () => ({ sessao: cofre.sessao }),
     gravarSessao: async ({ sessao }) => void (cofre.sessao = sessao),
     apagarSessao: async () => void (cofre.sessao = null),
+    lerGuard: async () => ({ guard: cofre.guard }),
+    gravarGuard: async ({ guard }) => void (cofre.guard = guard),
+    verAparelho: async () => ({ nome: 'Galaxy S24' }),
     abrirFora: vi.fn(async () => {}),
     listarJogos: async () => ({ jogos: [] }),
     abrirJogo: async () => {},
@@ -57,7 +106,7 @@ function criarCelular() {
   const falhas: string[] = []
   const pedidos: string[] = []
   const estado = {
-    retro: null as { usuario: string; chave: string } | null, visivel: true, vencida: false, semInternet: false, steamId: '1', deOutraConta: false, versao: '0.17.0', semRaridade: false, steamFora: false, sessao: 'sessao-certa', juntar: 0, driveVencido: false, duasEtapas: false, drive: '', perfil: {}, partidas: [] as unknown[], recebidos: [] as unknown[] }
+    retro: null as { usuario: string; chave: string } | null, visivel: true, vencida: false, semInternet: false, steamId: '1', deOutraConta: false, versao: '0.17.0', semRaridade: false, steamFora: false, sessao: 'sessao-certa', juntar: 0, driveVencido: false, duasEtapas: false, guard: criarServidorDoGuard(), drive: '', perfil: {}, partidas: [] as unknown[], recebidos: [] as unknown[] }
 
   const siteDoRetro = criarRetro()
   const responder = (url: URL, opcoes?: RequestInit): unknown => {
@@ -83,10 +132,14 @@ function criarCelular() {
       return Response.json(corpo, { status })
     }
     const caminho = url.href.slice(SERVIDOR.length)
+    const doGuard = estado.guard.responder(caminho, opcoes?.body ? JSON.parse(String(opcoes.body)) : null)
+    if (doGuard && typeof doGuard === 'object' && 'token' in doGuard) estado.sessao = 'sessao-certa'
+    if (doGuard !== undefined) return doGuard
     if (caminho === '/sessao') {
       const { codigo, verificador } = JSON.parse(String(opcoes?.body))
       const desafio = createHash('sha256').update(verificador).digest('base64url')
       const certo = codigo === 'certo' && desafio === paginas.at(-1)?.searchParams.get('desafio')
+      if (certo && estado.guard.id) return Response.json({ erro: 'Atualize.', etapa: { bilhete: 'g', meio: 'app', para: null, aviso: null, guard: { id: estado.guard.id, numero: 47 } } }, { status: 403 })
       if (certo && estado.duasEtapas) return Response.json({ erro: 'Atualize.', etapa: { bilhete: 'b', meio: 'email', para: 'a•••@x.com', aviso: null } }, { status: 403 })
       return certo ? { token: (estado.sessao = 'sessao-certa') } : null
     }
@@ -271,6 +324,81 @@ describe('login', () => {
   })
 })
 
+describe('Kymera Guard', () => {
+  const ligar = async () => {
+    const motor = aparelho.abrir()
+    await entrar(motor)
+    expect(await motor.guard.ligar(null)).toEqual({ ok: true, reservas: ['R'] })
+    return motor
+  }
+
+  it('guarda a chave só no cofre e, ao entrar de novo, dá o código sozinho', async () => {
+    const motor = await ligar()
+    expect(aparelho.estado.guard.aparelho).toBe('Galaxy S24')
+    expect(JSON.stringify([...aparelho.disco])).not.toContain(aparelho.estado.guard.chave)
+    await motor.sair()
+    // Fora da conta, o código continua à mão para entrar no computador.
+    const outro = aparelho.abrir()
+    expect((await outro.guard.ver()).contas).toEqual([{ id: 'guard-1', nome: 'Ana' }])
+    const visto = await outro.guard.verCodigo('guard-1')
+    expect(acharPasso(aparelho.estado.guard.chave, visto!.codigo)).not.toBeNull()
+    expect(visto!.faltam).toBeGreaterThan(0)
+    // Logo depois de ligar, o código de agora já foi usado, e vale o próximo.
+    await entrar(motor)
+    expect(await motor.verConta()).toMatchObject({ nome: 'Ana', etapa: null })
+  })
+
+  it('acerta o código mesmo com a hora do celular errada', async () => {
+    aparelho.estado.guard.adiantado = 7 * 60_000
+    const motor = await ligar()
+    expect(await motor.guard.confirmar('guard-1')).toEqual({ ok: true, prova: 'prova' })
+  })
+
+  it('assina a resposta com a chave e tira o pedido da tela', async () => {
+    const motor = await ligar()
+    const { guard } = aparelho.estado
+    guard.pedidos = [{ id: 'x', opcoes: [12, 47, 83], de: 'computador', em: '2026-01-01T00:00:00Z' }]
+    await motor.guard.buscar()
+    expect((await motor.guard.ver()).pedidos).toEqual(guard.pedidos)
+    expect(await motor.guard.responder('x', 47)).toEqual({ ok: true, situacao: 'aprovado' })
+    expect(await motor.guard.responder('x', null)).toEqual({ ok: true, situacao: 'recusado' })
+    const assinar = (texto: string) => createHmac('sha256', guard.chave).update(texto).digest('base64url')
+    expect(guard.respostas).toEqual([
+      { pedido: 'x', numero: 47, assinatura: assinar('guard.x.47') },
+      { pedido: 'x', numero: null, assinatura: assinar('guard.x.recusar') }
+    ])
+    expect((await motor.guard.ver()).pedidos).toEqual([])
+  })
+
+  it('não perde a chave se a internet cair ao ligar, e a esquece quando outro celular assume', async () => {
+    const motor = aparelho.abrir()
+    await entrar(motor)
+    aparelho.estado.guard.cair = true
+    expect((await motor.guard.ligar(null)).ok).toBe(false)
+    await motor.guard.buscar()
+    expect((await motor.guard.ver()).contas).toHaveLength(1)
+    aparelho.estado.guard.id = 'de-outro-celular'
+    await motor.guard.buscar()
+    expect((await motor.guard.ver()).contas).toEqual([])
+    expect(await motor.guard.responder('x', 47)).toMatchObject({ ok: false })
+  })
+
+  it('sem a chave neste celular, espera o outro aprovar', async () => {
+    aparelho.estado.guard.id = 'de-outro-celular'
+    const motor = aparelho.abrir()
+    await motor.entrar('steam')
+    await motor.receberRetorno(`${RETORNO}?codigo=certo`)
+    expect((await motor.verConta()).etapa).toEqual({ meio: 'app', para: null, aviso: null, guard: { numero: 47 } })
+    expect(await motor.conferirGuard()).toBe('esperando')
+    aparelho.estado.semInternet = true
+    expect(await motor.conferirGuard()).toBe('esperando')
+    aparelho.estado.semInternet = false
+    aparelho.estado.guard.situacao = 'aprovado'
+    expect(await motor.conferirGuard()).toBe('aprovado')
+    expect(await motor.verConta()).toMatchObject({ nome: 'Ana', etapa: null })
+  })
+})
+
 describe('verificação em duas etapas', () => {
   it('espera o código, mesmo que o Android feche o Kymera no meio', async () => {
     aparelho.estado.duasEtapas = true
@@ -278,7 +406,7 @@ describe('verificação em duas etapas', () => {
     await motor.entrar('steam')
     await motor.receberRetorno(`${RETORNO}?codigo=certo`)
     expect(aparelho.falhas).toEqual([])
-    const etapa = { meio: 'email', para: 'a•••@x.com', aviso: null }
+    const etapa = { meio: 'email', para: 'a•••@x.com', aviso: null, guard: null }
     expect(await motor.verConta()).toMatchObject({ nome: null, entrando: false, abrindo: false, etapa })
 
     const outro = aparelho.abrir()
