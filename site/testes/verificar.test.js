@@ -81,7 +81,7 @@ test('fora do login, só manda abrir o aplicativo', () => {
   assert.match(pagina.situacao, /pelo aplicativo Kymera/)
 })
 
-test('só esta página troca as regras de segurança do site', () => {
+test('esta página troca as regras de segurança do site', () => {
   const [geral, daPagina] = ler('_headers').split('\n/verificar\n')
   assert.match(geral, /frame-ancestors 'none'/)
   assert.match(daPagina, /! Content-Security-Policy\n/)

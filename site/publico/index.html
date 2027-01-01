@@ -3,18 +3,276 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Kymera Launcher</title>
-    <meta name="description" content="Seus jogos da Steam, da Epic e da GOG em uma só biblioteca. Em Alpha para Windows, Linux e Android.">
+    <title>Kymera Launcher: seus jogos e seus amigos, juntos</title>
+    <meta name="description" content="Biblioteca, conversa, chamada e conquistas em um aplicativo só. Reúne os jogos da Steam, da Epic, da GOG e do Battle.net. Grátis para Windows, Linux e Android.">
     <meta name="theme-color" content="#0c0e13">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="Kymera Launcher: seus jogos e seus amigos, juntos">
+    <meta property="og:description" content="Biblioteca, conversa, chamada e conquistas em um aplicativo só. Reúne os jogos da Steam, da Epic, da GOG e do Battle.net. Grátis para Windows, Linux e Android.">
+    <meta property="og:url" content="https://kymera.ornsoft.com.br/">
+    <meta property="og:image" content="https://kymera.ornsoft.com.br/compartilhar.png">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://kymera.ornsoft.com.br/">
     <link rel="icon" href="/icone.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/estilo.css">
+    <link rel="preload" href="/fontes/figtree.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/site.css">
+    <script src="/site.js" defer></script>
   </head>
   <body>
-    <main>
-      <h1><img src="/logo.svg" width="1482" height="512" alt="Kymera Launcher"></h1>
-      <p class="resumo">Seus jogos da Steam, da Epic e da GOG em uma só biblioteca.</p>
-      <p class="aviso">Em Alpha para Windows, Linux e Android: ainda em construção, com partes que podem falhar ou mudar.</p>
+    <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+    <header class="topo">
+      <a class="marca" href="/" aria-label="Kymera Launcher, início"><img src="/logo.svg" width="1482" height="512" alt=""><span class="alpha">Alpha</span></a>
+      <button class="abrir-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <nav id="menu" aria-label="Principal">
+        <a href="/sobre">O que é</a>
+        <a href="/recursos">Recursos</a>
+        <a href="/duvidas">Dúvidas</a>
+        <a class="botao" href="/baixar">Baixar</a>
+      </nav>
+    </header>
+    <main id="conteudo">
+      <section class="heroi">
+        <canvas aria-hidden="true"></canvas>
+        <div class="cabecas">
+          <a href="#jornada" data-cabeca="cabra">Conquistas</a>
+          <a href="#biblioteca" data-cabeca="leao">Jogos</a>
+          <a href="#comunidade" data-cabeca="serpente">Amigos</a>
+        </div>
+        <div class="dizer">
+          <h1><span>Seus jogos e</span> <span>seus amigos,</span> <span>juntos.</span></h1>
+          <p class="fala">O Kymera junta a sua biblioteca, a conversa com a galera e as suas conquistas em um aplicativo só.</p>
+          <div class="acoes">
+            <a class="botao" href="/baixar" data-baixar><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span>Baixar o Kymera</span></a>
+            <a class="botao fraco" href="#quimera">Conhecer</a>
+          </div>
+          <p class="miudo">Grátis, em Alpha, para Windows, Linux e Android.</p>
+        </div>
+      </section>
+
+      <section class="faixa menta mito" id="quimera">
+        <div class="centro">
+          <div class="topico surge">
+            <h2>Três cabeças, um corpo só.</h2>
+            <p class="fala">Na mitologia grega, a Quimera é leão, cabra e serpente ao mesmo tempo. O Kymera pega três coisas que vivem separadas no seu computador e faz delas uma só.</p>
+          </div>
+          <svg class="quimera" viewBox="0 0 512 512" role="img" aria-label="A Quimera do Kymera: cabra, leão e serpente em um corpo só">
+            <clipPath id="alto"><path d="M0 0h512v262H0z"/></clipPath><clipPath id="baixo"><path d="M0 261h512v251H0z"/></clipPath>
+            <g class="cabra" data-cabeca="cabra"><path fill-rule="evenodd" d="M90 112 C86 50 136 14 184 34 C214 48 224 80 210 116 C202 86 184 70 164 74 C146 78 138 96 140 118 C156 118 172 128 182 146 C168 154 156 154 146 150 C160 180 168 206 172 232 C176 252 192 250 212 234 L216 262 L206 300 C186 280 174 292 173 316 C172 380 168 430 152 480 C146 440 142 396 130 346 C132 396 118 440 72 480 C88 412 98 330 84 262 C80 248 72 243 62 246 C66 270 62 292 46 316 C46 292 40 272 38 250 C32 248 28 244 27 238 L44 232 Q32 232 22 226 C14 218 16 206 24 196 C38 174 52 152 64 134 C70 124 78 116 90 112 Z M70 164 Q84 156 100 157 Q94 174 77 174 Z"/></g>
+            <g class="leao" data-cabeca="leao"><path clip-path="url(#alto)" fill-rule="evenodd" d="M 352.0 51.6 L 346.8 41.2 Q 367.6 53.8 378.7 72.3 L 375.0 63.4 Q 386.1 74.5 394.2 84.9 Q 417.1 93.0 426.0 99.7 C 431.2 103.4 429.0 107.1 434.2 111.5 L 470.4 142.6 Q 478.6 151.5 468.9 150.7 L 457.1 149.3 Q 463.0 154.4 466.0 159.6 C 467.5 164.1 463.0 176.6 457.8 178.1 C 449.7 181.1 434.2 175.9 426.0 184.8 C 439.3 180.3 454.1 182.6 450.4 191.4 C 445.3 205.5 437.9 210.7 427.5 205.5 C 411.2 197.4 392.0 180.3 369.0 181.1 C344 180 312 198 286 230 C284 194 304 158 340 134 C300 148 262 190 238 262 C262 296 324 366 372 414 C392 430 412 418 419 396 Q400 392 383 414 C396 379 424 358 448 365 C459 368 482 367 484 374 C488 384 472 393 455 399 Q442 404 437 420 C424 470 384 486 346 460 C286 418 228 346 188 270 C196 232 214 200 246 170 C220 178 202 192 188 214 C194 164 232 118 290 104 L307 119 C299 104 291 81 302 78 C311 75 341 97 359 107 C338 78 300 66 246 92 C264 56 310 36 352 51.6 Z M 313.5 91.5 Q 324.6 97.5 338.0 107.1 L 322.4 123.4 Q 316.5 110.0 313.5 91.5 Z M 390.5 109.3 Q 402.3 110.8 416.4 116.0 L 420.1 127.1 Q 414.2 124.1 403.8 122.6 Z M431 376 Q441 368 454 375 Q444 383 431 376 Z"/></g>
+            <g class="serpente" data-cabeca="serpente"><path clip-path="url(#baixo)" fill-rule="evenodd" d="M 352.0 51.6 L 346.8 41.2 Q 367.6 53.8 378.7 72.3 L 375.0 63.4 Q 386.1 74.5 394.2 84.9 Q 417.1 93.0 426.0 99.7 C 431.2 103.4 429.0 107.1 434.2 111.5 L 470.4 142.6 Q 478.6 151.5 468.9 150.7 L 457.1 149.3 Q 463.0 154.4 466.0 159.6 C 467.5 164.1 463.0 176.6 457.8 178.1 C 449.7 181.1 434.2 175.9 426.0 184.8 C 439.3 180.3 454.1 182.6 450.4 191.4 C 445.3 205.5 437.9 210.7 427.5 205.5 C 411.2 197.4 392.0 180.3 369.0 181.1 C344 180 312 198 286 230 C284 194 304 158 340 134 C300 148 262 190 238 262 C262 296 324 366 372 414 C392 430 412 418 419 396 Q400 392 383 414 C396 379 424 358 448 365 C459 368 482 367 484 374 C488 384 472 393 455 399 Q442 404 437 420 C424 470 384 486 346 460 C286 418 228 346 188 270 C196 232 214 200 246 170 C220 178 202 192 188 214 C194 164 232 118 290 104 L307 119 C299 104 291 81 302 78 C311 75 341 97 359 107 C338 78 300 66 246 92 C264 56 310 36 352 51.6 Z M 313.5 91.5 Q 324.6 97.5 338.0 107.1 L 322.4 123.4 Q 316.5 110.0 313.5 91.5 Z M 390.5 109.3 Q 402.3 110.8 416.4 116.0 L 420.1 127.1 Q 414.2 124.1 403.8 122.6 Z M431 376 Q441 368 454 375 Q444 383 431 376 Z"/></g>
+          </svg>
+          <ul class="tres">
+            <li data-cabeca="leao"><h3>O leão guarda os jogos</h3><p>Steam, Epic, GOG, Battle.net e o que você instalou por conta própria, na mesma estante. Um clique e o jogo abre.</p><a href="#biblioteca">Ver a biblioteca</a></li>
+            <li data-cabeca="serpente"><h3>A serpente liga as pessoas</h3><p>Mensagens, servidores, chamada de voz, câmera e transmissão de tela, com quem joga com você.</p><a href="#comunidade">Ver a comunidade</a></li>
+            <li data-cabeca="cabra"><h3>A cabra sobe a montanha</h3><p>Cada hora e cada conquista contam para o seu nível, venham elas da loja que vierem.</p><a href="#jornada">Ver a jornada</a></li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="faixa" id="biblioteca">
+        <div class="centro">
+          <div class="cabeca-da-secao surge">
+            <h2>Uma estante para todos os seus jogos.</h2>
+            <p class="fala">Você não precisa lembrar em qual loja comprou. Escolha uma capa, ou filtre por loja, para ver como funciona.</p>
+          </div>
+          <div class="janela surge">
+            <div class="barra" aria-hidden="true"><img src="/simbolo.svg" width="512" height="512" alt=""><span>Início</span><b>Biblioteca</b><span>Social</span><span>Conquistas</span><span>Saves</span><span class="eu cor-a"><span class="foto p">A</span>Ana</span></div>
+            <div class="destaque">
+              <img class="arte" src="/capas/farol.svg" alt="">
+              <h3>Farol</h3>
+              <p aria-live="polite">Steam, 62 h jogadas, 18 de 30 conquistas</p>
+              <button class="botao" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor"/></svg><span>Jogar</span></button>
+            </div>
+            <div class="filtros" role="group" aria-label="Filtrar por loja">
+            <button type="button" aria-pressed="true" data-loja="">Todos</button>
+            <button type="button" aria-pressed="false" data-loja="Steam">Steam</button>
+            <button type="button" aria-pressed="false" data-loja="Epic">Epic</button>
+            <button type="button" aria-pressed="false" data-loja="GOG">GOG</button>
+            <button type="button" aria-pressed="false" data-loja="Battle.net">Battle.net</button>
+            <button type="button" aria-pressed="false" data-loja="Do PC">Do PC</button>
+            </div>
+            <div class="prateleira">
+            <button class="jogo" type="button" aria-pressed="true" data-horas="62" data-conquistas="18 de 30"><span class="capa"><img src="/capas/farol.svg" width="300" height="400" alt="" loading="lazy"></span><b>Farol</b><small>Steam</small></button>
+            <button class="jogo" type="button" aria-pressed="false" data-horas="24" data-conquistas="4 de 10"><span class="capa"><img src="/capas/mare-alta.svg" width="300" height="400" alt="" loading="lazy"></span><b>Maré Alta</b><small>GOG</small></button>
+            <button class="jogo" type="button" aria-pressed="false" data-horas="118" data-conquistas="41 de 41"><span class="capa"><img src="/capas/neblina.svg" width="300" height="400" alt="" loading="lazy"></span><b>Neblina</b><small>Steam</small></button>
+            <button class="jogo" type="button" aria-pressed="false" data-horas="9" data-conquistas="2 de 10"><span class="capa"><img src="/capas/dunas.svg" width="300" height="400" alt="" loading="lazy"></span><b>Dunas</b><small>Epic</small></button>
+            <button class="jogo" type="button" aria-pressed="false" data-horas="203" data-conquistas="27 de 52"><span class="capa"><img src="/capas/orbita.svg" width="300" height="400" alt="" loading="lazy"></span><b>Órbita</b><small>Steam</small></button>
+            <button class="jogo" type="button" aria-pressed="false" data-horas="37" data-conquistas="6 de 10"><span class="capa"><img src="/capas/vila-perdida.svg" width="300" height="400" alt="" loading="lazy"></span><b>Vila Perdida</b><small>Do PC</small></button>
+            <button class="jogo" type="button" aria-pressed="false" data-horas="51" data-conquistas="7 de 10"><span class="capa"><img src="/capas/ultima-volta.svg" width="300" height="400" alt="" loading="lazy"></span><b>Última Volta</b><small>Battle.net</small></button>
+            <button class="jogo" type="button" aria-pressed="false" data-horas="15" data-conquistas="3 de 10"><span class="capa"><img src="/capas/raiz.svg" width="300" height="400" alt="" loading="lazy"></span><b>Raiz</b><small>Epic</small></button>
+            </div>
+          </div>
+          <p class="nota">Desenho do aplicativo, com jogos e pessoas inventados.</p>
+          <div class="pontos">
+            <div class="surge"><h3>Preços antes de comprar</h3><p>A página de cada jogo mostra o preço na Steam, outras lojas oficiais e o botão para criar um alerta com o valor que você quer pagar.</p></div>
+            <div class="surge"><h3>Análises, trailers e mods</h3><p>Leia o que a comunidade achou, veja os vídeos e instale mods com a opção de desfazer.</p></div>
+            <div class="surge"><h3>Em casa no Linux</h3><p>Jogos de Windows abrem com Proton ou Wine, usando o que já estiver no seu sistema.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="faixa conversa" id="comunidade">
+        <div class="centro">
+          <div class="duas">
+            <div class="surge">
+              <h2>A galera já está na sala.</h2>
+              <p class="fala">Crie um servidor, chame os amigos e deixe a sala de voz aberta. Dá para ver quem está jogando o quê e entrar junto.</p>
+              <ul class="lista">
+                <li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M8 7v10M4 10v4M16 7v10M20 10v4"/></svg><span>Voz e câmera para até 8 pessoas por sala</span></li>
+                <li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v11H3zM9 20h6M12 16v4"/></svg><span>Transmissão de tela em 720p, com o som do computador</span></li>
+                <li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Canais de texto, imagens, GIFs e reações</span></li>
+                <li><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/></svg><span>Seu IP escondido de quem não é seu amigo</span></li>
+              </ul>
+            </div>
+            <div class="surge">
+              <div class="sala">
+                <header><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 10v4h3l5 4V6L8 10zM17 9a4 4 0 0 1 0 6"/></svg>Sala da galera<small>4 pessoas</small></header>
+                <div class="transmissao"><img src="/capas/ultima-volta.svg" width="300" height="400" alt="Jogo de corrida ao pôr do sol, transmitido por Caio" loading="lazy"><span class="vivo">Caio, ao vivo</span><span class="qualidade">720p</span></div>
+                <div class="pessoas">
+              <div class="pessoa cor-a"><span class="foto" aria-hidden="true">A</span><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Ana</span></div>
+              <div class="pessoa cor-b"><span class="foto" aria-hidden="true">B</span><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Bia</span></div>
+              <div class="pessoa cor-c"><span class="foto" aria-hidden="true">C</span><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Caio</span></div>
+              <div class="pessoa cor-d"><span class="foto" aria-hidden="true">D</span><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span>Duda</span></div>
+                </div>
+                <div class="recado cor-b"><span class="foto p" aria-hidden="true">B</span><p>Partida de Maré Alta<br><small>Hoje, 21h, 3 de 4 vagas</small></p><button class="botao" type="button" aria-pressed="false"><span>Participar</span></button></div>
+              </div>
+              <p class="nota">Desenho do aplicativo, com jogos e pessoas inventados.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="faixa jornada" id="jornada">
+        <div class="centro">
+          <div>
+            <div class="surge">
+              <h2>Todo jogo conta para o seu nível.</h2>
+              <p class="fala">Hora jogada vale 50 XP. Conquista vale 100. Platina dobra o valor das conquistas do jogo. Arraste e descubra o seu.</p>
+            </div>
+            <div class="controles">
+              <label for="horas"><span>Horas jogadas <output>850</output></span><input id="horas" type="range" min="0" max="10000" step="10" value="850"></label>
+              <label for="conquistas"><span>Conquistas <output>420</output></span><input id="conquistas" type="range" min="0" max="10000" step="10" value="420"></label>
+            </div>
+            <button class="botao" type="button" data-platinar><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 13v4M8 20h8"/></svg><span>Platinar um jogo</span></button>
+            <p class="faltam" aria-live="polite">As cores e as bordas mudam a cada 10 níveis, até o 1000.</p>
+          </div>
+          <div class="medalha"><span class="brilho"></span><svg viewBox="-50 -50 100 100" aria-hidden="true"></svg><div><span>Nível</span><strong>1</strong></div></div>
+        </div>
+      </section>
+
+      <section class="noite" id="overlay">
+        <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs><linearGradient id="ceu" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0d1440"/><stop offset=".55" stop-color="#583a7d"/><stop offset="1" stop-color="#e5688a"/></linearGradient><linearGradient id="raio"><stop stop-color="#fff3b8"/><stop offset="1" stop-color="#fff3b8" stop-opacity="0"/></linearGradient></defs>
+          <path fill="url(#ceu)" d="M0 0h1600v900H0z"/>
+          <g class="plano" data-z="14" fill="#fff"><circle cx="948" cy="313" r="1.5" opacity="0.7"/><circle cx="283" cy="95" r="2.2" opacity="0.4"/><circle cx="692" cy="257" r="1.5" opacity="1"/><circle cx="165" cy="171" r="2.2" opacity="1"/><circle cx="1433" cy="20" r="2.2" opacity="0.7"/><circle cx="346" cy="360" r="1.5" opacity="1"/><circle cx="865" cy="80" r="1" opacity="0.4"/><circle cx="105" cy="56" r="1" opacity="1"/><circle cx="1209" cy="32" r="2.2" opacity="0.7"/><circle cx="1528" cy="52" r="1.5" opacity="0.4"/><circle cx="1380" cy="114" r="2.2" opacity="0.7"/><circle cx="179" cy="395" r="1.5" opacity="0.4"/><circle cx="812" cy="143" r="1.5" opacity="0.4"/><circle cx="408" cy="362" r="1" opacity="0.7"/><circle cx="112" cy="193" r="1.5" opacity="0.4"/><circle cx="48" cy="121" r="1.5" opacity="1"/><circle cx="229" cy="305" r="1" opacity="0.4"/><circle cx="1565" cy="296" r="1" opacity="0.4"/><circle cx="676" cy="4" r="1" opacity="0.4"/><circle cx="1105" cy="8" r="2.2" opacity="0.4"/><circle cx="1173" cy="254" r="2.2" opacity="0.4"/><circle cx="860" cy="35" r="1.5" opacity="0.4"/><circle cx="1308" cy="391" r="1" opacity="1"/><circle cx="1187" cy="74" r="1" opacity="1"/><circle cx="1473" cy="21" r="1" opacity="0.7"/><circle cx="1136" cy="349" r="2.2" opacity="0.4"/><circle cx="1526" cy="137" r="2.2" opacity="1"/><circle cx="70" cy="62" r="2.2" opacity="0.7"/><circle cx="484" cy="82" r="2.2" opacity="1"/><circle cx="88" cy="376" r="1.5" opacity="1"/><circle cx="1069" cy="302" r="2.2" opacity="1"/><circle cx="177" cy="177" r="1" opacity="1"/><circle cx="748" cy="231" r="1" opacity="0.7"/><circle cx="407" cy="294" r="2.2" opacity="0.4"/><circle cx="776" cy="409" r="2.2" opacity="0.7"/><circle cx="1" cy="221" r="1" opacity="0.4"/><circle cx="454" cy="227" r="1.5" opacity="0.7"/><circle cx="181" cy="157" r="2.2" opacity="0.7"/><circle cx="211" cy="264" r="1" opacity="0.4"/><circle cx="781" cy="399" r="2.2" opacity="0.7"/><circle cx="1018" cy="177" r="2.2" opacity="0.4"/><circle cx="1159" cy="377" r="1" opacity="0.7"/><circle cx="1326" cy="118" r="1" opacity="0.7"/><circle cx="1044" cy="190" r="2.2" opacity="0.7"/><circle cx="284" cy="341" r="1.5" opacity="0.4"/><circle cx="1418" cy="132" r="1" opacity="0.4"/><circle cx="353" cy="134" r="1" opacity="0.4"/><circle cx="1242" cy="75" r="1" opacity="0.4"/><circle cx="124" cy="230" r="1" opacity="0.7"/><circle cx="602" cy="313" r="1" opacity="0.7"/><circle cx="583" cy="72" r="1.5" opacity="1"/><circle cx="568" cy="70" r="1" opacity="1"/><circle cx="1138" cy="151" r="2.2" opacity="0.4"/><circle cx="134" cy="215" r="1.5" opacity="0.4"/><circle cx="1441" cy="287" r="1.5" opacity="1"/><circle cx="346" cy="339" r="2.2" opacity="0.7"/><circle cx="1580" cy="305" r="2.2" opacity="0.7"/><circle cx="714" cy="50" r="1" opacity="0.7"/><circle cx="1083" cy="65" r="1" opacity="1"/><circle cx="172" cy="83" r="1" opacity="0.4"/><circle cx="415" cy="90" r="1.5" opacity="0.7"/><circle cx="1211" cy="286" r="2.2" opacity="0.7"/><circle cx="170" cy="88" r="2.2" opacity="0.7"/><circle cx="1214" cy="134" r="2.2" opacity="0.4"/><circle cx="1333" cy="14" r="2.2" opacity="1"/><circle cx="892" cy="278" r="1.5" opacity="1"/><circle cx="1079" cy="275" r="2.2" opacity="0.4"/><circle cx="1316" cy="293" r="2.2" opacity="0.7"/><circle cx="131" cy="371" r="1" opacity="1"/><circle cx="281" cy="52" r="1" opacity="1"/><circle cx="1006" cy="232" r="1" opacity="0.7"/><circle cx="1304" cy="372" r="1" opacity="1"/><circle cx="1234" cy="14" r="1.5" opacity="0.4"/><circle cx="939" cy="118" r="1.5" opacity="1"/><circle cx="1173" cy="319" r="1.5" opacity="0.4"/><circle cx="73" cy="318" r="2.2" opacity="0.4"/><circle cx="1255" cy="24" r="2.2" opacity="0.7"/><circle cx="832" cy="301" r="1" opacity="0.4"/><circle cx="387" cy="17" r="2.2" opacity="0.4"/><circle cx="172" cy="33" r="1" opacity="0.7"/><circle cx="1279" cy="240" r="2.2" opacity="1"/><circle cx="972" cy="13" r="2.2" opacity="0.4"/><circle cx="683" cy="43" r="1.5" opacity="0.4"/><circle cx="949" cy="229" r="2.2" opacity="0.4"/><circle cx="790" cy="244" r="1" opacity="0.4"/><circle cx="714" cy="343" r="1" opacity="0.7"/><circle cx="1597" cy="66" r="1" opacity="0.4"/><circle cx="222" cy="56" r="1" opacity="0.4"/><circle cx="152" cy="330" r="1" opacity="0.7"/><circle cx="212" cy="379" r="1" opacity="0.7"/><circle cx="1283" cy="267" r="1" opacity="0.7"/><circle cx="1299" cy="41" r="1" opacity="0.4"/><circle cx="525" cy="390" r="2.2" opacity="1"/><circle cx="404" cy="7" r="1.5" opacity="0.7"/><circle cx="1250" cy="11" r="1" opacity="1"/><circle cx="854" cy="29" r="1.5" opacity="0.7"/><circle cx="645" cy="309" r="1" opacity="1"/><circle cx="120" cy="348" r="1.5" opacity="0.4"/><circle cx="614" cy="19" r="1" opacity="0.7"/><circle cx="825" cy="3" r="1.5" opacity="0.4"/><circle cx="60" cy="162" r="1.5" opacity="0.4"/><circle cx="853" cy="309" r="1.5" opacity="0.7"/><circle cx="1153" cy="177" r="1.5" opacity="0.7"/><circle cx="427" cy="40" r="1.5" opacity="0.7"/><circle cx="945" cy="238" r="2.2" opacity="1"/><circle cx="933" cy="225" r="1.5" opacity="0.4"/><circle cx="674" cy="205" r="1" opacity="0.7"/><circle cx="188" cy="87" r="1.5" opacity="1"/><circle cx="55" cy="96" r="1" opacity="1"/><circle cx="746" cy="337" r="1" opacity="1"/><circle cx="175" cy="172" r="1.5" opacity="1"/><circle cx="1227" cy="389" r="2.2" opacity="1"/><circle cx="788" cy="108" r="2.2" opacity="1"/><circle cx="1579" cy="171" r="1" opacity="0.4"/><circle cx="1371" cy="282" r="1.5" opacity="0.7"/><circle cx="465" cy="372" r="1.5" opacity="1"/><circle cx="1028" cy="50" r="1.5" opacity="1"/><circle cx="6" cy="145" r="2.2" opacity="0.4"/><circle cx="146" cy="114" r="1" opacity="0.7"/><circle cx="86" cy="46" r="1" opacity="0.7"/></g>
+          <g class="plano" data-z="26"><circle cx="1380" cy="170" r="62" fill="#ffe9c2"/><circle cx="1406" cy="154" r="56" fill="#1b1d52"/></g>
+          <path class="plano" data-z="40" fill="#7c3a73" d="M-80 640Q80 560 240 616T560 590T880 628T1200 574T1700 620V960H-80z"/>
+          <path class="plano" data-z="58" fill="#4b2760" d="M-80 712Q200 660 480 704T1000 690T1700 716V960H-80z"/>
+          <g class="plano" data-z="84">
+            <path class="feixe" d="M1130 314L1900 130v380L1130 330z" fill="url(#raio)" opacity=".5"/>
+            <path d="M1096 368h68l26 344h-120z" fill="#f4ede4"/><path d="M1134 368h30l26 344h-56z" fill="#cdbfc9"/>
+            <path d="M1090 452h80l6 74h-92zM1078 600h104l6 74h-116z" fill="#d8475f"/><path d="M1134 452h36l6 74h-42zM1134 600h48l6 74h-54z" fill="#a92d4b"/>
+            <path d="M1080 354h100v16h-100zM1094 290l36-38 36 38z" fill="#2a1b3d"/><path d="M1102 290h56v64h-56z" fill="#fff3b8"/>
+            <path d="M880 960Q930 740 1060 704Q1200 672 1270 760T1480 800T1700 850V960z" fill="#2a1b3d"/>
+          </g>
+          <path class="plano" data-z="120" fill="#120e2b" d="M-100 820Q120 776 340 816T800 830T1260 850T1720 836V1000H-100z"/>
+        </svg>
+        <div class="titulo">
+          <h2>Responda sem sair do jogo.</h2>
+          <p class="fala">O overlay abre por cima da partida com a chamada, as mensagens e as conquistas. Ele é uma janela à parte e não mexe no processo do jogo.</p>
+          <button class="chamar-overlay" type="button"><span class="teclas"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>O</kbd></span><span>Abrir o overlay</span></button>
+        </div>
+        <div class="painel" role="dialog" aria-label="Exemplo do overlay do Kymera">
+          <div class="cima"><img src="/logo.svg" width="130" height="45" alt="Kymera Launcher"><button class="botao fraco fechar-overlay" type="button">Voltar ao jogo</button></div>
+          <div class="lado">
+            <div class="caixa"><h3>Sala da galera</h3><div class="linha cor-b"><span class="foto p" aria-hidden="true">B</span>Bia</div><div class="linha cor-c"><span class="foto p" aria-hidden="true">C</span><span>Caio<small>Transmitindo a tela</small></span></div><div class="linha cor-d"><span class="foto p" aria-hidden="true">D</span>Duda</div></div>
+            <div class="caixa"><h3>Conquistas de Farol</h3><div class="linha"><span class="trofeu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 13v4M8 20h8"/></svg></span><span>Luz acesa<small>Chegue ao topo do farol</small></span></div><div class="linha"><span class="trofeu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 13v4M8 20h8"/></svg></span><span>Mar calmo<small>Atravesse a baía sem bater</small></span></div></div>
+          </div>
+          <div class="lado dir">
+            <div class="caixa"><h3>Bia</h3><div class="linha cor-b"><span class="foto p" aria-hidden="true">B</span><span>Bia<small>Tá no farol ainda?</small></span></div><div class="linha cor-a"><span class="foto p" aria-hidden="true">A</span><span>Ana<small>Quase no topo!</small></span></div><div class="linha cor-b"><span class="foto p" aria-hidden="true">B</span><span>Bia<small>Entra na sala depois</small></span></div></div>
+          </div>
+          <div class="caixa baixo"><span>CPU 34%</span><span>GPU 71%</span><span>21:04</span></div>
+        </div>
+        <div class="aviso-conquista" role="status"><span class="trofeu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4c0 3 1.500 5 4 5M16 6h4c0 3-1.500 5-4 5M12 13v4M8 20h8"/></svg></span><p><b>Luz acesa</b><small>Conquista de Farol, mais 100 XP</small></p></div>
+      </section>
+
+      <section class="faixa" id="saves">
+        <div class="centro">
+          <div class="cabeca-da-secao surge">
+            <h2>Pare em um computador, continue no outro.</h2>
+            <p class="fala">Quando o jogo fecha, o Kymera guarda uma cópia do save no seu Google Drive. Ela é sua, tem histórico, e o save atual é guardado antes de qualquer troca.</p>
+          </div>
+          <div class="viagem surge">
+            <div class="maquina"><div class="tela"><img src="/capas/neblina.svg" width="300" height="400" alt="" loading="lazy"><span>Salvo às 23:40</span></div><b>PC de casa</b>O jogo fechou</div>
+            <div class="trilho" aria-hidden="true"></div>
+            <div class="nuvem">Seu Google Drive</div>
+            <div class="trilho volta" aria-hidden="true"></div>
+            <div class="maquina"><div class="tela"><img src="/capas/neblina.svg" width="300" height="400" alt="" loading="lazy"><span>De onde você parou</span></div><b>Notebook</b>Save restaurado</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="faixa guarda" id="guard">
+        <div class="centro">
+          <div class="surge">
+            <h2>Só entra com o seu celular.</h2>
+            <p class="fala">Com o Kymera Guard, cada login pede a sua aprovação. O computador mostra um número, e você toca no mesmo número no celular. Experimente.</p>
+            <div class="pedido"><span>No computador aparece</span><strong>47</strong></div>
+          </div>
+          <div class="celular" data-inclina>
+            <div class="visor">
+              <img src="/simbolo.svg" width="512" height="512" alt="">
+              <div data-passo><h3>É você entrando?</h3><p>Toque no número que aparece no computador.</p></div>
+              <div data-passo hidden aria-live="polite"><h3></h3><p></p></div>
+              <div class="numeros"><button type="button">83</button><button type="button">47</button><button type="button">12</button></div>
+              <button class="recusa" type="button">Não sou eu</button>
+              <button type="button" data-de-novo>Tentar de novo</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="faixa menta fim">
+        <svg class="fundo" viewBox="0 0 512 512" aria-hidden="true"><path fill-rule="evenodd" d="M90 112 C86 50 136 14 184 34 C214 48 224 80 210 116 C202 86 184 70 164 74 C146 78 138 96 140 118 C156 118 172 128 182 146 C168 154 156 154 146 150 C160 180 168 206 172 232 C176 252 192 250 212 234 L216 262 L206 300 C186 280 174 292 173 316 C172 380 168 430 152 480 C146 440 142 396 130 346 C132 396 118 440 72 480 C88 412 98 330 84 262 C80 248 72 243 62 246 C66 270 62 292 46 316 C46 292 40 272 38 250 C32 248 28 244 27 238 L44 232 Q32 232 22 226 C14 218 16 206 24 196 C38 174 52 152 64 134 C70 124 78 116 90 112 Z M70 164 Q84 156 100 157 Q94 174 77 174 Z"/><path fill-rule="evenodd" d="M 352.0 51.6 L 346.8 41.2 Q 367.6 53.8 378.7 72.3 L 375.0 63.4 Q 386.1 74.5 394.2 84.9 Q 417.1 93.0 426.0 99.7 C 431.2 103.4 429.0 107.1 434.2 111.5 L 470.4 142.6 Q 478.6 151.5 468.9 150.7 L 457.1 149.3 Q 463.0 154.4 466.0 159.6 C 467.5 164.1 463.0 176.6 457.8 178.1 C 449.7 181.1 434.2 175.9 426.0 184.8 C 439.3 180.3 454.1 182.6 450.4 191.4 C 445.3 205.5 437.9 210.7 427.5 205.5 C 411.2 197.4 392.0 180.3 369.0 181.1 C344 180 312 198 286 230 C284 194 304 158 340 134 C300 148 262 190 238 262 C262 296 324 366 372 414 C392 430 412 418 419 396 Q400 392 383 414 C396 379 424 358 448 365 C459 368 482 367 484 374 C488 384 472 393 455 399 Q442 404 437 420 C424 470 384 486 346 460 C286 418 228 346 188 270 C196 232 214 200 246 170 C220 178 202 192 188 214 C194 164 232 118 290 104 L307 119 C299 104 291 81 302 78 C311 75 341 97 359 107 C338 78 300 66 246 92 C264 56 310 36 352 51.6 Z M 313.5 91.5 Q 324.6 97.5 338.0 107.1 L 322.4 123.4 Q 316.5 110.0 313.5 91.5 Z M 390.5 109.3 Q 402.3 110.8 416.4 116.0 L 420.1 127.1 Q 414.2 124.1 403.8 122.6 Z M431 376 Q441 368 454 375 Q444 383 431 376 Z"/></svg>
+        <div class="centro surge">
+          <h2>Chame os seus amigos e venha jogar.</h2>
+          <p class="fala">Grátis para Windows, Linux e Android. Está em Alpha: já funciona, e ainda muda bastante.</p>
+          <a class="botao escuro" href="/baixar" data-baixar><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg><span>Baixar o Kymera</span></a>
+        </div>
+      </section>
     </main>
-    <footer><a href="/privacidade">Privacidade</a> · <a href="/selo-azul">Selo azul</a> · O Kymera não tem vínculo com a Valve, a Epic Games ou a GOG.</footer>
+    <footer class="rodape">
+      <div class="centro">
+        <div>
+          <img src="/logo.svg" width="1482" height="512" alt="Kymera Launcher">
+          <p>Jogos, amigos e conquistas no mesmo lugar.</p>
+        </div>
+        <div>
+          <h3>Kymera</h3>
+          <ul>
+            <li><a href="/sobre">O que é</a></li>
+            <li><a href="/recursos">Recursos</a></li>
+            <li><a href="/baixar">Baixar</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Ajuda</h3>
+          <ul>
+            <li><a href="/duvidas">Dúvidas</a></li>
+            <li><a href="https://github.com/ornellasdev/KymeraLauncher/issues">Avisar de um erro</a></li>
+            <li><a href="https://github.com/ornellasdev/KymeraLauncher">Código no GitHub</a></li>
+          </ul>
+        </div>
+        <div>
+          <h3>Regras</h3>
+          <ul>
+            <li><a href="/privacidade">Privacidade</a></li>
+            <li><a href="/selo-azul">Selo azul</a></li>
+          </ul>
+        </div>
+        <p class="legal">O Kymera não tem vínculo com a Valve, a Epic Games, a GOG, a Blizzard, o Google, o Spotify ou o RetroAchievements. As marcas são dos seus donos. Por enquanto, só para maiores de 18 anos.</p>
+      </div>
+    </footer>
   </body>
 </html>
