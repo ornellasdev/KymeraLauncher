@@ -26,6 +26,7 @@ export function BarraLateral(props: Props) {
         type="button"
         className="icone"
         title={t('Conversas')}
+        data-passeio="conversas"
         aria-current={tela === 'social' ? 'page' : undefined}
         onClick={abrirSocial}
       >
@@ -54,6 +55,7 @@ export function BarraLateral(props: Props) {
         className="redondo"
         aria-label={t('Adicionar servidor')}
         title={t('Adicionar servidor: criar ou entrar com convite')}
+        data-passeio="adicionar-servidor"
         onClick={props.adicionarServidor}
       >
         <Plus aria-hidden size={22} />
@@ -63,6 +65,7 @@ export function BarraLateral(props: Props) {
         className="icone"
         aria-label={t('Ajuda')}
         title={t('Ajuda e tutoriais')}
+        data-passeio="ajuda"
         aria-current={tela === 'ajuda' ? 'page' : undefined}
         onClick={abrirAjuda}
       >
@@ -73,6 +76,7 @@ export function BarraLateral(props: Props) {
         className="icone"
         aria-label={t('Configurações')}
         title={t('Configurações')}
+        data-passeio="configuracoes"
         aria-current={tela === 'configuracoes' ? 'page' : undefined}
         onClick={abrirConfiguracoes}
       >

@@ -52,10 +52,10 @@ export function Perfil(props: Props) {
       <header>
         {capa && <Arte key={capa.id} jogo={capa} />}
         <div className="botoes">
-          <button type="button" className="icone" aria-label={t('Editar perfil')} onClick={() => setEditando(true)}>
+          <button type="button" className="icone" data-passeio="editar-perfil" aria-label={t('Editar perfil')} onClick={() => setEditando(true)}>
             <Pencil aria-hidden size={20} />
           </button>
-          <button type="button" className="icone" aria-label={t('Configurações')} onClick={abrirConfiguracoes}>
+          <button type="button" className="icone" data-passeio="configuracoes" aria-label={t('Configurações')} onClick={abrirConfiguracoes}>
             <Settings aria-hidden size={22} />
           </button>
         </div>
@@ -75,22 +75,22 @@ export function Perfil(props: Props) {
       </header>
       <BlocosDoPerfil jogos={jogos} musica={musica} />
       <MeusNumeros jogos={jogos} retro={retro ?? []} nivel={nivel} />
-      <button type="button" className="ir-para-saves" onClick={abrirBacklog}>
+      <button type="button" className="ir-para-saves" data-passeio="backlog" onClick={abrirBacklog}>
         <NotebookPen aria-hidden size={22} strokeWidth={1.75} />
         {t('Backlog de jogos')}
         <ChevronRight aria-hidden size={20} />
       </button>
-      <button type="button" className="ir-para-saves" onClick={abrirSaves}>
+      <button type="button" className="ir-para-saves" data-passeio="saves" onClick={abrirSaves}>
         <CloudUpload aria-hidden size={22} strokeWidth={1.75} />
         {t('Saves na nuvem')}
         <ChevronRight aria-hidden size={20} />
       </button>
-      <button type="button" className="ir-para-saves" onClick={abrirConquistas}>
+      <button type="button" className="ir-para-saves" data-passeio="conquistas" onClick={abrirConquistas}>
         <Trophy aria-hidden size={22} strokeWidth={1.75} />
         {t('Conquistas e RetroAchievements')}
         <ChevronRight aria-hidden size={20} />
       </button>
-      <button type="button" className="ir-para-saves" onClick={abrirAjuda}>
+      <button type="button" className="ir-para-saves" data-passeio="ajuda" onClick={abrirAjuda}>
         <CircleHelp aria-hidden size={22} strokeWidth={1.75} />
         {t('Ajuda e tutoriais')}
         <ChevronRight aria-hidden size={20} />

@@ -15,6 +15,7 @@ import { criarPaginas, desenharImagem, responderDaLoja } from '../../app/testes/
 import { CHAVE, criarRetro } from '../../app/testes/retro-de-mentira.mjs'
 import { criarPerfis } from '../../app/testes/perfis-de-mentira.mjs'
 import { criarProtecao } from '../../app/testes/protecao-de-mentira.mjs'
+import { seguirPasseio } from '../../app/testes/seguir-passeio.mjs'
 import { criarServidores, reagir } from '../../app/testes/servidores-de-mentira.mjs'
 import { mostrarVerificacao, PAGINA_HUMANA } from '../../app/testes/verificacao-de-mentira.mjs'
 
@@ -378,6 +379,8 @@ try {
     })
     const abas = pagina.getByRole('navigation', { name: 'Principal' })
     await pagina.getByText('Jogado por último').waitFor()
+    // No primeiro login, o tutorial guiado explica cada botão.
+    await seguirPasseio(pagina, { conferir: (n) => conferir(`tutorial-guiado-${n}`) })
     await abas.getByRole('button', { name: 'Perfil' }).click()
     await pagina.getByText('Calculando o seu nível').waitFor()
     await pagina.getByRole('progressbar', { name: 'Contando suas conquistas' }).waitFor()
@@ -930,6 +933,17 @@ try {
     await pagina.getByText('Aparência').waitFor()
     await conferir('configuracoes')
     await abrirCategoria('Ajuda')
+    // O tutorial guiado volta pela Ajuda. O gesto de voltar volta um passo, e o botão pula tudo.
+    await pagina.getByRole('button', { name: 'Ver o tutorial guiado' }).click()
+    await pagina.getByRole('button', { name: 'Começar' }).click()
+    await pagina.getByRole('button', { name: 'Próximo' }).click()
+    await pagina.getByText('2 de 17').waitFor()
+    await pagina.keyboard.press('Escape')
+    await pagina.getByText('1 de 17').waitFor()
+    await pagina.getByRole('button', { name: 'Pular tutorial' }).click()
+    await pagina.getByRole('dialog').waitFor({ state: 'detached' })
+    await abas.getByRole('button', { name: 'Perfil' }).click()
+    await pagina.getByRole('button', { name: 'Ajuda e tutoriais' }).click()
     await pagina.getByText('Trazer os seus jogos').click()
     await conferir('ajuda')
     await pagina.getByRole('searchbox', { name: 'Procurar na ajuda' }).fill('autenticador')

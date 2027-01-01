@@ -69,7 +69,7 @@ export function Social({ amigos, conversas, aberta, aoAbrir, lugar, aoIrPara, ab
   return (
     <div className={naChamada ? 'social em-chamada' : 'social'}>
       <nav aria-label={t('Conversas')}>
-        <ul className="atalhos">
+        <ul className="atalhos" data-passeio="atalhos-sociais">
           {ATALHOS.map(({ id, nome, icone: Icone }) => (
             <li key={id}>
               <button type="button" aria-current={lugar === id ? 'true' : undefined} onClick={() => aoIrPara(id)}>

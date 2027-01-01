@@ -23,6 +23,8 @@ import { useRetro } from '@app/renderer/src/useRetro'
 import { DialogoDoJogo } from '@app/renderer/src/componentes/RetroAchievements'
 import { ContextoDosServidores, useServidores } from '@app/renderer/src/useServidores'
 import { tocarPedido } from '@app/renderer/src/voz/sons'
+import { Passeio } from '@app/renderer/src/componentes/Passeio'
+import { usePasseio } from '@app/renderer/src/usePasseio'
 import { ProvedorDaVoz, useVoz } from '@app/renderer/src/voz/contexto'
 import type { SalaAberta } from '@app/renderer/src/voz/chamada'
 import { PainelDeAdministracao } from '@app/renderer/src/componentes/PainelDeAdministracao'
@@ -82,6 +84,7 @@ interface Props {
 
 export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOuvirAmigos }: Props) {
   const conta = useConta()
+  const passeio = usePasseio(conta)
   useEffect(() => {
     limparRascunhos()
   }, [conta?.id])
@@ -349,7 +352,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
       {aberto?.tipo === 'ajuda' && (
         <main>
           <Cabecalho titulo={t('Ajuda e tutoriais')} aoVoltar={voltar} />
-          <Ajuda celular aoIr={abrirDaAjuda} />
+          <Ajuda celular verPasseio={passeio.abrir} aoIr={abrirDaAjuda} />
         </main>
       )}
       {aberto?.tipo === 'saves' && (
@@ -390,6 +393,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
           <button
             key={id}
             type="button"
+            data-passeio={id}
             aria-current={aba === id ? 'page' : undefined}
             onClick={() => irPara(id)}
           >
@@ -421,7 +425,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
       {conta.semNome && !nomeAdiado ? (
         <DialogoNome atual={conta.nome} aoFechar={() => setNomeAdiado(true)} />
       ) : (
-        versoes
+        versoes || (!adicionando && !juntando && <Passeio celular passeio={passeio} aoIr={(tela) => tela !== 'social' && tela !== 'saves' && irPara(tela)} />)
       )}
       {pedido !== null && !aviso && (
         <div className="aviso pedido-novo" role="status">

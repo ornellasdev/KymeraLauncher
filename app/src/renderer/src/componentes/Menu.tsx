@@ -22,11 +22,13 @@ interface Props {
   fica?: boolean
   /** Fica por cima de tudo, para uma lista que rola não cortar o quadro. */
   solto?: boolean
+  /** O nome do botão no tutorial guiado. */
+  noPasseio?: string
   children: ReactNode
 }
 
 /** Botão que abre um quadro embaixo dele. Escolher algo ou clicar fora fecha. */
-export function Menu({ nome, icone, aviso = false, naLinha = false, semBotao = false, classe = 'icone', paraCima = false, fica = false, solto = false, children }: Props) {
+export function Menu({ nome, icone, aviso = false, naLinha = false, semBotao = false, classe = 'icone', paraCima = false, fica = false, solto = false, noPasseio, children }: Props) {
   const [aberto, setAberto] = useState(false)
   /** Onde o botão direito foi usado. Nulo com o quadro embaixo do botão. */
   const [ponto, setPonto] = useState<{ x: number; y: number } | null>(null)
@@ -93,6 +95,7 @@ export function Menu({ nome, icone, aviso = false, naLinha = false, semBotao = f
           className={classe}
           aria-label={nome}
           title={nome}
+          data-passeio={noPasseio}
           aria-expanded={aberto}
           onClick={(e) => {
             const { left, bottom } = e.currentTarget.getBoundingClientRect()

@@ -17,6 +17,7 @@ import { ComMiniPerfil, ProvedorDoMiniPerfil } from './componentes/MiniPerfil'
 import { SeloAlpha } from './componentes/Alpha'
 import type { LugarNoServidor } from './componentes/Servidores'
 import { DialogoAdicionarServidor } from './componentes/AdicionarServidor'
+import { Passeio } from './componentes/Passeio'
 import { PainelAmigos } from './componentes/PainelAmigos'
 import type { Filtro, Ordem } from './jogos'
 import { calcularNivel, coresDaFaixa, faixaDoNivel } from './nivel'
@@ -51,6 +52,7 @@ import { ContextoDaPessoa, pessoaDaConta, useConta } from './useConta'
 import { limparRascunhos } from './componentes/Conversa'
 import { useConversas } from './useConversas'
 import { useGuardado } from './useGuardado'
+import { usePasseio, type Passeio as EstadoDoPasseio } from './usePasseio'
 import { useJogos } from './useJogos'
 import { useRetro } from './useRetro'
 import { ContextoDosServidores, useServidores } from './useServidores'
@@ -75,6 +77,7 @@ const ABA_DA_TELA: Partial<Record<Tela, Tela>> = { servidores: 'social' }
 
 export function App() {
   const conta = useConta()
+  const passeio = usePasseio(conta)
   useEffect(() => {
     limparRascunhos()
   }, [conta?.id])
@@ -121,6 +124,7 @@ export function App() {
       // Outra conta começa do zero, sem nada do que estava aberto.
       key={conta.id}
       conta={conta}
+      passeio={passeio}
       versoes={{
         atualizacao,
         janela,
@@ -134,6 +138,7 @@ export function App() {
 
 interface PropsDoAplicativo {
   conta: ContaNaTela
+  passeio: EstadoDoPasseio
   versoes: {
     atualizacao: AtualizacaoNaTela | null
     janela: JanelaDaAtualizacao
@@ -143,7 +148,7 @@ interface PropsDoAplicativo {
   }
 }
 
-function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
+function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
   const { atualizacao, janela, abrirNovidades } = versoes
   const { etapa, abrir: abrirAtualizacao } = janela
   const [tela, setTela] = useState<Tela>('inicio')
@@ -341,6 +346,7 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
             <button
               key={aba.id}
               type="button"
+              data-passeio={aba.id}
               aria-current={(ABA_DA_TELA[tela] ?? tela) === aba.id ? 'page' : undefined}
               onClick={() => irPara(aba.id)}
             >
@@ -354,7 +360,7 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
             </button>
           ))}
         </nav>
-        <label className="busca">
+        <label className="busca" data-passeio="busca">
           <Search aria-hidden size={18} />
           <input
             ref={busca}
@@ -374,12 +380,13 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
           className="icone"
           aria-label={t('Tela cheia')}
           title={t('Tela cheia (F11)')}
+          data-passeio="tela-cheia"
           onClick={() => void window.kymera.alternarTelaCheia()}
         >
           <Monitor aria-hidden size={24} />
         </button>
         <BotaoDeAtualizar />
-        <Menu nome={t('Avisos')} icone={<Bell aria-hidden size={24} />} aviso={etapa !== null || pedidos.length > 0 || precosBons.length > 0}>
+        <Menu noPasseio="avisos" nome={t('Avisos')} icone={<Bell aria-hidden size={24} />} aviso={etapa !== null || pedidos.length > 0 || precosBons.length > 0}>
           {pedidos.map((p) => (
             <button key={p.id} type="button" onClick={() => abrirPerfil('amigos')}>
               <strong>{t('Pedido de amizade')}</strong>
@@ -409,6 +416,7 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
             <button
               type="button"
               aria-label={t('Perfil')}
+              data-passeio="perfil"
               style={faixa ? coresDaFaixa(faixa) : undefined}
               aria-current={tela === 'perfil' ? 'page' : undefined}
               onClick={() => abrirPerfil()}
@@ -418,7 +426,7 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
             </button>
           </ComMiniPerfil>
           {conta.nome !== null && (
-            <Menu nome={t('Menu da conta')} icone={<ChevronDown aria-hidden size={20} />}>
+            <Menu noPasseio="menu-da-conta" nome={t('Menu da conta')} icone={<ChevronDown aria-hidden size={20} />}>
               <button type="button" onClick={() => abrirPerfil()}>
                 {t('Ver perfil')}
               </button>
@@ -545,7 +553,7 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
             <header className="cabecalho">
               <h1>{t('Ajuda e tutoriais')}</h1>
             </header>
-            <Ajuda aoIr={abrirDaAjuda} />
+            <Ajuda verPasseio={passeio.abrir} aoIr={abrirDaAjuda} />
           </>
         )}
         {tela === 'configuracoes' && atualizacao && (
@@ -615,7 +623,9 @@ function Aplicativo({ conta, versoes }: PropsDoAplicativo) {
         (conta.nome !== null && conta.semNome && !nomeAdiado ? (
           <DialogoNome atual={conta.nome} aoFechar={() => setNomeAdiado(true)} />
         ) : (
-          versoes.dialogoAtualizacao
+          versoes.dialogoAtualizacao ||
+          // Espera os jogos, para explicar uma tela pronta, e o convite que a pessoa abriu.
+          (jogos && !adicionando && <Passeio passeio={passeio} aoIr={(tela) => tela !== 'guard' && tela !== 'amigos' && irPara(tela)} />)
         ))}
       {erro && (
         <div className="aviso" role="alert">

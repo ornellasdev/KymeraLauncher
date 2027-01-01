@@ -1,0 +1,128 @@
+/* O tutorial guiado do primeiro login, no computador e no celular. */
+
+main [data-passeio] {
+  scroll-margin-top: calc(20px + var(--topo, 0px));
+}
+
+dialog.passeio {
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+dialog.passeio::backdrop {
+  background: none;
+}
+
+/* A sombra escurece tudo em volta do botão. */
+.destaque-do-passeio {
+  position: fixed;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 2px var(--destaque),
+    0 0 0 200vmax rgb(0 0 0 / 0.68);
+  transition:
+    left 0.2s,
+    top 0.2s,
+    width 0.2s,
+    height 0.2s;
+}
+
+.destaque-do-passeio.sem-alvo {
+  inset: 50% auto auto 50%;
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.68);
+}
+
+.quadro-do-passeio {
+  position: fixed;
+  display: grid;
+  gap: 14px;
+  width: min(390px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  padding: 20px;
+  overflow-y: auto;
+  border: 1px solid var(--linha);
+  border-radius: 18px;
+  background: #1c2028;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.5);
+  color: var(--texto);
+}
+
+.quadro-do-passeio h2 {
+  margin-bottom: 6px;
+  font-size: 1.1875rem;
+  font-weight: 650;
+}
+
+.andamento-do-passeio {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.andamento-do-passeio progress {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 4px;
+  overflow: hidden;
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  background: var(--linha);
+}
+
+.andamento-do-passeio progress::-webkit-progress-bar {
+  background: var(--linha);
+}
+
+.andamento-do-passeio progress::-webkit-progress-value {
+  background: var(--destaque);
+}
+
+.botoes-do-passeio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.botoes-do-passeio button {
+  min-height: 48px;
+  padding-inline: 18px;
+}
+
+.botoes-do-passeio .pular {
+  margin-right: auto;
+  padding-inline: 4px;
+  color: var(--texto-suave);
+  font-weight: 600;
+}
+
+.botoes-do-passeio .pular:hover {
+  color: var(--texto);
+}
+
+/* No celular deitado e na tela de fora do Flip, sobra espaço para o botão que está sendo explicado. */
+@media (max-height: 480px) {
+  .quadro-do-passeio {
+    gap: 10px;
+    padding: 14px 16px;
+  }
+}
+
+.ver-o-passeio {
+  justify-self: start;
+}

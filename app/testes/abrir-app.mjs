@@ -15,6 +15,7 @@ import { CHAVE, criarRetro } from './retro-de-mentira.mjs'
 import { criarServidor } from './servidor-de-mentira.mjs'
 import { criarSteam } from './steam-de-mentira.mjs'
 import { mostrarVerificacao } from './verificacao-de-mentira.mjs'
+import { seguirPasseio } from './seguir-passeio.mjs'
 import { escutar } from './porta-livre.mjs'
 
 const [executavel, capturas] = process.argv.slice(2)
@@ -508,6 +509,8 @@ try {
   await botao(pagina, 'Continuar').click()
   await pagina.getByLabel('Nome no Kymera').fill('Aninha')
   await botao(pagina, 'Salvar').click()
+  // No primeiro login, o tutorial guiado explica cada botão.
+  await seguirPasseio(pagina, { conferir: (n) => foto(`tutorial-guiado-${n}`) })
   await botao(pagina, 'Perfil').click()
   await titulo(pagina, 'Aninha')
   await pagina.getByText('Ligue a Steam em Configurações').waitFor()
@@ -575,6 +578,8 @@ try {
   await titulo(pagina, 'Abrindo a sua biblioteca')
   await foto('abrindo')
   soltarJogos()
+  // Outra conta também tem o primeiro login dela.
+  await botao(pagina, 'Pular tutorial').click()
   await botao(pagina, 'Perfil').click()
   await titulo(pagina, 'Ana')
   await pagina.getByText('Calculando o seu nível').waitFor()
@@ -1262,6 +1267,14 @@ try {
   // A ajuda acha pelo texto dos passos, sem acentos, e leva à tela de que o tutorial fala.
   await botao(pagina, 'Ajuda').click()
   await titulo(pagina, 'Ajuda e tutoriais')
+  // O tutorial guiado volta pela Ajuda, e dá para pular.
+  await botao(pagina, 'Ver o tutorial guiado').click()
+  await botao(pagina, 'Começar').click()
+  await pagina.keyboard.press('ArrowRight')
+  await pagina.getByText('2 de 18').waitFor()
+  await botao(pagina, 'Pular tutorial').click()
+  await pagina.getByRole('dialog').waitFor({ state: 'detached' })
+  await botao(pagina, 'Ajuda').click()
   await pagina.getByText('Trazer os seus jogos').click()
   await foto('ajuda')
   await pagina.getByText('Usar o overlay durante o jogo').click()
@@ -1576,6 +1589,10 @@ try {
     assert.equal(drive.copias().length, 3)
   }
 
+  // Como quem já usava o Kymera antes de existir o tutorial guiado.
+  await pagina.evaluate(() => {
+    for (const chave of Object.keys(localStorage)) if (chave.startsWith('passeio')) localStorage.removeItem(chave)
+  })
   // Fechar a janela avisa os amigos antes de o aplicativo terminar.
   const terminou = app.waitForEvent('close')
   await pagina.close({ runBeforeUnload: false })
@@ -1587,6 +1604,7 @@ try {
   ;({ app, pagina } = await abrir())
   await botao(pagina, 'Perfil').click()
   await titulo(pagina, 'Ana')
+  assert.deepEqual(await pagina.evaluate(() => Object.keys(localStorage).filter((chave) => chave.startsWith('passeio'))), [])
   await botao(pagina, 'Menu da conta').click()
   await botao(pagina, 'Sair').click()
   await botao(pagina, 'Entrar com a Steam').waitFor()

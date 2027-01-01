@@ -22,11 +22,11 @@ export function Amigos({ conversas, aoConversar, abrirPartidas, abrirComuns, aoF
   return (
     <>
       <Cabecalho titulo={t('Amigos')} detalhe={online > 0 ? t('{online} online', { online }) : undefined}>
-        <button type="button" className="icone" aria-label={t('Adicionar amigo')} onClick={() => setAdicionando(true)}>
+        <button type="button" className="icone" data-passeio="adicionar-amigo" aria-label={t('Adicionar amigo')} onClick={() => setAdicionando(true)}>
           <UserPlus aria-hidden size={24} />
         </button>
       </Cabecalho>
-      <div className="atalhos-dos-amigos">
+      <div className="atalhos-dos-amigos" data-passeio="atalhos-sociais">
         <button type="button" className="secundario" onClick={abrirPartidas}>
           <CalendarDays aria-hidden size={20} />
           {t('Partidas')}

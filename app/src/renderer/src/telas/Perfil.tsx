@@ -94,7 +94,7 @@ function PerfilConectado(props: Props & { nome: string }) {
       <header className="perfil" style={faixa ? coresDaFaixa(faixa) : undefined}>
         <div className="capa-do-perfil">
           {capa && <Arte key={capa.id} jogo={capa} />}
-          <button type="button" className="secundario" onClick={() => setEditando(true)}>
+          <button type="button" className="secundario" data-passeio="editar-perfil" onClick={() => setEditando(true)}>
             <Pencil aria-hidden size={18} />
             {t('Editar perfil')}
           </button>
