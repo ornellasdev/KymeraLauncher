@@ -78,8 +78,9 @@ describe('Kymera Guard', () => {
     assert.deepEqual((await responder(token, pedidos[0].id, numero, chave)).corpo, { situacao: 'aprovado' })
     const { token: novo } = await esperar(bilhete)
     assert.equal((await pedir('GET', '/eu/perfil', undefined, novo)).status, 200)
-    // A aprovação vale uma vez.
+    // A aprovação vale uma vez, e o bilhete já usado não aceita nem um código reserva.
     assert.deepEqual(await esperar(bilhete), { situacao: 'venceu' })
+    assert.equal((await pedir('POST', '/sessao/etapa', { bilhete, codigo: doApp(chave, 1) })).status, 400)
     assert.equal((await responder(token, pedidos[0].id, numero, chave)).status, 409)
     assert.deepEqual((await pendentes(token)).pedidos, [])
   })
@@ -116,9 +117,17 @@ describe('Kymera Guard', () => {
     for (const codigo of [doApp(chave), reservas[0]]) {
       const { bilhete } = (await entrar('g1')).corpo.etapa
       assert.equal((await pedir('POST', '/sessao/etapa', { bilhete, codigo })).status, 200)
+      assert.equal((await pedir('POST', '/sessao/etapa', { bilhete, codigo: reservas[1] })).status, 400)
       assert.deepEqual((await pendentes(token)).pedidos, [])
       assert.deepEqual(await esperar(bilhete), { situacao: 'venceu' })
     }
+  })
+
+  it('usa Android como nome do aparelho quando o celular manda o nome em branco', async () => {
+    const { token } = (await entrar('g3')).corpo
+    const { chave, pedido, guard } = (await pedir('POST', '/eu/duas-etapas/app', {}, token)).corpo
+    assert.equal((await pedir('POST', '/eu/duas-etapas/app/ligar', { pedido, codigo: doApp(chave), aparelho: '   \n ' }, token)).status, 200)
+    assert.deepEqual((await pedir('GET', '/eu/duas-etapas', undefined, token)).corpo.guard, { id: guard, aparelho: 'Android' })
   })
 
   it('o pedido vence em 10 minutos, e muitos seguidos deixam só o código', async () => {

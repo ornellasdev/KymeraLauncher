@@ -73,8 +73,9 @@ export class Guard implements ApiDoGuard {
   }
 
   private async guardar(mudancas: Partial<Guardado>): Promise<void> {
-    this.guardado = { ...this.guardado, ...mudancas }
-    await this.partes.opcoes.celular.gravarGuard({ guard: JSON.stringify(this.guardado) })
+    const proximo = { ...this.guardado, ...mudancas }
+    await this.partes.opcoes.celular.gravarGuard({ guard: JSON.stringify(proximo) })
+    this.guardado = proximo
   }
 
   private get daConta(): string | undefined {
@@ -117,24 +118,33 @@ export class Guard implements ApiDoGuard {
     const perfil = conta.dados?.perfil
     if (!perfil?.id) return { ok: false, erro: t('Entre na sua conta primeiro.') }
     this.ligando = true
+    const antes = this.guardado.chaves
+    let enviado = false
     try {
       const comeco = await servidor.pedirComSessao<{ chave: string; pedido: string; guard?: string; hora: number }>('POST', '/duas-etapas/app', { prova })
       if (!comeco.ok) return comeco
       const { chave, pedido, guard: id, hora } = comeco.dados
       if (!id) return { ok: false, erro: t('O Kymera Guard ainda não está disponível.') }
-      const antes = this.guardado.chaves
+      const { nome } = await opcoes.celular.verAparelho()
+      const aparelho = nome.replace(/\p{C}/gu, '').trim() || 'Android'
       // Antes de valer no servidor: se o Android fechar o Kymera agora, a pessoa não pode ficar sem a chave.
       await this.guardar({ chaves: [...antes, { id, chave, conta: perfil.id, nome: perfil.nome }], desvio: hora - Date.now() })
-      const { nome: aparelho } = await opcoes.celular.verAparelho()
-      const ligado = await servidor.pedirComSessao<{ reservas: string[] }>('POST', '/duas-etapas/app/ligar', { pedido, codigo: await this.usarCodigo(id), prova, aparelho })
+      const codigo = await this.usarCodigo(id)
+      enviado = true
+      const ligado = await servidor.pedirComSessao<{ reservas: string[] }>('POST', '/duas-etapas/app/ligar', { pedido, codigo, prova, aparelho })
       if (!ligado.ok) {
         // Sem resposta, ele pode ter ligado. A próxima busca descobre.
         if (ligado.status !== undefined) await this.guardar({ chaves: antes })
         return ligado
       }
-      await this.guardar({ chaves: this.guardado.chaves.filter((c) => c.conta !== perfil.id || c.id === id) })
+      await this.guardar({ chaves: this.guardado.chaves.filter((c) => c.conta !== perfil.id || c.id === id) }).catch((erro) =>
+        console.error('Kymera Guard:', erro)
+      )
       return { ok: true, reservas: ligado.dados.reservas }
     } catch (erro) {
+      if (!enviado && this.guardado.chaves !== antes) {
+        await this.guardar({ chaves: antes }).catch(() => {})
+      }
       console.error('Kymera Guard:', erro)
       return { ok: false, erro: t('Não foi possível guardar a chave neste celular.') }
     } finally {
@@ -165,9 +175,9 @@ export class Guard implements ApiDoGuard {
     const chave = this.achar(id)?.chave
     if (!chave) return null
     const passo = Math.max(Math.floor(this.agora / PASSO_MS), this.usado + 1)
+    this.usado = passo
     const espera = (passo - 1) * PASSO_MS - this.agora
     if (espera > 0) await new Promise((seguir) => setTimeout(seguir, espera))
-    this.usado = passo
     return codigoDoPasso(chave, passo)
   }
 
@@ -180,7 +190,7 @@ export class Guard implements ApiDoGuard {
 
   async responder(pedido: string, numero: number | null): Promise<ResultadoCom<{ situacao: 'aprovado' | 'recusado' }>> {
     await this.carregar()
-    const chave = this.guardado.chaves.find((c) => c.conta === this.daConta)?.chave
+    const chave = this.guardado.chaves.findLast((c) => c.conta === this.daConta)?.chave
     if (!chave) return { ok: false, erro: t('O Kymera Guard não está neste celular.') }
     const assinatura = await assinarResposta(chave, pedido, numero)
     const resposta = await this.partes.servidor.pedirComSessao<{ situacao: 'aprovado' | 'recusado' }>('POST', `/duas-etapas/pedidos/${encodeURIComponent(pedido)}`, { numero, assinatura })

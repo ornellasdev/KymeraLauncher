@@ -1,3 +1,9 @@
+# 0.54.1
+
+- O Kymera Guard não perde mais o login aprovado se a internet falhar por um instante enquanto o perfil carrega.
+- Em um celular usado com mais de uma conta, o aviso do Kymera Guard só aparece para a conta que aquele celular protege.
+- Outras melhorias de segurança e estabilidade no Kymera Guard.
+
 # 0.54.0
 
 - Conheça o Kymera Guard. O seu celular passa a proteger a sua conta: quando alguém entra nela, ele pergunta se é você, e basta tocar no número que aparece na tela do login. Se não for você, toque em "Não sou eu", e ninguém entra.

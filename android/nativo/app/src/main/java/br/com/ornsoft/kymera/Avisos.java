@@ -157,12 +157,29 @@ final class Avisos {
     void buscarEntradas() {
         if (Cofre.doGuard(contexto).vazio()) return;
         try {
+            String guardado = Cofre.doGuard(contexto).ler();
+            if (guardado == null) return;
+            JSONArray chaves = new JSONObject(guardado).optJSONArray("chaves");
+            if (chaves == null || chaves.length() == 0) {
+                mostrarEntradas(new JSONArray());
+                return;
+            }
             JSONObject resposta = pedir("GET", "/eu/duas-etapas/pedidos", null);
-            if (resposta != null) mostrarEntradas(resposta.getJSONArray("pedidos"));
+            if (resposta == null) return;
+            String guard = resposta.isNull("guard") ? null : resposta.optString("guard", null);
+            mostrarEntradas(temChave(chaves, guard) ? resposta.getJSONArray("pedidos") : new JSONArray());
         } catch (IOException | JSONException erro) {
             // O pedido aparece quando a pessoa abrir o Kymera, e o código funciona sem ele.
             Log.w("Kymera", "Kymera Guard", erro);
         }
+    }
+
+    static boolean temChave(JSONArray chaves, String guard) throws JSONException {
+        if (chaves == null || guard == null || guard.isEmpty()) return false;
+        for (int i = 0; i < chaves.length(); i++) {
+            if (guard.equals(chaves.getJSONObject(i).optString("id"))) return true;
+        }
+        return false;
     }
 
     void recusar(String amigo) {
