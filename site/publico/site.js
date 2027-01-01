@@ -588,26 +588,14 @@ function lugar(evento, elemento) {
   }
 }
 
-// Baixar: o sistema de quem visita vem primeiro
+// Download: o sistema de quem visita vem primeiro
 {
   const agente = navigator.userAgent
   const sistema = /android/i.test(agente) ? 'android' : /iphone|ipad|mac os/i.test(agente) ? null : /windows/i.test(agente) ? 'windows' : /linux/i.test(agente) ? 'linux' : null
-  const nomes = { android: 'Android', windows: 'Windows', linux: 'Linux' }
   const cartao = sistema && $(`.sistema[data-sistema=${sistema}]`)
   if (cartao) {
     cartao.classList.add('seu')
     $('.seu-aparelho', cartao).hidden = false
-  }
-  if (sistema) {
-    $$('[data-baixar]').forEach((a) => {
-      a.lastElementChild.textContent = `Baixar para ${nomes[sistema]}`
-    })
-  }
-  const versao = $('[data-versao]')
-  if (versao) {
-    fetch('/baixar/versao').then((r) => (r.ok ? r.json() : null)).then((r) => {
-      if (/^\d+\.\d+\.\d+$/.test(r?.versao)) versao.textContent = `Versão ${r.versao}, em Alpha.`
-    }).catch(() => {})
   }
 }
 

@@ -7,14 +7,6 @@ const CONVITE = /^\/convite\/([A-Z0-9]{4})-?([A-Z0-9]{4})\/?$/i
 /** O código de uma partida marcada. */
 const PARTIDA = /^\/partida\/([A-Z0-9]{8})\/?$/i
 const DOWNLOADS = 'https://github.com/ornellasdev/KymeraLauncher/releases/latest'
-/** Os botões da página /baixar. Cada um leva ao arquivo da versão mais nova, sem mexer no site a cada versão. */
-const BAIXAR = /^\/baixar\/(windows|linux|arch|android|versao)$/
-const ARQUIVOS = {
-  windows: (v) => `Kymera-Launcher-Instalador-${v}.exe`,
-  linux: (v) => `Kymera-Launcher-${v}.AppImage`,
-  arch: (v) => `Kymera-Launcher-${v}-x86_64.pkg.tar.zst`,
-  android: (v) => `Kymera-Launcher-${v}.apk`
-}
 /** Quantos pedidos cada um aceita por minuto está em `wrangler.jsonc`. */
 const LIMITES = [
   { rota: /^\/api\/(entrar|sessao|sessao\/etapa|sessao\/etapa\/codigo|email|email\/conferir)$/, binding: 'AUTENTICACAO' },
@@ -88,27 +80,8 @@ const responderPagina = (pedido, corpo) => {
   return new Response(pedido.method === 'HEAD' ? null : corpo, { headers: CABECALHOS })
 }
 
-/** O GitHub responde `releases/latest` com o endereço da versão mais nova, e o número dela está no fim. */
-const versaoMaisNova = async () => {
-  try {
-    const resposta = await fetch(DOWNLOADS, { redirect: 'manual', cf: { cacheEverything: true, cacheTtlByStatus: { '300-399': 300 } } })
-    return /\/releases\/tag\/v(\d+\.\d+\.\d+)$/.exec(resposta.headers.get('Location') ?? '')?.[1] ?? null
-  } catch {
-    return null
-  }
-}
-
-const responderDownload = async (pedido, qual) => {
-  if (pedido.method !== 'GET' && pedido.method !== 'HEAD') return responderPagina(pedido)
-  const versao = await versaoMaisNova()
-  if (qual === 'versao') return Response.json({ versao }, { headers: CABECALHOS_JSON })
-  // Sem a versão, a página de versões do GitHub ainda tem todos os arquivos.
-  const destino = versao ? `${DOWNLOADS.replace('/latest', '')}/download/v${versao}/${ARQUIVOS[qual](versao)}` : DOWNLOADS
-  return new Response(null, { status: 302, headers: { ...CABECALHOS_TEXTO, Location: destino } })
-}
-
 export default {
-  /** Repassa /api/* ao servidor, mostra os convites de servidores e partidas e leva aos downloads. As outras páginas saem de `publico/` sem passar por aqui. */
+  /** Repassa /api/* ao servidor e mostra os convites de servidores e partidas. As outras páginas saem de `publico/` sem passar por aqui. */
   async fetch(pedido, env = {}) {
     const { pathname, search } = new URL(pedido.url)
     const convite = CONVITE.exec(pathname)
@@ -118,8 +91,6 @@ export default {
     }
     const partida = PARTIDA.exec(pathname)
     if (partida) return responderPagina(pedido, paginaDaPartida(partida[1].toUpperCase()))
-    const download = BAIXAR.exec(pathname)
-    if (download) return responderDownload(pedido, download[1])
     if (!pathname.startsWith(API)) return new Response('Página não encontrada.', { status: 404, headers: CABECALHOS_TEXTO })
 
     const caminho = pathname.slice(API.length)
