@@ -1,4 +1,3 @@
-# 0.54.2
+# 0.55.0
 
-- On the phone, Kymera Guard now has its own place in the bottom bar, next to Home, Library and the others. Tap "Guard" to see the code right away, without going through Settings.
-- That tab is where you turn Kymera Guard on, change the backup codes and answer a sign-in that is still waiting.
+- The image on your profile is shown in full again, larger and without the black area over it. Your photo sits on its edge, and your name and description come below, easy to read with any image. This applies to your profile and your friends' profiles, on the computer and on the phone.

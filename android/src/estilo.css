@@ -787,20 +787,32 @@ input::placeholder {
   isolation: isolate;
 }
 
-.jogo > .arte,
-.perfil > header > .arte {
+.jogo > .arte {
   inset: calc(-1 * var(--topo)) calc(-1 * (var(--margem) + var(--direita))) auto
     calc(-1 * (var(--margem) + var(--esquerda)));
   height: calc(300px + var(--topo));
 }
 
-/* No perfil, a arte termina no meio da foto, para nenhum texto ficar por cima dela. */
+/* No perfil, a arte aparece inteira, na proporção das artes largas da Steam. Só a foto passa por cima dela. */
 .perfil > header > .arte {
-  height: calc(150px + var(--topo));
+  position: relative;
+  inset: auto;
+  grid-area: 1 / 1;
+  justify-self: stretch;
+  /* Cabem os botões em cima e a foto embaixo, mesmo em telas estreitas. */
+  min-height: calc(104px + var(--topo));
+  max-height: 52vh;
+  margin: calc(-8px - var(--topo)) calc(-1 * (var(--margem) + var(--direita))) 0
+    calc(-1 * (var(--margem) + var(--esquerda)));
+  aspect-ratio: 1920 / 620;
 }
 
-.jogo > .arte::after,
+/* Só a faixa do relógio e da bateria escurece. */
 .perfil > header > .arte::after {
+  background: linear-gradient(rgb(0 0 0 / 0.5), transparent calc(var(--topo) * 1.5));
+}
+
+.jogo > .arte::after {
   background: linear-gradient(0deg, var(--fundo), rgb(0 0 0 / 0.2) 80%, rgb(0 0 0 / 0.55));
 }
 
@@ -959,9 +971,15 @@ input::placeholder {
 
 .perfil > header > .botoes {
   display: flex;
+  grid-area: 1 / 1;
+  align-self: start;
   justify-self: end;
   gap: 8px;
   margin-bottom: 30px;
+}
+
+.perfil > header > .arte ~ .foto-perfil {
+  margin-top: -36px;
 }
 
 .perfil > header > .botoes .icone {
@@ -1468,9 +1486,12 @@ dialog :is(input, textarea, .secundario) {
     flex: none;
   }
 
-  .jogo > .arte,
-  .perfil > header > .arte {
+  .jogo > .arte {
     left: calc(-1 * var(--margem));
+  }
+
+  .perfil > header > .arte {
+    margin-left: calc(-1 * var(--margem));
   }
 
   .jogos-do-amigo {

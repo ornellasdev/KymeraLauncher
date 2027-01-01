@@ -820,6 +820,18 @@ try {
     await abas.getByRole('button', { name: 'Perfil' }).click()
     await pagina.getByText(/^Nível/).waitFor()
     await conferir('perfil')
+    // A arte aparece inteira quando há largura, e o texto e os botões nunca ficam atrás da foto.
+    const capaDoPerfil = await pagina.evaluate(() => {
+      const caixa = (onde) => document.querySelector(onde).getBoundingClientRect()
+      const arte = caixa('.perfil > header > .arte')
+      return {
+        proporcao: arte.width / arte.height,
+        texto: caixa('.perfil .nome-e-plano').top - arte.bottom,
+        foto: caixa('.foto-perfil').top - caixa('.perfil > header > .botoes').bottom
+      }
+    })
+    assert.ok(capaDoPerfil.texto >= 0 && capaDoPerfil.foto >= 0, `${nome}: ${JSON.stringify(capaDoPerfil)}`)
+    if (nome === 'fold-aberto') assert.ok(Math.abs(capaDoPerfil.proporcao - 1920 / 620) < 0.05, `${nome}: ${JSON.stringify(capaDoPerfil)}`)
     await pagina.getByRole('button', { name: 'Backlog de jogos' }).click()
     await pagina.getByText('Zerei em um fim de semana chuvoso.').waitFor()
     await conferir('backlog')
