@@ -602,6 +602,12 @@ try {
   await botao(pagina, 'Kymera Staff').click()
   await pagina.locator('.selo-explicado').getByText('Kymera Staff').waitFor()
   await foto('perfil')
+  // A arte aparece inteira, na proporção da Steam, e nada escurece a imagem.
+  const arte = await pagina.evaluate(() => {
+    const capa = document.querySelector('.capa-do-perfil > .arte')
+    return { proporcao: capa.offsetWidth / capa.offsetHeight, porCima: getComputedStyle(capa, '::after').content }
+  })
+  assert.ok(Math.abs(arte.proporcao - 1920 / 620) < 0.05 && arte.porCima === 'none', JSON.stringify(arte))
   const abas = pagina.getByRole('navigation', { name: 'Perfil' })
   await botao(abas, 'Conquistas').click()
   await pagina.getByLabel('Ordenar conquistas por').selectOption('novas')
@@ -733,6 +739,9 @@ try {
   assert.equal(await mini('Bia').count(), 1, 'o quadro deve ficar aberto com o mouse nele')
   await pagina.mouse.move(640, 790)
   await mini('Bia').waitFor({ state: 'detached' })
+  // No fim da página, o bloco que aparece faz a tela rolar, e rolar fecha o quadro.
+  await pagina.evaluate(() => document.querySelector('main:not([hidden])').scrollTo(0, 0))
+  await pagina.waitForTimeout(100)
   await botao(pagina, 'Perfil').hover()
   await mini('Ana Luz').getByText('farol de dia.').waitFor()
   // O jogo e a música que começam com o quadro aberto aparecem nele. Aqui não há um Spotify.

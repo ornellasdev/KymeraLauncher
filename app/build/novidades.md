@@ -1,5 +1,3 @@
-# 0.54.0
+# 0.55.0
 
-- Conheça o Kymera Guard. O seu celular passa a proteger a sua conta: quando alguém entra nela, ele pergunta se é você, e basta tocar no número que aparece na tela do login. Se não for você, toque em "Não sou eu", e ninguém entra.
-- O Kymera Guard também mostra um código que muda a cada 30 segundos e funciona sem internet, mesmo depois de você sair da conta no celular.
-- Para ligar, abra o Kymera no celular, em Configurações, "Conta". Guarde os códigos reserva: eles abrem a sua conta se você perder o celular. O Google Authenticator e o código por e-mail continuam disponíveis.
+- A imagem do perfil voltou a aparecer inteira e maior, sem a parte preta por cima. A foto fica na borda dela, e o nome e a descrição vêm embaixo, fáceis de ler com qualquer imagem. Vale para o seu perfil e o dos amigos, no computador e no celular.

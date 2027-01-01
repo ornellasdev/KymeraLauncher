@@ -1336,7 +1336,7 @@ dialog .acoes {
   color: var(--texto);
 }
 
-/* Perfil: a capa fica limpa em cima, e o texto vem embaixo dela, para ser legível com qualquer arte. */
+/* Perfil: a arte aparece inteira e limpa em cima, e o texto vem embaixo dela, para ser legível com qualquer arte. */
 
 .perfil {
   position: relative;
@@ -1360,8 +1360,15 @@ dialog .acoes {
   isolation: isolate;
 }
 
+/* A proporção das artes largas da Steam. Em telas muito largas, a altura para antes de tomar a janela. */
+.capa-do-perfil:has(> .arte) {
+  height: auto;
+  max-height: 52vh;
+  aspect-ratio: 1920 / 620;
+}
+
 .capa-do-perfil .arte::after {
-  background: linear-gradient(0deg, var(--superficie), transparent 45%);
+  content: none;
 }
 
 .capa-do-perfil .secundario {
