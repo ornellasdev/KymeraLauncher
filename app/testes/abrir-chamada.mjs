@@ -85,6 +85,8 @@ try {
   await botao(pagina, 'Perfil').click()
   await pagina.getByRole('heading', { level: 1, name: 'Ana' }).waitFor()
   const lateral = pagina.getByRole('complementary', { name: 'Servidores' })
+  // Sem o foco na janela, as mensagens do geral continuam novas, e o nome do botão termina com quantas são.
+  const daTaverna = lateral.getByRole('button', { name: /^Taverna do Farol/ })
   await botao(lateral, 'Adicionar servidor').click()
   await pagina.getByText('Usar convite').click()
   await pagina.getByLabel('Código ou link do convite').fill('tave-2345')
@@ -132,7 +134,7 @@ try {
   await botao(pagina, 'Ouvir: Efeitos sonoros').click()
   await ouvir('toque', 'entrou', 'vitoria')
   assert.equal(await pagina.getByRole('alert').count(), 0)
-  await botao(lateral, 'Taverna do Farol').click()
+  await daTaverna.click()
   await botao(canais, 'Sala da galera').click()
   await sala.getByText('pode descobrir o seu IP').waitFor()
 
@@ -287,7 +289,7 @@ try {
   await botao(overlay, 'Fechar overlay').click()
   await esperar('o overlay sumir', () => !doOverlay('painel') && !doOverlay('fixo'))
   assert.equal(await pagina.getByRole('switch', { name: 'Chat' }).isChecked(), true)
-  await botao(lateral, 'Taverna do Farol').click()
+  await daTaverna.click()
   await botao(canais, 'Sala da galera').click()
 
   // A Ana transmite a própria tela, e a imagem chega do outro lado.

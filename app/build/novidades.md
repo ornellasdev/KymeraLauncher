@@ -1,5 +1,4 @@
-# 0.54.1
+# 0.54.2
 
-- O Kymera Guard não perde mais o login aprovado se a internet falhar por um instante enquanto o perfil carrega.
-- Em um celular usado com mais de uma conta, o aviso do Kymera Guard só aparece para a conta que aquele celular protege.
-- Outras melhorias de segurança e estabilidade no Kymera Guard.
+- No celular, o Kymera Guard agora tem um lugar só dele na barra de baixo, junto com Início, Biblioteca e os outros. Toque em "Guard" para ver o código na hora, sem passar pelas Configurações.
+- É nessa aba que você liga o Kymera Guard, troca os códigos reserva e responde a um login que ficou à espera.
