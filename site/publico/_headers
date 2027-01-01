@@ -1,5 +1,6 @@
+# Vale para todas: na página inicial, o Cloudflare soma a regra dela a esta em vez de trocar, e a mais rígida vence.
 /*
-  Content-Security-Policy: default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
   Strict-Transport-Security: max-age=31536000; includeSubDomains
@@ -11,24 +12,3 @@
   ! Referrer-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors kymera-app: https://localhost file:
   Referrer-Policy: strict-origin
-
-# As páginas de apresentação têm animações, sons e a fonte do Kymera, tudo servido daqui.
-/
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
-
-/sobre
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
-
-/recursos
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
-
-/baixar
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
-
-/duvidas
-  ! Content-Security-Policy
-  Content-Security-Policy: default-src 'none'; script-src 'self'; img-src 'self'; media-src 'self'; font-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

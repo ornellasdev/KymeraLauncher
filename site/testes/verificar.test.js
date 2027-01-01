@@ -84,6 +84,9 @@ test('fora do login, só manda abrir o aplicativo', () => {
 test('esta página troca as regras de segurança do site', () => {
   const [geral, daPagina] = ler('_headers').split('\n/verificar\n')
   assert.match(geral, /frame-ancestors 'none'/)
+  // Uma regra só para `/` seria somada a esta, e bloquearia o script e a fonte da página inicial.
+  assert.match(geral, /script-src 'self'; .*media-src 'self'; font-src 'self'/)
+  assert.equal(geral.match(/Content-Security-Policy/g).length, 1)
   assert.match(daPagina, /! Content-Security-Policy\n/)
   assert.match(daPagina, /frame-ancestors kymera-app: https:\/\/localhost file:\n/)
   assert.match(geral, /Strict-Transport-Security: max-age=31536000/)
