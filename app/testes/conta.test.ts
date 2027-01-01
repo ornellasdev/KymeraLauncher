@@ -309,6 +309,25 @@ it('com o Kymera Guard, espera o celular aprovar', async () => {
   await conta.entrar('steam')
   expect(await conta.conferirGuard()).toBe('aprovado')
   expect(conta.naTela()).toMatchObject({ nome: 'Ana', etapa: null })
+
+  // Uma falha ao buscar o perfil logo depois da aprovação única não desperdiça o token recebido.
+  let falharPerfil = true
+  const instavel = criar(async (e) => void fetch(e), undefined, undefined, async (url, opcoes) => {
+    const resposta = await fetch(url, opcoes)
+    if (url.endsWith('/sessao/etapa/guard')) servidor.responderPeloCelular('venceu')
+    if (url.endsWith('/eu/perfil') && falharPerfil) {
+      falharPerfil = false
+      throw new TypeError('sem rede')
+    }
+    return resposta
+  })
+  servidor.responderPeloCelular('aprovado')
+  await instavel.entrar('steam')
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  expect(await instavel.conferirGuard()).toBe('esperando')
+  expect(instavel.naTela().etapa).not.toBeNull()
+  expect(await instavel.conferirGuard()).toBe('aprovado')
+  expect(instavel.naTela()).toMatchObject({ nome: 'Ana', etapa: null })
 })
 
 it('com a verificação em duas etapas, só entra depois do código', async () => {

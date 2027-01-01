@@ -41,6 +41,10 @@ public class TesteDeAvisos extends Instrumentation {
             JSONObject chamada = new JSONObject().put("amigo", "bia").put("pessoas", new JSONArray().put(bia));
             avisos.tocar("ana", new JSONArray().put(chamada));
             avisos.mostrarPedidos(new JSONArray().put(new JSONObject().put("id", "eva").put("nome", "Eva")));
+            JSONArray chaves = new JSONArray().put(new JSONObject().put("id", "guard-1"));
+            if (!Avisos.temChave(chaves, "guard-1") || Avisos.temChave(chaves, "guard-2")) {
+                throw new IllegalStateException("Conferência do Guard falhou");
+            }
             avisos.mostrarEntradas(new JSONArray().put(new JSONObject().put("de", "computador")));
             // Dá tempo de o Android gravar que esta mensagem já apareceu.
             Thread.sleep(1_000);

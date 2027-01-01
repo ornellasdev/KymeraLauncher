@@ -191,9 +191,10 @@ export class DuasEtapas {
       const corpo: any = await c.req.json().catch(() => null)
       const { pessoa, pedido } = selo.ler('etapa', String(corpo?.bilhete ?? '')) ?? {}
       if (!pessoa) return c.json({ erro: VENCEU }, 400)
-      // A pessoa disse no celular que não era ela.
-      if (pedido && (await banco('conferir_entrada', { p_eu: pessoa, p_pedido: pedido, p_usar: false })) === 'recusado') {
-        return c.json({ erro: VENCEU }, 400)
+      // A pessoa recusou no celular, ou este pedido já foi usado ou venceu.
+      if (pedido) {
+        const situacao = await banco('conferir_entrada', { p_eu: pessoa, p_pedido: pedido, p_usar: false })
+        if (situacao === 'recusado' || situacao === 'usado') return c.json({ erro: VENCEU }, 400)
       }
       const recusa = await this.#conferir(pessoa, corpo.codigo)
       if (recusa) return c.json({ erro: recusa.erro }, recusa.status)
@@ -340,7 +341,7 @@ export class DuasEtapas {
       const { reservas, p_reservas } = sortearReservas(id)
       const p_trocar = confirmou(id, corpo.prova)
       const p_chave = this.#cifras[0]!.fechar(pedido.chave!, id)
-      const p_aparelho = limpar(corpo.aparelho, LETRAS_NO_APARELHO) || null
+      const p_aparelho = typeof corpo.aparelho === 'string' ? limpar(corpo.aparelho, LETRAS_NO_APARELHO) || 'Android' : null
       const p_guard = p_aparelho && pedido.guard!
       const ligada = await banco('ligar_etapas', { p_eu: id, p_meio: 'app', p_email: null, p_chave, p_passo: passo, p_reservas, p_trocar, p_guard, p_aparelho })
       return ligada ? c.json({ reservas }) : c.json({ erro: JA_LIGADA }, 403)
