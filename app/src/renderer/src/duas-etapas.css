@@ -199,3 +199,32 @@
   width: 100%;
   margin-top: 12px;
 }
+
+/* A aba do Kymera Guard, no celular. */
+.tela-do-guard .codigos-do-guard {
+  margin: 18px 0 6px;
+}
+
+.tela-do-guard .codigos-do-guard strong {
+  font-size: 3.25rem;
+}
+
+.ligar-o-guard {
+  padding-block: 28px;
+  text-align: center;
+}
+
+.ligar-o-guard > svg {
+  display: block;
+  margin: 0 auto 14px;
+  color: var(--destaque);
+}
+
+.opcao.ligar-o-guard h2 {
+  font-size: 1.25rem;
+}
+
+.ligar-o-guard p {
+  margin: 0 0 18px;
+  color: var(--texto-suave);
+}

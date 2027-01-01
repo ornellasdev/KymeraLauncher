@@ -3,7 +3,7 @@ import type { LugarNoServidor } from '@app/renderer/src/componentes/Servidores'
 import type { JogoDeFora } from '@app/renderer/src/componentes/jogo/ForaDaBiblioteca'
 import { useCallback, useEffect, useState } from 'react'
 
-export type Tela = 'inicio' | 'biblioteca' | 'conquistas' | 'servidores' | 'amigos' | 'perfil'
+export type Tela = 'inicio' | 'biblioteca' | 'conquistas' | 'servidores' | 'guard' | 'amigos' | 'perfil'
 
 export type CategoriaDoCelular = 'conta' | 'privacidade' | 'bloqueios' | 'atividade' | 'notificacoes' | 'aparencia' | 'voz' | 'idioma' | 'sobre'
 

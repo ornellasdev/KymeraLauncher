@@ -326,14 +326,21 @@ function useEtapas(ligado = true) {
   return { etapas: lidas && 'etapas' in lidas ? lidas.etapas : null, erro: lidas && 'erro' in lidas ? lidas.erro : null, buscar }
 }
 
+interface PropsDasEtapas {
+  celular?: boolean
+  guard?: ApiDoGuard | null
+  /** A tela do Kymera Guard já mostra o código, e o convite para ligá-lo fica em destaque. */
+  naTelaDoGuard?: boolean
+}
+
 /** A parte das Configurações em que a pessoa liga, troca e desliga a verificação. */
-export function DuasEtapas({ celular = false, guard = null }: { celular?: boolean; guard?: ApiDoGuard | null }) {
+export function DuasEtapas({ celular = false, guard = null, naTelaDoGuard = false }: PropsDasEtapas) {
   const { etapas, erro, buscar } = useEtapas()
   const [mudanca, setMudanca] = useState<Mudanca | null>(null)
   const contas = useGuard(guard)?.contas
   if (erro) {
     return (
-      <div className="duas-etapas">
+      <div className={naTelaDoGuard ? 'duas-etapas opcao grupo' : 'duas-etapas'}>
         <p role="alert">{erro}</p>
         <button type="button" className="secundario" onClick={() => void buscar()}>
           {t('Tentar de novo')}
@@ -346,31 +353,34 @@ export function DuasEtapas({ celular = false, guard = null }: { celular?: boolea
   const noGuard = etapas.guard
   const daqui = noGuard !== null && contas?.some((c) => c.id === noGuard.id)
   const autenticador = meio === 'app' && !noGuard
-  return (
+  const ligarOGuard = () => setMudanca('guard')
+  const opcoes = (
     <div className="duas-etapas">
       <p className="nota">{t('Além do login, o Kymera pede um código. Assim, quem descobrir a sua senha da Steam ou do Google não entra na sua conta.')}</p>
       <ul>
-        <li>
-          <ShieldCheck aria-hidden size={20} />
-          <span>
-            <strong>{t('Kymera Guard')}</strong>
-            <small>
-              {daqui
-                ? t('Ligado neste celular')
-                : noGuard
-                  ? t('Ligado no celular {aparelho}', { aparelho: noGuard.aparelho })
-                  : guard
-                    ? t('Proteção alta. Você aprova cada login com um toque neste celular.')
-                    : t('Proteção alta. Você aprova cada login com um toque no celular. Para ligar, abra o Kymera no celular, em Configurações, Conta.')}
-            </small>
-          </span>
-          {guard && daqui && <BotaoDosCodigos guard={guard} id={noGuard.id} />}
-          {guard && !daqui && (
-            <button type="button" className="secundario" aria-label={noGuard ? t('Passar o Kymera Guard para este celular') : t('Usar o Kymera Guard')} onClick={() => setMudanca('guard')}>
-              {noGuard ? t('Trazer para cá') : t('Usar')}
-            </button>
-          )}
-        </li>
+        {!naTelaDoGuard && (
+          <li>
+            <ShieldCheck aria-hidden size={20} />
+            <span>
+              <strong>{t('Kymera Guard')}</strong>
+              <small>
+                {daqui
+                  ? t('Ligado neste celular')
+                  : noGuard
+                    ? t('Ligado no celular {aparelho}', { aparelho: noGuard.aparelho })
+                    : guard
+                      ? t('Proteção alta. Você aprova cada login com um toque neste celular.')
+                      : t('Proteção alta. Você aprova cada login com um toque no celular. Para ligar, abra o Kymera no celular, na aba Guard.')}
+              </small>
+            </span>
+            {guard && daqui && <BotaoDosCodigos guard={guard} id={noGuard.id} />}
+            {guard && !daqui && (
+              <button type="button" className="secundario" aria-label={noGuard ? t('Passar o Kymera Guard para este celular') : t('Usar o Kymera Guard')} onClick={ligarOGuard}>
+                {noGuard ? t('Trazer para cá') : t('Usar')}
+              </button>
+            )}
+          </li>
+        )}
         {(email || meio === 'email') && (
           <li>
             <Mail aria-hidden size={20} />
@@ -421,8 +431,30 @@ export function DuasEtapas({ celular = false, guard = null }: { celular?: boolea
           {t('Desligar a verificação em duas etapas')}
         </button>
       )}
-      {mudanca && <DialogoDeMudanca mudanca={mudanca} etapas={etapas} celular={celular} guard={guard} aoMudar={() => void buscar()} aoFechar={() => setMudanca(null)} />}
     </div>
+  )
+  return (
+    <>
+      {naTelaDoGuard && !daqui && (
+        <section className="opcao grupo ligar-o-guard" aria-label={t('Ligar o Kymera Guard')}>
+          <ShieldCheck aria-hidden size={56} strokeWidth={1.5} />
+          <h2>{noGuard ? t('Ligado no celular {aparelho}', { aparelho: noGuard.aparelho }) : t('Proteja a sua conta com este celular')}</h2>
+          <p>{t('Quando alguém entrar na sua conta em outro aparelho, você aprova aqui com um toque. Este celular também mostra um código, que funciona sem internet.')}</p>
+          <button type="button" className="principal" onClick={ligarOGuard}>
+            {noGuard ? t('Trazer para este celular') : t('Ligar o Kymera Guard')}
+          </button>
+        </section>
+      )}
+      {naTelaDoGuard ? (
+        <section className="opcao grupo" aria-label={t('Verificação em duas etapas')}>
+          <h2>{t('Verificação em duas etapas')}</h2>
+          {opcoes}
+        </section>
+      ) : (
+        opcoes
+      )}
+      {mudanca && <DialogoDeMudanca mudanca={mudanca} etapas={etapas} celular={celular} guard={guard} aoMudar={() => void buscar()} aoFechar={() => setMudanca(null)} />}
+    </>
   )
 }
 

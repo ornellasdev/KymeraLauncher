@@ -949,6 +949,17 @@ try {
     await trocarCategoria('Conta')
     await pagina.getByRole('button', { name: 'Ligar Google' }).waitFor()
     await conferir('conta')
+    const voltarAConta = async () => {
+      await abas.getByRole('button', { name: 'Perfil' }).click()
+      await pagina.getByRole('button', { name: 'Configurações' }).click()
+      await abrirCategoria('Conta')
+      await pagina.getByRole('button', { name: 'Ligar Google' }).waitFor()
+    }
+    await abas.getByRole('button', { name: 'Guard' }).click()
+    await pagina.getByRole('button', { name: 'Ligar o Kymera Guard' }).click()
+    await pagina.getByRole('dialog', { name: 'Kymera Guard' }).getByRole('button', { name: 'Cancelar' }).click()
+    await conferir('guard-aba-desligado')
+    await voltarAConta()
     await pagina.getByRole('button', { name: 'Usar o aplicativo autenticador' }).click()
     await pagina.getByRole('button', { name: 'Continuar' }).click()
     await pagina.getByRole('link', { name: 'Abrir o autenticador' }).waitFor()
@@ -993,6 +1004,19 @@ try {
     await pagina.getByRole('dialog', { name: 'Login recusado' }).waitFor()
     await conferir('guard-recusado')
     await pagina.getByRole('dialog').getByRole('button', { name: 'Fechar' }).click()
+    // Um pedido fechado sem resposta continua na aba, que o abre de novo.
+    etapas.tentarEntrar('p3')
+    await pagina.evaluate(() => window.kymera.guard.buscar())
+    await pagina.getByRole('dialog', { name: 'É você entrando?' }).getByRole('button', { name: 'Fechar' }).click()
+    await abas.getByRole('button', { name: 'Guard' }).click()
+    await pagina.getByText(/^\d{3} \d{3}$/).waitFor()
+    await pagina.getByText('Códigos reserva', { exact: true }).waitFor()
+    await conferir('guard-aba')
+    await pagina.getByRole('button', { name: 'Responder' }).click()
+    await pagina.getByRole('button', { name: '47', exact: true }).click()
+    await pagina.getByRole('dialog', { name: 'Login aprovado' }).getByRole('button', { name: 'Fechar' }).click()
+    await pagina.getByText('Login à espera').waitFor({ state: 'detached' })
+    await voltarAConta()
     await trocarCategoria('Notificações')
     await pagina.getByText('Ligado, mesmo com o Kymera fechado.').waitFor()
     await trocarCategoria('Dados e privacidade')
@@ -1073,7 +1097,7 @@ try {
       if (process.env.KYMERA_VER_TEXTOS) console.log(`## ${tela}\n${textos.join('\n')}`)
       assert.deepEqual(acharPortugues(textos), [], `${nome}: em português na tela "${tela}"`)
     }
-    for (const rotulo of ['Home', 'Library', 'Servers', 'Friends', 'Profile']) {
+    for (const rotulo of ['Home', 'Library', 'Servers', 'Guard', 'Friends', 'Profile']) {
       await aba(rotulo).click()
       await conferirIngles(rotulo.toLowerCase())
     }
