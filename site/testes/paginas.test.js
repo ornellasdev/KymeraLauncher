@@ -30,7 +30,7 @@ test('os endereços internos existem, e nada depende de outro site', () => {
       else if (endereco.startsWith('/')) {
         const arquivo = endereco === '/' ? 'index.html' : endereco.slice(1)
         assert.ok([arquivo, `${arquivo}.html`].some((a) => existsSync(new URL(a, publico))), `${nome}: ${endereco}`)
-      } else assert.ok(atributo === 'href' && /^https:\/\/(github\.com\/ornellasdev|kymera\.ornsoft\.com\.br)\//.test(endereco), `${nome}: ${endereco}`)
+      } else assert.ok(atributo === 'href' && /^(https:\/\/kymera\.ornsoft\.com\.br\/|mailto:kymera@ornsoft\.com\.br$)/.test(endereco), `${nome}: ${endereco}`)
     }
     // A política de segurança das páginas não aceita estilo nem código dentro do HTML.
     assert.doesNotMatch(html, /\sstyle="|\son\w+="|<style|<script(?! src=)/)
