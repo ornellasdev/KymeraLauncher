@@ -1,4 +1,4 @@
-import { House, LibraryBig, Server, UserRound, Users, X, type LucideIcon } from 'lucide-react'
+import { House, LibraryBig, Server, ShieldCheck, UserRound, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { PREFIXO_RETRO, type NovidadesNaTela } from '@app/compartilhado/api'
 import type { DestinoDaAjuda } from '@app/compartilhado/ajuda'
@@ -28,7 +28,7 @@ import type { SalaAberta } from '@app/renderer/src/voz/chamada'
 import { PainelDeAdministracao } from '@app/renderer/src/componentes/PainelDeAdministracao'
 import { Carregando } from '@app/renderer/src/componentes/Carregando'
 import { ChamadaRecebida, PainelDeVoz } from '@app/renderer/src/componentes/Voz'
-import { BotaoDosCodigos, PedidosDoGuard } from '@app/renderer/src/componentes/Guard'
+import { BotaoDosCodigos, PedidosDoGuard, useGuard } from '@app/renderer/src/componentes/Guard'
 import { Entrada } from '@app/renderer/src/telas/Entrada'
 import { Novas } from '@app/renderer/src/componentes/ListaAmigos'
 import { DialogoAdicionarServidor } from '@app/renderer/src/componentes/AdicionarServidor'
@@ -45,6 +45,7 @@ import { Biblioteca } from './telas/Biblioteca'
 import { Configuracoes } from './telas/Configuracoes'
 import { Conquistas } from './telas/Conquistas'
 import { Conversa } from './telas/Conversa'
+import { Guard } from './telas/Guard'
 import { Inicio } from './telas/Inicio'
 import { Jogo } from './telas/Jogo'
 import { Perfil } from './telas/Perfil'
@@ -60,6 +61,7 @@ const ABAS: { id: Tela; nome: string; icone: LucideIcon }[] = [
   { id: 'inicio', nome: t('Início'), icone: House },
   { id: 'biblioteca', nome: t('Biblioteca'), icone: LibraryBig },
   { id: 'servidores', nome: t('Servidores'), icone: Server },
+  { id: 'guard', nome: t('Guard'), icone: ShieldCheck },
   { id: 'amigos', nome: t('Amigos'), icone: Users },
   { id: 'perfil', nome: t('Perfil'), icone: UserRound }
 ]
@@ -103,6 +105,8 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
   useTelaInteira(emTeatro)
   const [juntando, setJuntando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  const loginsAEspera = useGuard(motor.guard)?.pedidos.length ?? 0
+  const [loginsDeixados, setLoginsDeixados] = useState<string[]>([])
   /** Nome de quem acabou de pedir amizade. */
   const [pedido, setPedido] = useState<string | null>(null)
   /** O convite é o do link que abriu o Kymera, se houve um. Ele espera a pessoa entrar na conta. */
@@ -274,6 +278,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
         {tela === 'biblioteca' && <Biblioteca {...comum} motor={motor} aoAbrirDaLoja={abrirDaLoja} aoAtualizar={atualizar} />}
         {tela === 'conquistas' && <Conquistas {...comum} retro={retro ?? []} colecao={colecao} aoVoltar={voltar} />}
         {tela === 'servidores' && <Servidores servidores={servidores} aoAbrir={abrirServidor} aoAdicionar={() => setAdicionando({ convite: null })} />}
+        {tela === 'guard' && <Guard guard={motor.guard} aoResponder={(pedido) => setLoginsDeixados(loginsDeixados.filter((id) => id !== pedido))} />}
         {tela === 'amigos' && <Amigos conversas={conversas} aoConversar={abrirConversa} abrirPartidas={abrirPartidas} abrirComuns={abrirComuns} aoFalhar={setErro} />}
         {tela === 'perfil' && (
           <Perfil
@@ -391,6 +396,12 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
             <span>
               <Icone aria-hidden size={24} strokeWidth={aba === id ? 2.4 : 1.9} />
               <Novas quantas={novas[id] ?? 0} pedidos={id === 'amigos' ? amigos?.recebidos.length : 0} />
+              {id === 'guard' && loginsAEspera > 0 && (
+                <span className="novas">
+                  <span aria-hidden>{loginsAEspera}</span>
+                  <span className="so-leitor">{t('Login à espera')}</span>
+                </span>
+              )}
             </span>
             {nome}
           </button>
@@ -427,7 +438,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
         </div>
       )}
       {aviso}
-      <PedidosDoGuard guard={motor.guard} />
+      <PedidosDoGuard guard={motor.guard} deixados={loginsDeixados} aoDeixar={(pedido) => setLoginsDeixados([...loginsDeixados, pedido])} />
       <Janelinha />
     </div>
     </ProvedorDePartidas>

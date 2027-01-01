@@ -65,15 +65,23 @@ function Codigo({ guard, id, nome }: { guard: ApiDoGuard; id: string; nome: stri
 }
 
 /** Os códigos deste celular, que funcionam sem internet. */
-function DialogoDosCodigos({ guard, contas, aoFechar }: { guard: ApiDoGuard; contas: GuardNaTela['contas']; aoFechar: () => void }) {
+export function CodigosDoGuard({ guard, contas }: { guard: ApiDoGuard; contas: GuardNaTela['contas'] }) {
   return (
-    <Dialogo titulo={t('Kymera Guard')} confirmar={t('Fechar')} cancelar={null} aoConfirmar={async () => ({ ok: true })} aoFechar={aoFechar}>
+    <>
       <p>{t('Digite este código onde você está entrando. Nunca o passe a ninguém, nem a quem disser que é do Kymera.')}</p>
       <ul className="codigos-do-guard">
         {contas.map(({ id, nome }) => (
           <Codigo key={id} guard={guard} id={id} nome={nome} />
         ))}
       </ul>
+    </>
+  )
+}
+
+function DialogoDosCodigos({ guard, contas, aoFechar }: { guard: ApiDoGuard; contas: GuardNaTela['contas']; aoFechar: () => void }) {
+  return (
+    <Dialogo titulo={t('Kymera Guard')} confirmar={t('Fechar')} cancelar={null} aoConfirmar={async () => ({ ok: true })} aoFechar={aoFechar}>
+      <CodigosDoGuard guard={guard} contas={contas} />
     </Dialogo>
   )
 }
@@ -94,18 +102,25 @@ export function BotaoDosCodigos({ guard, id }: { guard: ApiDoGuard; id?: string 
   )
 }
 
+interface PropsDosPedidos {
+  guard: ApiDoGuard
+  /** Os que a pessoa fechou sem responder. Continuam na tela do Kymera Guard. */
+  deixados: string[]
+  aoDeixar: (pedido: string) => void
+}
+
 /** Os logins que esperam a resposta deste celular, um de cada vez, por cima de qualquer tela. */
-export function PedidosDoGuard({ guard }: { guard: ApiDoGuard }) {
-  const [deixados, setDeixados] = useState<string[]>([])
+export function PedidosDoGuard({ guard, deixados, aoDeixar }: PropsDosPedidos) {
   const [resposta, setResposta] = useState<ResultadoCom<{ situacao: 'aprovado' | 'recusado' }> | null>(null)
   const [enviando, setEnviando] = useState(false)
-  const pedido = useGuard(guard)?.pedidos.find((p) => !deixados.includes(p.id))
-  const id = pedido?.id
+  const pedidos = useGuard(guard)?.pedidos ?? []
+  const pedido = pedidos.find((p) => !deixados.includes(p.id))
+  const esperando = pedidos.length > 0
   useEffect(() => {
-    if (!id) return
+    if (!esperando) return
     const relogio = setInterval(() => void guard.buscar(), REVER_MS)
     return () => clearInterval(relogio)
-  }, [guard, id])
+  }, [guard, esperando])
 
   if (resposta) {
     const texto = !resposta.ok
@@ -136,7 +151,7 @@ export function PedidosDoGuard({ guard }: { guard: ApiDoGuard }) {
     }
   }
   return (
-    <Dialogo key={pedido.id} titulo={t('É você entrando?')} confirmar={null} comX aoFechar={() => setDeixados([...deixados, pedido.id])}>
+    <Dialogo key={pedido.id} titulo={t('É você entrando?')} confirmar={null} comX aoFechar={() => aoDeixar(pedido.id)}>
       <p>
         {pedido.de === 'computador'
           ? t('Um computador quer entrar na sua conta. Toque no número que aparece na tela dele.')
