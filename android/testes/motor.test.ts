@@ -49,7 +49,11 @@ function criarServidorDoGuard() {
         return { situacao: corpo.numero === 47 ? 'aprovado' : 'recusado' }
       }
       if (caminho === '/sessao/etapa' && corpo.bilhete === 'g') return passa() ? { token: 'sessao-certa' } : null
-      if (caminho === '/sessao/etapa/guard') return guard.situacao === 'aprovado' ? { token: 'sessao-certa' } : { situacao: guard.situacao }
+      if (caminho === '/sessao/etapa/guard') {
+        if (guard.situacao !== 'aprovado') return { situacao: guard.situacao }
+        guard.situacao = 'venceu'
+        return { token: 'sessao-certa' }
+      }
       return undefined
     }
   }
@@ -195,7 +199,10 @@ function criarCelular() {
       Object.assign(estado.perfil, JSON.parse(String(opcoes.body)))
       return { ok: true }
     }
-    if (caminho === '/eu/perfil') return { id: `conta-${estado.steamId}`, steamId: estado.steamId, nome: 'Ana', avatar: null, ...estado.perfil }
+    if (caminho === '/eu/perfil') {
+      if (estado.guard.cair) throw new TypeError('sem rede')
+      return { id: `conta-${estado.steamId}`, steamId: estado.steamId, nome: 'Ana', avatar: null, ...estado.perfil }
+    }
     if (caminho === '/eu/jogos') {
       if (estado.steamFora) return Response.json({ erro: 'A Steam não respondeu.' }, { status: 502 })
       return {
@@ -396,6 +403,76 @@ describe('Kymera Guard', () => {
     aparelho.estado.guard.situacao = 'aprovado'
     expect(await motor.conferirGuard()).toBe('aprovado')
     expect(await motor.verConta()).toMatchObject({ nome: 'Ana', etapa: null })
+  })
+
+  it('não perde a aprovação única se a internet falhar ao buscar o perfil', async () => {
+    aparelho.estado.guard.id = 'de-outro-celular'
+    const motor = aparelho.abrir()
+    await motor.entrar('steam')
+    await motor.receberRetorno(`${RETORNO}?codigo=certo`)
+    aparelho.estado.guard.situacao = 'aprovado'
+    aparelho.estado.guard.cair = true
+    expect(await motor.conferirGuard()).toBe('esperando')
+    expect(aparelho.estado.guard.situacao).toBe('venceu')
+    expect((await motor.verConta()).etapa).not.toBeNull()
+    aparelho.estado.guard.cair = false
+    expect(await motor.conferirGuard()).toBe('aprovado')
+    expect(await motor.verConta()).toMatchObject({ nome: 'Ana', etapa: null })
+  })
+
+  it('reserva passos diferentes em chamadas juntas, usa a chave mais nova e trata nome de aparelho vazio', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      aparelho.celular.verAparelho = async () => ({ nome: '  \n ' })
+      const motor = aparelho.abrir()
+      await entrar(motor)
+
+      // Se o cofre falhar ao gravar, a memória não fica com uma chave fantasma.
+      const gravarOriginal = aparelho.celular.gravarGuard
+      aparelho.celular.gravarGuard = async () => {
+        throw new Error('cofre indisponível')
+      }
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      expect((await motor.guard.ligar(null)).ok).toBe(false)
+      expect((await motor.guard.ver()).contas).toEqual([])
+      aparelho.celular.gravarGuard = gravarOriginal
+
+      // Primeira tentativa cai na volta; segunda liga com chave nova e nome padrão 'Android'.
+      aparelho.estado.guard.cair = true
+      expect((await motor.guard.ligar(null)).ok).toBe(false)
+      aparelho.estado.guard.cair = false
+      aparelho.estado.guard.chave = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'
+      const ligacao = motor.guard.ligar('prova')
+      await vi.advanceTimersByTimeAsync(60_000)
+      expect(await ligacao).toEqual({ ok: true, reservas: ['R'] })
+      expect(aparelho.estado.guard.aparelho).toBe('Android')
+
+      // Duas chamadas juntas de usarCodigo reservam passos diferentes.
+      const juntos = Promise.all([motor.guard.usarCodigo('guard-3'), motor.guard.usarCodigo('guard-3')])
+      await vi.advanceTimersByTimeAsync(60_000)
+      const [c1, c2] = await juntos
+      expect(c1).not.toBeNull()
+      expect(c2).not.toBeNull()
+      expect(c1).not.toBe(c2)
+
+      // Mesmo se duas chaves da mesma conta ficarem salvas temporariamente, responder assina com a mais nova.
+      await gravarOriginal({
+        guard: JSON.stringify({
+          chaves: [
+            { id: 'antiga', chave: 'GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', conta: 'conta-1', nome: 'Ana' },
+            { id: 'guard-3', chave: aparelho.estado.guard.chave, conta: 'conta-1', nome: 'Ana' }
+          ],
+          desvio: 0
+        })
+      })
+      const reaberto = aparelho.abrir()
+      await reaberto.verConta()
+      await reaberto.guard.responder('p1', 47)
+      const esperada = createHmac('sha256', aparelho.estado.guard.chave).update('guard.p1.47').digest('base64url')
+      expect(aparelho.estado.guard.respostas.at(-1)?.assinatura).toBe(esperada)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
