@@ -3,7 +3,7 @@
 Cuida de <https://kymera.ornsoft.com.br> em um [Worker](https://developers.cloudflare.com/workers/) grátis do Cloudflare:
 
 - `publico/` tem as páginas, entregues sem gastar pedidos do Worker.
-- `index.html`, `sobre.html`, `recursos.html`, `baixar.html` e `duvidas.html` apresentam o Kymera, com `site.css` e `site.js`. O topo e o rodapé se repetem em cada uma, e um teste falha se ficarem diferentes. Sem o JavaScript, o texto e os links continuam funcionando. As capas e as pessoas são inventadas, e as contas do nível em `site.js` repetem as de `app/src/renderer/src/nivel.ts`. Ao mudar uma função do aplicativo, confira `recursos.html` e `duvidas.html`.
+- `index.html`, `sobre.html`, `recursos.html`, `baixar.html` e `duvidas.html` apresentam o Kymera, com `site.css` e `site.js`. O topo e o rodapé se repetem em cada uma, e um teste falha se ficarem diferentes. Sem o JavaScript, o texto e os links continuam funcionando. As capas e as cenas em `jogos/` vêm das páginas dos jogos na Steam e são dos seus donos; as pessoas e os números são exemplos, e as contas do nível em `site.js` repetem as de `app/src/renderer/src/nivel.ts`. Ao mudar uma função do aplicativo, confira `recursos.html` e `duvidas.html`.
 - `estilo.css` é das páginas de texto: privacidade, selo azul, verificação e convites.
 - `baixar.html` diz que o download abre em breve. O commit 4336539 tem os botões prontos, com `/baixar/windows` e os outros no Worker levando à versão mais nova.
 - `publico/selo-azul.html` diz o que um servidor precisa cumprir para ter o selo azul. A administração aprova cada pedido.

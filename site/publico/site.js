@@ -330,7 +330,7 @@ function lugar(evento, elemento) {
       jogos.forEach((j) => j.setAttribute('aria-pressed', j === jogo))
       const arte = $('.arte', janela)
       const nova = arte.cloneNode()
-      nova.src = $('img', jogo).getAttribute('src')
+      nova.src = $('img', jogo).getAttribute('src').replace('-capa', '-arte')
       arte.replaceWith(nova)
       $('.destaque h3', janela).textContent = $('b', jogo).textContent
       $('.destaque p', janela).textContent = `${$('small', jogo).textContent}, ${jogo.dataset.horas} h jogadas, ${jogo.dataset.conquistas} conquistas`
