@@ -332,7 +332,8 @@ input[type=range]:hover::-webkit-slider-thumb { scale: 1.15; }
 .sistema.seu p, .sistema.seu small { color: #10492f; }
 .sistema h2 { font-size: 2rem; }
 .sistema p, .sistema small { color: var(--suave); }
-.sistema .icone { display: flex; align-items: center; justify-content: space-between; min-height: 44px; font-weight: 650; }
+.sistema .icone { display: flex; align-items: center; justify-content: space-between; min-height: 60px; font-weight: 650; }
+.creditos { margin-top: 20px; color: var(--suave); font-size: .9rem; }
 .sistema .breve { padding: 14px; border-radius: 14px; background: var(--elevada); color: var(--texto); text-align: center; font-weight: 700; }
 .sistema.seu .breve { background: var(--mata); color: var(--menta); }
 .sistema .pe { display: grid; gap: 12px; }
