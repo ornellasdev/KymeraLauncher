@@ -430,18 +430,45 @@ final class Avisos {
         );
     }
 
-    /** Uma mensagem pode ter só uma imagem ou um GIF. */
     /** O texto sem as marcas de negrito, título e outras, e sem contar os spoilers. A interface faz o mesmo em formatacao.ts. */
     static String semFormatacao(String texto) {
-        return texto
-            .replaceAll("(?s)\\|\\|.+?\\|\\|", "▮▮▮")
+        texto = semMarca(texto, "||", "▮▮▮")
             .replaceAll("(?m)^(?:#{1,3}|-#|>{1,3}) +(?=\\S)", "")
-            .replaceAll("(?s)```(?:[\\w+#.-]*\n)?(.+?)```", "$1")
-            .replaceAll("(?s)(\\*{1,3}|~~|__)(?=\\S)(.+?)(?<=\\S)\\1", "$2")
-            .replaceAll("(?<![\\p{L}\\p{N}_\\\\])_(?=\\S)([^_]+)(?<=\\S)_(?![\\p{L}\\p{N}_])", "$1")
-            .replaceAll("`([^`\n]+)`", "$1");
+            .replaceAll("```(?:[\\w+#.-]*\n)?", "");
+        for (String marca : new String[] { "***", "**", "*", "~~", "__", "_", "`" }) texto = semMarca(texto, marca, null);
+        return texto;
     }
 
+    /**
+     * Tira cada par da marca. Sem `noLugar`, fica o que estava dentro. É um laço, e não uma expressão regular, para uma
+     * mensagem feita de propósito não gastar o processador.
+     */
+    private static String semMarca(String texto, String marca, String noLugar) {
+        StringBuilder pronto = new StringBuilder();
+        int i = 0;
+        while (true) {
+            int abre = texto.indexOf(marca, i);
+            int dentro = abre + marca.length();
+            int fecha = abre < 0 ? -1 : texto.indexOf(marca, dentro + 1);
+            if (fecha < 0) return pronto.append(texto, i, texto.length()).toString();
+            int depois = fecha + marca.length();
+            boolean solta = noLugar == null && (Character.isWhitespace(texto.charAt(dentro)) || Character.isWhitespace(texto.charAt(fecha - 1)));
+            // Em nome_de_arquivo, o _ faz parte da palavra, e com \ antes ele é só um _.
+            if (marca.equals("_")) {
+                solta |= abre > 0 && (texto.charAt(abre - 1) == '\\' || Character.isLetterOrDigit(texto.charAt(abre - 1)));
+                solta |= depois < texto.length() && Character.isLetterOrDigit(texto.charAt(depois));
+            }
+            if (solta) {
+                pronto.append(texto, i, dentro);
+                i = dentro;
+            } else {
+                pronto.append(texto, i, abre).append(noLugar == null ? texto.substring(dentro, fecha) : noLugar);
+                i = depois;
+            }
+        }
+    }
+
+    /** Uma mensagem pode ter só uma imagem ou um GIF. */
     static String resumir(Context contexto, JSONObject mensagem) throws JSONException {
         String texto = mensagem.getString("texto");
         if (!texto.isEmpty()) return semFormatacao(texto);
