@@ -79,7 +79,7 @@ describe('servidores', () => {
     const [servidor] = await ana.servidores()
     assert.deepEqual(
       { ...servidor, avisos: '', canais: servidor.canais.map((c: any) => [c.tipo, c.nome, c.novas]) },
-      { id, ...CARA, oficial: false, selo: null, papel: 'dono', avisos: '', canais: [['texto', 'geral', 0], ['voz', 'Sala da galera', 0]] }
+      { id, ...CARA, oficial: false, selo: null, icone: null, banner: null, papel: 'dono', permissoes: 2 ** 21 - 1, altura: 2 ** 31 - 1, castigoAte: null, avisos: '', canais: [['texto', 'geral', 0], ['voz', 'Sala da galera', 0]] }
     )
     assert.deepEqual(await bia.servidores(), [])
     assert.equal((await bia.pedir('GET', `/servidores/${id}/membros`)).status, 404)
@@ -97,7 +97,8 @@ describe('servidores', () => {
     assert.equal((await juntar(bia)).corpo.id, id)
     assert.deepEqual(await papeis(), [['Pessoa 1', 'dono'], ['Pessoa 2', 'membro']])
 
-    assert.equal((await bia.pedir('GET', `/servidores/${id}/convite`)).status, 403)
+    // Em um servidor novo todos convidam, mas trocar ou cancelar o convite de todos é de quem cuida dele.
+    assert.equal((await bia.pedir('GET', `/servidores/${id}/convite`)).corpo.convite, convite)
     assert.equal((await bia.pedir('POST', `/servidores/${id}/convite`)).status, 403)
     assert.equal((await bia.pedir('DELETE', `/servidores/${id}/convite`)).status, 403)
     const novo = (await ana.pedir('POST', `/servidores/${id}/convite`)).corpo.convite
@@ -112,14 +113,13 @@ describe('servidores', () => {
 
   it('o link deixa entrar até vencer ou ser cancelado', async () => {
     const criar = (p: Pessoa, corpo: unknown) => p.pedir('POST', `/servidores/${id}/links`, corpo)
-    assert.equal((await criar(bia, { horas: 24 })).status, 403)
     for (const corpo of [{}, { horas: 5 }, { horas: 1, para: 'x' }]) assert.equal((await criar(ana, corpo)).status, 400)
     const link = (await criar(ana, { horas: 24 })).corpo
     assert.ok(Math.abs(Date.parse(link.venceEm) - Date.now() - 24 * 3600_000) < 60_000)
 
     // Quem recebeu vê o servidor antes de entrar.
     const espiar = (p: Pessoa, codigo: string) => p.pedir('GET', `/convites/${codigo}`)
-    assert.deepEqual((await espiar(bia, link.codigo)).corpo.convite, { id, ...CARA, oficial: false, selo: null, pessoas: 1, venceEm: link.venceEm, dentro: false })
+    assert.deepEqual((await espiar(bia, link.codigo)).corpo.convite, { id, ...CARA, oficial: false, selo: null, icone: null, banner: null, pessoas: 1, venceEm: link.venceEm, dentro: false })
     assert.equal((await espiar(ana, convite)).corpo.convite.venceEm, null)
     assert.equal((await espiar(ana, convite)).corpo.convite.dentro, true)
     assert.equal((await espiar(bia, 'NAOEXIST')).status, 404)
@@ -131,7 +131,12 @@ describe('servidores', () => {
     assert.deepEqual((await valendo()).links.map((l: any) => [l.codigo, l.para]), [[outro, null], [link.codigo, null]])
     assert.equal((await valendo()).convite, convite)
 
-    assert.equal((await bia.pedir('DELETE', `/servidores/${id}/links/${outro}`)).status, 403)
+    // Quem não cuida dos convites só vê e cancela os que criou.
+    const dela = (await criar(bia, { horas: 1 })).corpo.codigo
+    assert.deepEqual((await bia.pedir('GET', `/servidores/${id}/convite`)).corpo.links.map((l: any) => [l.codigo, l.de]), [[dela, 'Pessoa 2']])
+    await bia.pedir('DELETE', `/servidores/${id}/links/${outro}`)
+    await bia.pedir('DELETE', `/servidores/${id}/links/${dela}`)
+    assert.deepEqual((await valendo()).links.map((l: any) => l.codigo), [outro, link.codigo])
     assert.equal((await ana.pedir('DELETE', `/servidores/${id}/links/${outro}`)).status, 200)
     assert.equal((await aceitar(caio, outro)).status, 400)
     await venceTudo()

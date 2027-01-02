@@ -171,6 +171,9 @@ export function criarServidor({
   const limiteDosJogos = bodyLimit({ maxSize: 768 * 1024 })
   // Uma imagem de 3 MB e a cópia menor, em base64.
   const limiteDasImagens = bodyLimit({ maxSize: 4.5 * 1024 * 1024 })
+  // Um banner de 200 KB, em base64.
+  const limiteDoBanner = bodyLimit({ maxSize: 288 * 1024 })
+  const IMAGEM_DO_SERVIDOR = /\/eu\/servidores\/[\w-]+\/(icone|banner)$/
   const limites: Record<string, typeof limite> = {
     [`${PREFIXO}/eu/imagens`]: limiteDasImagens,
     [`${PREFIXO}/eu/voz/sinal`]: limiteDaVoz,
@@ -178,7 +181,7 @@ export function criarServidor({
     [`${PREFIXO}/eu/partilha`]: limiteDosJogos,
     [`${PREFIXO}/eu/partilha/jogos`]: limiteDosJogos
   }
-  app.use((c, next) => (limites[c.req.path] ?? limite)(c, next))
+  app.use((c, next) => (limites[c.req.path] ?? (IMAGEM_DO_SERVIDOR.test(c.req.path) ? limiteDoBanner : limite))(c, next))
   app.use(async (c, next) => {
     await next()
     c.header('Cache-Control', 'no-store')
@@ -366,7 +369,7 @@ export function criarServidor({
   app.route('/eu', rotasDeAmigos({ banco, perfil, segredo, campainha, despertador }))
   app.route('/eu', rotasDeConversas({ banco, segredo, campainha, despertador, album, gifs }))
   app.route('/eu', album.rotas)
-  app.route('/eu', rotasDeServidores({ banco, segredo, campainha, voz, album }))
+  app.route('/eu', rotasDeServidores({ banco, segredo, enderecoPublico, campainha, voz, album }))
   app.route('/eu', voz.rotas)
   app.route('/eu', rotasDePartidas(banco, segredo, campainha, despertador))
   app.route('/eu', rotasDeAdministracao(banco, segredo, campainha, voz.faxina, album))

@@ -105,11 +105,11 @@ const LETRAS_NA_DESCRICAO = 190
 const BYTES_NA_FOTO = 80 * 1024
 
 /** JPEG em base64, ou `null` se for outra coisa. */
-function lerFoto(valor: unknown): string | null {
+export function lerFoto(valor: unknown, maximo = BYTES_NA_FOTO): string | null {
   if (typeof valor !== 'string' || !/^[A-Za-z0-9+/]+={0,2}$/.test(valor)) return null
   const bytes = Buffer.from(valor, 'base64')
   const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
-  return jpeg && bytes.length <= BYTES_NA_FOTO ? bytes.toString('base64') : null
+  return jpeg && bytes.length <= maximo ? bytes.toString('base64') : null
 }
 
 interface Opcoes {

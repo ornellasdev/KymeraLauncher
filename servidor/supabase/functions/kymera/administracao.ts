@@ -143,7 +143,7 @@ export function rotasDeAdministracao(banco: Banco, segredo: string, campainha: C
     const servidor = c.req.param('servidor')
     const aberto = await abrir(servidor)
     if (!aberto) return c.json({ erro: SEM_SERVIDOR }, 404)
-    const pedido = { p_eu: aberto.dono, p_servidor: servidor, p_pessoa: corpo?.pessoa, p_papel: 'dono' }
+    const pedido = { p_eu: aberto.dono, p_servidor: servidor, p_pessoa: corpo?.pessoa, p_papel: 'dono', p_do_kymera: true }
     if (typeof corpo?.pessoa !== 'string' || !UUID.test(corpo.pessoa) || !(await banco('mudar_papel', pedido))) {
       return c.json({ erro: 'Escolha outra pessoa que esteja no servidor.' }, 400)
     }
@@ -155,7 +155,7 @@ export function rotasDeAdministracao(banco: Banco, segredo: string, campainha: C
     const { servidor, pessoa } = c.req.param()
     const aberto = await abrir(servidor)
     if (!aberto) return c.json({ erro: SEM_SERVIDOR }, 404)
-    const pedido = { p_eu: aberto.dono, p_servidor: servidor, p_pessoa: pessoa }
+    const pedido = { p_eu: aberto.dono, p_servidor: servidor, p_pessoa: pessoa, p_do_kymera: true }
     const { recusa } = UUID.test(pessoa) ? await banco('remover_membro', pedido) : { recusa: 'sumiu' }
     if (recusa === 'dono') return c.json({ erro: 'Passe o servidor para outra pessoa antes de remover o dono.' }, 400)
     if (recusa) return c.json({ erro: 'Essa pessoa não está mais no servidor.' }, 404)
