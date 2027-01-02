@@ -26,7 +26,7 @@ env:
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     defaults:
       run:
         working-directory: android
@@ -66,7 +66,16 @@ jobs:
       - run: npm ci
       - run: npm run tipos
       - run: npm run teste
-      - run: npm run teste:telas
+      - run: npx vite build
+      - name: Abrir as telas em todos os aparelhos
+        run: |
+          KYMERA_PARTE=1/2 node testes/abrir-telas.mjs & primeira=$!
+          KYMERA_PARTE=2/2 node testes/abrir-telas.mjs & segunda=$!
+          # Espera as duas, para mostrar tudo o que falhou.
+          falhou=0
+          wait $primeira || falhou=1
+          wait $segunda || falhou=1
+          exit $falhou
         env:
           KYMERA_NAVEGADOR: /usr/bin/google-chrome
       - run: npm run sincronizar

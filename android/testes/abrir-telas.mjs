@@ -187,7 +187,10 @@ const navegador = await chromium.launch({
 })
 try {
   const pedidos = process.argv.slice(2)
-  for (const [nome, [width, height, topo, letra = 1]] of Object.entries(APARELHOS)) {
+  // No GitHub, os aparelhos se dividem em partes que rodam ao mesmo tempo, como "1/2" e "2/2".
+  const [parte, partes] = (process.env.KYMERA_PARTE ?? '1/1').split('/').map(Number)
+  const daParte = Object.entries(APARELHOS).filter((_, i) => i % partes === parte - 1)
+  for (const [nome, [width, height, topo, letra = 1]] of daParte) {
     if (pedidos.length > 0 && !pedidos.includes(nome)) continue
     const contexto = await navegador.newContext({
       viewport: { width, height },
