@@ -1,9 +1,13 @@
 import { Bell, Check, ChevronDown, Monitor, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { MODOS, PREFIXO_RETRO, type TelaDoRelato, type AtualizacaoNaTela, type ContaNaTela, type JogoNaTela, type Modo, type NovidadesNaTela } from '../../compartilhado/api'
+import { MODOS, PREFIXO_RETRO, type TelaDoRelato, type AmigosNaTela, type AtualizacaoNaTela, type ContaNaTela, type JogoNaTela, type Modo, type NovidadesNaTela } from '../../compartilhado/api'
 import type { DestinoDaAjuda } from '../../compartilhado/ajuda'
+import { useAtalho, useTeclado } from './atalhos'
+import { vizinho } from './buscaRapida'
 import { useColecao } from './colecao'
 import { Ajuda } from './componentes/Ajuda'
+import { DialogoDosAtalhos } from './componentes/AtalhosDoTeclado'
+import { BuscaRapida } from './componentes/BuscaRapida'
 import { PainelDeAdministracao } from './componentes/PainelDeAdministracao'
 import { BotaoDeAtualizar } from './componentes/BotaoDeAtualizar'
 import { Avatar } from './componentes/Avatar'
@@ -15,7 +19,7 @@ import { Entrada } from './telas/Entrada'
 import { Menu } from './componentes/Menu'
 import { ComMiniPerfil, ProvedorDoMiniPerfil } from './componentes/MiniPerfil'
 import { SeloAlpha } from './componentes/Alpha'
-import type { LugarNoServidor } from './componentes/Servidores'
+import { canaisDeTexto, type LugarNoServidor } from './componentes/Servidores'
 import { DialogoAdicionarServidor } from './componentes/AdicionarServidor'
 import { Passeio } from './componentes/Passeio'
 import { PainelAmigos } from './componentes/PainelAmigos'
@@ -38,7 +42,7 @@ import { ProvedorDeProtecao } from './componentes/Protecao'
 import { BotaoRelatar, ProvedorDeRelato } from './componentes/Relatar'
 import { TransmitirTela } from './componentes/TransmitirTela'
 import { ContarAoOverlay } from './overlay/ContarAoOverlay'
-import { ProvedorDaVoz } from './voz/contexto'
+import { ProvedorDaVoz, useVoz } from './voz/contexto'
 import type { SalaAberta } from './voz/chamada'
 import { tocarPedido } from './voz/sons'
 import { ChamadaRecebida, PainelDeVoz } from './componentes/Voz'
@@ -70,11 +74,32 @@ const ABAS = [
 
 /** Sempre a mesma lista, para nada ser refeito enquanto a biblioteca não chega. */
 const NENHUM_JOGO: JogoNaTela[] = []
+const NINGUEM: AmigosNaTela['amigos'] = []
 
 type Tela = (typeof ABAS)[number]['id'] | 'servidores' | 'perfil' | 'configuracoes' | 'ajuda' | 'administracao'
 
 /** A aba que fica marcada em uma tela que não tem a própria. */
 const ABA_DA_TELA: Partial<Record<Tela, Tela>> = { servidores: 'social' }
+
+/** Um lugar por onde a pessoa passou, para voltar a ele. */
+interface Passado {
+  tela: Tela
+  servidor: string | null
+  lugar: LugarNoServidor | null
+  conversa: string | null
+  noSocial: LugarNoSocial | null
+}
+const LUGARES_LEMBRADOS = 50
+
+/** Os atalhos da chamada, que precisam estar dentro dela. */
+function AtalhosDaVoz({ aoAbrir }: { aoAbrir: (sala: SalaAberta) => void }) {
+  const { chamada, estado } = useVoz()
+  const { sala } = estado
+  useAtalho('mudo', () => (sala ? chamada.mudarMicrofone() : false))
+  useAtalho('surdo', () => (sala ? chamada.mudarFone() : false))
+  useAtalho('sala', () => (sala ? aoAbrir(sala) : false))
+  return null
+}
 
 export function App() {
   const conta = useConta()
@@ -190,6 +215,8 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
   /** Categoria das Configurações pedida por outra tela. */
   const [categoria, setCategoria] = useState<CategoriaDoComputador>()
   const [nomeAdiado, setNomeAdiado] = useState(false)
+  /** O diálogo que um atalho abriu. */
+  const [porCima, setPorCima] = useState<'busca-rapida' | 'atalhos' | null>(null)
 
   const irPara = (destino: Tela) => {
     setErro(null)
@@ -318,15 +345,82 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
     if (!comPagina) origem.current?.focus({ preventScroll: true })
   }, [comPagina])
 
-  useEffect(() => {
-    const atalho = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || !['f', 'k'].includes(e.key.toLowerCase())) return
-      e.preventDefault()
-      busca.current?.select()
+  useTeclado()
+  useAtalho('busca-rapida', () => setPorCima('busca-rapida'))
+  useAtalho('atalhos', () => setPorCima('atalhos'))
+  useAtalho('configuracoes', () => abrirConfiguracoes())
+  useAtalho('ajuda', () => irPara('ajuda'))
+  useAtalho('adicionar-servidor', adicionarServidor)
+  // Em um canal, quem atende é ele.
+  useAtalho('buscar', () => busca.current?.select())
+  const servidorAberto = tela === 'servidores' ? servidores.find((s) => s.id === servidor) : undefined
+  const lugarNele = servidorAberto && lugares[servidorAberto.id]
+  const canalAberto = servidorAberto && (typeof lugarNele === 'number' ? lugarNele : lugarNele === undefined ? canaisDeTexto(servidorAberto)[0]?.id : undefined)
+  const outroServidor = (sentido: 1 | -1) => () => {
+    const novo = vizinho(servidores, servidorAberto ? servidores.indexOf(servidorAberto) : -1, sentido)
+    if (!novo) return false
+    abrirServidor(novo.id)
+  }
+  useAtalho('servidor-anterior', outroServidor(-1))
+  useAtalho('servidor-proximo', outroServidor(1))
+  /** Em Social, as conversas fazem o papel dos canais. Procurar por novas passa por todos os servidores. */
+  const outroCanal = (sentido: 1 | -1, qual: 'qualquer' | 'novas' | 'mencoes') => () => {
+    if (qual === 'qualquer' && tela === 'social') {
+      const nova = vizinho(conversas, conversas.findIndex((c) => c.amigo === conversa), sentido)
+      if (!nova) return false
+      return conversar(nova.amigo)
     }
-    window.addEventListener('keydown', atalho)
-    return () => window.removeEventListener('keydown', atalho)
-  }, [])
+    const canais = (qual === 'qualquer' ? (servidorAberto ? [servidorAberto] : []) : servidores).flatMap((s) => s.canais.map((c) => ({ ...c, servidor: s.id })))
+    const novo = vizinho(
+      canais,
+      canais.findIndex((c) => c.id === canalAberto),
+      sentido,
+      (c) => c.id !== canalAberto && (qual === 'qualquer' || (qual === 'novas' ? c.novas > 0 && !c.silenciado : (c.mencoes ?? 0) > 0))
+    )
+    if (!novo) return false
+    abrirCanal(novo.servidor, novo.id)
+  }
+  useAtalho('canal-anterior', outroCanal(-1, 'qualquer'))
+  useAtalho('canal-proximo', outroCanal(1, 'qualquer'))
+  useAtalho('novas-anterior', outroCanal(-1, 'novas'))
+  useAtalho('novas-proximo', outroCanal(1, 'novas'))
+  useAtalho('mencao-anterior', outroCanal(-1, 'mencoes'))
+  useAtalho('mencao-proximo', outroCanal(1, 'mencoes'))
+  useAtalho('servidor-lido', () => {
+    const comNovas = servidorAberto?.canais.filter((c) => c.novas > 0) ?? []
+    if (comNovas.length === 0) return false
+    // O servidor para na última mensagem que existe.
+    for (const c of comNovas) void window.kymera.servidores.marcarCanalLido(c.id, Number.MAX_SAFE_INTEGER)
+  })
+  const passado = useRef<{ antes: Passado[]; depois: Passado[] }>({ antes: [], depois: [] })
+  const agora: Passado = { tela, servidor: tela === 'servidores' ? servidor : null, lugar: lugarNele ?? null, conversa: tela === 'social' ? conversa : null, noSocial: tela === 'social' ? noSocial : null }
+  const aqui = useRef(agora)
+  const lugarAgora = JSON.stringify(agora)
+  useEffect(() => {
+    if (JSON.stringify(aqui.current) === lugarAgora) return
+    passado.current = { antes: [...passado.current.antes, aqui.current].slice(-LUGARES_LEMBRADOS), depois: [] }
+    aqui.current = JSON.parse(lugarAgora) as Passado
+  }, [lugarAgora])
+  const andarNoTempo = (de: 'antes' | 'depois', para: 'antes' | 'depois') => () => {
+    // A página de um jogo ou de um amigo fica por cima, e voltar fecha primeiro ela.
+    if (comPagina && de === 'antes') return setAberto(null)
+    const destino = passado.current[de].at(-1)
+    if (!destino) return false
+    passado.current[de] = passado.current[de].slice(0, -1)
+    passado.current[para] = [...passado.current[para], aqui.current]
+    aqui.current = destino
+    if (destino.servidor) {
+      setServidor(destino.servidor)
+      setLugares(({ [destino.servidor!]: _, ...resto }) => (destino.lugar === null ? resto : { ...resto, [destino.servidor!]: destino.lugar }))
+    }
+    if (destino.tela === 'social') {
+      setConversa(destino.conversa)
+      setNoSocial(destino.noSocial)
+    }
+    irPara(destino.tela)
+  }
+  useAtalho('voltar', andarNoTempo('antes', 'depois'))
+  useAtalho('avancar', andarNoTempo('depois', 'antes'))
 
   const telaDoRelato: TelaDoRelato =
     jogo || deFora ? 'jogo' : amigoAberto ? 'perfil' : tela === 'social' && noSocial ? 'partidas' : tela === 'social' && conversa ? 'conversa' : tela
@@ -377,7 +471,7 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
             type="search"
             placeholder={t('Buscar jogos')}
             aria-label={t('Buscar jogos')}
-            title="Ctrl + K"
+            title={t('Ctrl + F para buscar jogos, e Ctrl + K para ir a qualquer lugar')}
             value={vista.busca}
             onChange={(e) => {
               mudarVista({ busca: e.target.value, ...(tela !== 'biblioteca' && { filtro: 'todos' }) })
@@ -611,6 +705,21 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
         <PainelDeVoz aoAbrir={abrirSala} />
       </div>
       <ChamadaRecebida aoAtender={conversar} />
+      <AtalhosDaVoz aoAbrir={abrirSala} />
+      {porCima === 'atalhos' && <DialogoDosAtalhos abrirConfiguracoes={() => abrirConfiguracoes('atalhos')} aoFechar={() => setPorCima(null)} />}
+      {porCima === 'busca-rapida' && (
+        <BuscaRapida
+          servidores={servidores}
+          amigos={(conta.nome != null && amigos?.amigos) || NINGUEM}
+          conversas={conversas}
+          jogos={jogos ?? NENHUM_JOGO}
+          abrirCanal={abrirCanal}
+          abrirServidor={abrirServidor}
+          conversar={conversar}
+          abrirJogo={abrirJogo}
+          aoFechar={() => setPorCima(null)}
+        />
+      )}
       <ContarAoOverlay
         eu={{ ...pessoaDaConta(conta), id: 'eu' }}
         jogos={jogos}

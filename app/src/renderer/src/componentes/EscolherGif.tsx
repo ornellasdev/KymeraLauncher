@@ -8,8 +8,8 @@ const PAUSA_MS = 400
 const PERTO_DO_FIM = 300
 
 /** Busca de GIFs no KLIPY, dentro de um quadro do `Menu`. Clicar em um fecha o quadro. */
-export function EscolherGif({ aoEscolher }: { aoEscolher: (gif: GifNaTela) => void }) {
-  const [busca, setBusca] = useState('')
+export function EscolherGif({ inicial = '', aoEscolher }: { inicial?: string; aoEscolher: (gif: GifNaTela) => void }) {
+  const [busca, setBusca] = useState(inicial)
   const [achados, setAchados] = useState<GifAchado[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const lista = useRef<HTMLDivElement>(null)
@@ -56,6 +56,8 @@ export function EscolherGif({ aoEscolher }: { aoEscolher: (gif: GifNaTela) => vo
     <div className="gifs">
       <input
         type="search"
+        // No celular, o teclado cobriria os GIFs.
+        autoFocus={window.matchMedia('(pointer: fine)').matches}
         // O KLIPY pede este texto, do jeito que está.
         placeholder="Search KLIPY"
         aria-label={t('Buscar GIF')}

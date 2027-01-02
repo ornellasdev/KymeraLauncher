@@ -1,8 +1,9 @@
-import { Activity, Info, Languages, Layers, Mic, Monitor, Search, ShieldCheck, UserRound, UserRoundX } from 'lucide-react'
+import { Activity, Info, Keyboard, Languages, Layers, Mic, Monitor, Search, ShieldCheck, UserRound, UserRoundX } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { PARTES_DO_PERFIL, type AtualizacaoNaTela, type ContaNaTela, type InfoApp, type JogoNaTela } from '../../../compartilhado/api'
 import { procurarCategorias, type Categoria, type GrupoDeCategorias } from '../categorias'
 import { SOBRE_O_ALPHA } from '../componentes/Alpha'
+import { AjustesDosAtalhos } from '../componentes/AtalhosDoTeclado'
 import { Aparelhos } from '../componentes/Aparelhos'
 import { Avatar } from '../componentes/Avatar'
 import { Dialogo } from '../componentes/Dialogo'
@@ -31,7 +32,7 @@ export const SITUACAO: Record<AtualizacaoNaTela['estado'], string> = {
   instalando: t('Instalando…')
 }
 
-export type CategoriaDoComputador = 'conta' | 'privacidade' | 'bloqueios' | 'atividade' | 'voz' | 'overlay' | 'idioma' | 'linux' | 'sobre'
+export type CategoriaDoComputador = 'conta' | 'privacidade' | 'bloqueios' | 'atividade' | 'voz' | 'overlay' | 'atalhos' | 'idioma' | 'linux' | 'sobre'
 type Id = CategoriaDoComputador
 type ContaAberta = ContaNaTela & { nome: string }
 
@@ -43,6 +44,7 @@ const DA_CONTA: Categoria<Id>[] = [
 ]
 const VOZ: Categoria<Id> = { id: 'voz', nome: t('Voz e vídeo'), icone: Mic, partes: [t('Microfone, som e câmera'), t('Sons do Kymera')], palavras: t('volume efeitos avisos chamada amizade') }
 const OVERLAY: Categoria<Id> = { id: 'overlay', nome: 'Overlay', icone: Layers, partes: [], palavras: t('fps mangohud atalho opacidade jogo') }
+const TECLADO: Categoria<Id> = { id: 'atalhos', nome: t('Atalhos do teclado'), icone: Keyboard, partes: [], palavras: t('teclas ctrl navegação busca rápida comandos') }
 /** Quem não entende o idioma em uso procura pelo nome do seu. */
 const IDIOMA: Categoria<Id> = { id: 'idioma', nome: t('Idioma'), icone: Languages, partes: [], palavras: 'idioma língua português inglês language english portuguese' }
 const LINUX: Categoria<Id> = { id: 'linux', nome: t('Jogos no Linux'), icone: Monitor, partes: [], palavras: t('wine umu proton desempenho gamemode') }
@@ -82,7 +84,7 @@ export function Configuracoes(props: Props) {
 
   const grupos: GrupoDeCategorias<Id>[] = [
     { nome: t('Sua conta'), categorias: conta ? DA_CONTA : [] },
-    { nome: t('Aplicativo'), categorias: [...(conta ? [VOZ] : []), OVERLAY, IDIOMA, ...(info?.linux ? [LINUX] : [])] },
+    { nome: t('Aplicativo'), categorias: [...(conta ? [VOZ] : []), OVERLAY, TECLADO, IDIOMA, ...(info?.linux ? [LINUX] : [])] },
     { nome: 'Kymera', categorias: [{ ...SOBRE, aviso: temVersaoNova(atualizacao) ? t('Nova') : undefined }] }
   ]
   const achados = procurarCategorias(grupos, busca)
@@ -154,6 +156,7 @@ export function Configuracoes(props: Props) {
                 </Parte>
               </>
             )}
+            {aberta === 'atalhos' && <AjustesDosAtalhos />}
             {aberta === 'idioma' && <EscolherIdioma />}
             {info?.linux && aberta === 'linux' && (
               <>

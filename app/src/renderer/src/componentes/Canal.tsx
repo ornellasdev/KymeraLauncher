@@ -1,5 +1,5 @@
 import { Bell, BellOff, Pin, Search, Users, X } from 'lucide-react'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CanalNaTela, MensagemNaTela, ServidorNaTela } from '../../../compartilhado/api'
 import { pode } from '../../../compartilhado/permissoes'
 import { soOUltimo } from '../acompanhar'
@@ -72,14 +72,18 @@ interface PropsLateral {
   canal: CanalNaTela
   qual: Lateral
   membros: Membros
+  /** A busca começa em todos os canais do servidor. */
+  emTodos?: boolean
   /** Leva a uma mensagem da lista. */
   aoIr: (mensagem: number) => void
+  /** Leva a uma mensagem de outro canal. */
+  aoIrPara: (canal: number, mensagem: number) => void
   aoFechar: () => void
   aoFalhar: (erro: string) => void
 }
 
 /** Os membros, as mensagens fixadas ou a busca, ao lado das mensagens. */
-export function LateralDoCanal({ servidor, canal, qual, membros, aoIr, aoFechar, aoFalhar }: PropsLateral) {
+export function LateralDoCanal({ servidor, canal, qual, membros, emTodos, aoIr, aoIrPara, aoFechar, aoFalhar }: PropsLateral) {
   return (
     <aside className="lateral-do-canal" aria-label={NOMES[qual]}>
       <header>
@@ -94,7 +98,7 @@ export function LateralDoCanal({ servidor, canal, qual, membros, aoIr, aoFechar,
       </header>
       {qual === 'membros' && <MembrosDoServidor servidor={servidor} {...membros} aoFalhar={aoFalhar} />}
       {qual === 'fixadas' && <Fixadas canal={canal} cuida={pode(servidor, 'fixar', canal)} aoIr={aoIr} />}
-      {qual === 'busca' && <Busca canal={canal} aoIr={aoIr} />}
+      {qual === 'busca' && <Busca servidor={servidor} canal={canal} emTodos={emTodos} aoIr={(onde, id) => (onde === canal.id ? aoIr(id) : aoIrPara(onde, id))} />}
     </aside>
   )
 }
@@ -125,47 +129,100 @@ function Fixadas({ canal, cuida, aoIr }: { canal: CanalNaTela; cuida: boolean; a
   return <Achadas mensagens={mensagens} aoIr={aoIr} />
 }
 
-function Busca({ canal, aoIr }: { canal: CanalNaTela; aoIr: (mensagem: number) => void }) {
+/** Uma mensagem para onde ir assim que o canal dela abrir. */
+let aEspera: { canal: number; id: number } | null = null
+export const irDepois = (canal: number, id: number) => void (aEspera = { canal, id })
+/** A mensagem pedida ao abrir o canal, se ele foi aberto por uma busca. */
+export function useAlvo(canal: number) {
+  const [alvo, setAlvo] = useState<{ id: number } | null>(() => (aEspera?.canal === canal ? { id: aEspera.id } : null))
+  useEffect(() => void (aEspera = null), [])
+  return [alvo, setAlvo] as const
+}
+
+/** Quantos canais são consultados ao mesmo tempo. */
+const CANAIS_POR_VEZ = 4
+type Achada = MensagemNaTela & { canal: number }
+
+/** Procura em cada canal e junta tudo, da mais nova para a mais antiga. */
+export async function buscarNosCanais(canais: number[], texto: string): Promise<{ achadas: Achada[]; erro: string | null }> {
+  const achadas: Achada[] = []
+  let erro: string | null = null
+  const fila = [...canais]
+  const buscar = async () => {
+    for (let canal = fila.shift(); canal !== undefined; canal = fila.shift()) {
+      const daqui = canal
+      const resultado = await window.kymera.servidores.buscarNoCanal(daqui, texto)
+      if (resultado.ok) achadas.push(...resultado.mensagens.map((m) => ({ ...m, canal: daqui })))
+      else erro = resultado.erro
+    }
+  }
+  await Promise.all(Array.from({ length: CANAIS_POR_VEZ }, buscar))
+  return { achadas: achadas.sort((a, b) => b.em.localeCompare(a.em)), erro }
+}
+
+function Busca({ servidor, canal, emTodos = false, aoIr }: { servidor: ServidorNaTela; canal: CanalNaTela; emTodos?: boolean; aoIr: (canal: number, mensagem: number) => void }) {
   const [texto, setTexto] = useState('')
-  const [achadas, setAchadas] = useState<MensagemNaTela[] | null>(null)
+  const [todos, setTodos] = useState(emTodos)
+  const [achadas, setAchadas] = useState<Achada[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [buscando, setBuscando] = useState(false)
-  const buscar = async (evento: FormEvent) => {
-    evento.preventDefault()
-    if (!texto.trim() || buscando) return
+  const vez = useRef(0)
+  const buscar = async (emTodos: boolean) => {
+    if (!texto.trim()) return
+    const esta = ++vez.current
     setBuscando(true)
-    const resultado = await window.kymera.servidores.buscarNoCanal(canal.id, texto.trim())
+    const resultado = await buscarNosCanais(emTodos ? servidor.canais.map((c) => c.id) : [canal.id], texto.trim())
+    // A pessoa já pediu outra busca.
+    if (esta !== vez.current) return
     setBuscando(false)
-    setErro(resultado.ok ? null : resultado.erro)
-    setAchadas(resultado.ok ? resultado.mensagens : null)
+    setErro(resultado.erro)
+    setAchadas(resultado.erro && resultado.achadas.length === 0 ? null : resultado.achadas)
+  }
+  const trocar = (novo: boolean) => {
+    setTodos(novo)
+    setAchadas(null)
+    void buscar(novo)
   }
   return (
     <>
-      <form onSubmit={(e) => void buscar(e)}>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          void buscar(todos)
+        }}
+      >
         <label className="busca">
           <Search aria-hidden size={18} />
           <input
             type="search"
             autoFocus
             maxLength={100}
-            placeholder={t('Buscar em {nome}', { nome: canal.nome })}
+            placeholder={t('Buscar em {nome}', { nome: todos ? servidor.nome : canal.nome })}
             aria-label={t('Buscar mensagens')}
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
           />
         </label>
+        <div className="onde-buscar" role="group" aria-label={t('Onde buscar')}>
+          <button type="button" aria-pressed={!todos} onClick={() => trocar(false)}>
+            {t('Neste canal')}
+          </button>
+          <button type="button" aria-pressed={todos} onClick={() => trocar(true)}>
+            {t('Em todos os canais')}
+          </button>
+        </div>
       </form>
       {erro && <p role="alert">{erro}</p>}
       <p role="status">{buscando ? t('Buscando…') : achadas?.length === 0 ? t('Nenhuma mensagem com esse texto.') : !achadas && !erro && t('Escreva o que procura e aperte Enter.')}</p>
-      {achadas && <Achadas mensagens={achadas} aoIr={aoIr} />}
+      {achadas && <Achadas mensagens={achadas} nomeDoCanal={todos ? (id) => servidor.canais.find((c) => c.id === id)?.nome : undefined} aoIr={(id) => aoIr(achadas.find((m) => m.id === id)!.canal, id)} />}
     </>
   )
 }
 
-function Achadas({ mensagens, aoIr }: { mensagens: MensagemNaTela[]; aoIr: (mensagem: number) => void }) {
+function Achadas({ mensagens, nomeDoCanal, aoIr }: { mensagens: (MensagemNaTela & { canal?: number })[]; nomeDoCanal?: (canal: number) => string | undefined; aoIr: (mensagem: number) => void }) {
   return (
     <ul className="achadas">
-      {mensagens.map(({ id, autor, em, texto, imagens, gif, citados, aTodos }) => (
+      {mensagens.map(({ id, autor, em, texto, imagens, gif, citados, aTodos, canal }) => (
         <li key={id}>
           <button type="button" title={t('Ir para a mensagem')} onClick={() => aoIr(id)}>
             {autor && <Foto key={autor.avatar} pessoa={autor} />}
@@ -176,6 +233,7 @@ function Achadas({ mensagens, aoIr }: { mensagens: MensagemNaTela[]; aoIr: (mens
                   {formatarDia(em)}, {formatarHora(em)}
                 </time>
               </span>
+              {nomeDoCanal && canal !== undefined && <small className="de-onde">#{nomeDoCanal(canal)}</small>}
               {texto && <span><TextoDaMensagem texto={texto} citados={citados} aTodos={aTodos} parado /></span>}
               <Miniaturas mensagem={{ imagens, gif }} />
             </span>

@@ -1,0 +1,153 @@
+/* A busca-rápida e a lista de atalhos. */
+
+dialog:has(.busca-rapida) {
+  width: min(600px, calc(100vw - 32px));
+}
+
+dialog:has(.lista-de-atalhos) {
+  width: min(820px, calc(100vw - 32px));
+}
+
+.busca-rapida .busca {
+  width: 100%;
+  max-width: none;
+}
+
+.busca-rapida ul {
+  max-height: min(440px, 50vh);
+  margin: 12px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.busca-rapida li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.busca-rapida li[aria-selected='true'] {
+  background: rgb(123 243 187 / 0.14);
+}
+
+.busca-rapida li > svg {
+  flex: none;
+  width: 30px;
+  color: var(--texto-suave);
+}
+
+.busca-rapida li :is(.foto, .foto .avatar, .simbolo) {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  font-size: 0.75rem;
+}
+
+.busca-rapida li :is(strong, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.busca-rapida li small {
+  flex: 1;
+  min-width: 0;
+  color: var(--texto-suave);
+}
+
+.busca-rapida li .novas {
+  position: static;
+  flex: none;
+  margin-left: auto;
+}
+
+.busca-rapida > p {
+  padding: 12px;
+  color: var(--texto-suave);
+}
+
+.busca-rapida > .dica-da-busca {
+  padding: 10px 2px 0;
+  font-size: 0.875rem;
+}
+
+.lista-de-atalhos:not(.de-mudar) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 0 36px;
+  align-items: start;
+  padding-right: 10px;
+  max-height: min(66vh, 720px);
+  overflow-y: auto;
+}
+
+.lista-de-atalhos section {
+  margin-bottom: 22px;
+}
+
+.lista-de-atalhos h3 {
+  margin: 0 0 6px;
+  color: var(--destaque);
+  font-size: 0.9375rem;
+}
+
+.lista-de-atalhos :is(dl, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-de-atalhos :is(dl > div, li) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 38px;
+}
+
+.lista-de-atalhos dd {
+  display: flex;
+  flex: none;
+  gap: 5px;
+  margin: 0;
+}
+
+.lista-de-atalhos kbd {
+  min-width: 28px;
+  padding: 2px 8px;
+  border: 1px solid #596070;
+  border-radius: 6px;
+  background: var(--superficie);
+  font: inherit;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.lista-de-atalhos.de-mudar {
+  display: grid;
+  gap: 8px;
+}
+
+.lista-de-atalhos.de-mudar > .secundario {
+  justify-self: start;
+}
+
+.lista-de-atalhos li {
+  min-height: 46px;
+  border-bottom: 1px solid var(--linha);
+}
+
+.lista-de-atalhos li > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.lista-de-atalhos li small {
+  display: block;
+  color: var(--perigo, #ff8f8f);
+}

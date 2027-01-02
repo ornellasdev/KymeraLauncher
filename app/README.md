@@ -185,6 +185,12 @@ O mouse parado em uma foto ou em um nome abre um quadro com a situação, o jogo
 
 `src/main/anexos.ts` guarda as imagens no servidor e busca os GIFs direto no KLIPY, com as [regras do servidor](../servidor/README.md#imagens-e-gifs). A interface prepara cada imagem em `src/renderer/src/imagens.ts`. Os botões só aparecem quando o servidor diz que aceita. O texto "Search KLIPY" do campo de busca é uma exigência do KLIPY.
 
+`src/compartilhado/formatacao.ts` separa a formatação das mensagens, com as marcas do Discord. O servidor guarda o texto como foi escrito, e cada aplicativo o desenha. Os avisos e as prévias mostram o texto sem as marcas e sem contar os spoilers. No celular fechado, quem faz isso é `Avisos.java`.
+
+Os comandos com barra estão em `src/renderer/src/comandos.ts`, e os de um canal, conforme as permissões, em `componentes/ComandosDoCanal.tsx`. Cada um vale com o nome em português e com o do Discord.
+
+Os atalhos de teclado estão em `src/renderer/src/atalhos.ts`. Cada parte da tela registra o que faz com `useAtalho`, e a que abriu por último vale primeiro. As trocas da pessoa ficam só no computador dela. O celular não ouve o teclado.
+
 ## Saves
 
 A aba Saves guarda os saves no Google Drive da própria pessoa, na pasta "Saves do Kymera". A permissão é a `drive.file`, então o Kymera só enxerga os arquivos que ele criou. Os arquivos vão direto do computador para o Google; o [servidor](../servidor/README.md#saves) só cuida da permissão.

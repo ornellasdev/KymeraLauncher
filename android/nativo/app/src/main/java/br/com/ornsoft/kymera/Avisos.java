@@ -431,9 +431,20 @@ final class Avisos {
     }
 
     /** Uma mensagem pode ter só uma imagem ou um GIF. */
+    /** O texto sem as marcas de negrito, título e outras, e sem contar os spoilers. A interface faz o mesmo em formatacao.ts. */
+    static String semFormatacao(String texto) {
+        return texto
+            .replaceAll("(?s)\\|\\|.+?\\|\\|", "▮▮▮")
+            .replaceAll("(?m)^(?:#{1,3}|-#|>{1,3}) +(?=\\S)", "")
+            .replaceAll("(?s)```(?:[\\w+#.-]*\n)?(.+?)```", "$1")
+            .replaceAll("(?s)(\\*{1,3}|~~|__)(?=\\S)(.+?)(?<=\\S)\\1", "$2")
+            .replaceAll("(?<![\\p{L}\\p{N}_\\\\])_(?=\\S)([^_]+)(?<=\\S)_(?![\\p{L}\\p{N}_])", "$1")
+            .replaceAll("`([^`\n]+)`", "$1");
+    }
+
     static String resumir(Context contexto, JSONObject mensagem) throws JSONException {
         String texto = mensagem.getString("texto");
-        if (!texto.isEmpty()) return texto;
+        if (!texto.isEmpty()) return semFormatacao(texto);
         return mensagem.optString("anexo").equals("gif") ? "GIF" : Idioma.texto(contexto, R.string.imagem);
     }
 

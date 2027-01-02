@@ -37,7 +37,7 @@ interface Props {
 
 /** O que dá para fazer com um membro, conforme as permissões de quem abre. Também abre com o botão direito na linha. */
 export function MenuDoMembro({ servidor, membro, cargos, aoFalhar }: Props) {
-  const [aberto, setAberto] = useState<'cargos' | 'apelido' | 'castigo' | 'expulsar' | 'banir' | 'passar' | null>(null)
+  const [aberto, setAberto] = useState<AcaoNoMembro | 'cargos' | 'apelido' | 'passar' | null>(null)
   const fechar = () => setAberto(null)
   const { id, nome, eu } = membro
   const altura = servidor.altura ?? 0
@@ -80,37 +80,7 @@ export function MenuDoMembro({ servidor, membro, cargos, aoFalhar }: Props) {
       </Menu>
       {aberto === 'cargos' && <DialogoDosCargos servidor={servidor} membro={membro} cargos={cargos} aoFechar={fechar} />}
       {aberto === 'apelido' && <DialogoDoApelido servidor={servidor} membro={membro} aoFechar={fechar} />}
-      {aberto === 'castigo' && (
-        <ComMotivo
-          titulo={t('Pôr {nome} de castigo?', { nome })}
-          confirmar={t('Pôr de castigo|menu')}
-          opcoes={CASTIGOS}
-          pergunta={t('Por quanto tempo?')}
-          inicial={10}
-          aoConfirmar={(motivo, minutos) => acoes().castigar(servidor.id, id, minutos, motivo)}
-          aoFechar={fechar}
-        >
-          {t('A pessoa continua no servidor, mas só pode ler. Ela não envia mensagens, não reage e não entra na voz.')}
-        </ComMotivo>
-      )}
-      {aberto === 'expulsar' && (
-        <ComMotivo titulo={t('Expulsar {nome}?', { nome })} confirmar={t('Expulsar')} aoConfirmar={(motivo) => acoes().expulsar(servidor.id, id, motivo)} aoFechar={fechar}>
-          {t('A pessoa sai do servidor e pode voltar com um convite. Para ela não voltar, use Banir.')}
-        </ComMotivo>
-      )}
-      {aberto === 'banir' && (
-        <ComMotivo
-          titulo={t('Banir {nome}?', { nome })}
-          confirmar={t('Banir')}
-          opcoes={MENSAGENS_A_APAGAR}
-          pergunta={t('Apagar as mensagens dela?')}
-          inicial={0}
-          aoConfirmar={(motivo, horas) => acoes().banir(servidor.id, id, motivo, horas)}
-          aoFechar={fechar}
-        >
-          {t('A pessoa sai do servidor e não volta, nem com um convite, até alguém tirar o banimento.')}
-        </ComMotivo>
-      )}
+      {(aberto === 'castigo' || aberto === 'expulsar' || aberto === 'banir') && <DialogoDaPunicao acao={aberto} servidor={servidor} membro={membro} aoFechar={fechar} />}
       {aberto === 'passar' && (
         <Dialogo
           titulo={t('Passar o servidor para {nome}?', { nome })}
@@ -126,7 +96,52 @@ export function MenuDoMembro({ servidor, membro, cargos, aoFalhar }: Props) {
   )
 }
 
+export type AcaoNoMembro = 'castigo' | 'expulsar' | 'banir'
+
+/** A pergunta antes de punir alguém, aberta pelo menu dele ou por um comando. */
+export function DialogoDaPunicao({ acao, servidor, membro: { id, nome }, motivo = '', aoFechar }: { acao: AcaoNoMembro; servidor: ServidorNaTela; membro: MembroNaTela; motivo?: string; aoFechar: () => void }) {
+  if (acao === 'castigo') {
+    return (
+      <ComMotivo
+        escrito={motivo}
+        titulo={t('Pôr {nome} de castigo?', { nome })}
+        confirmar={t('Pôr de castigo|menu')}
+        opcoes={CASTIGOS}
+        pergunta={t('Por quanto tempo?')}
+        inicial={10}
+        aoConfirmar={(motivo, minutos) => acoes().castigar(servidor.id, id, minutos, motivo)}
+        aoFechar={aoFechar}
+      >
+        {t('A pessoa continua no servidor, mas só pode ler. Ela não envia mensagens, não reage e não entra na voz.')}
+      </ComMotivo>
+    )
+  }
+  if (acao === 'expulsar') {
+    return (
+      <ComMotivo escrito={motivo} titulo={t('Expulsar {nome}?', { nome })} confirmar={t('Expulsar')} aoConfirmar={(motivo) => acoes().expulsar(servidor.id, id, motivo)} aoFechar={aoFechar}>
+        {t('A pessoa sai do servidor e pode voltar com um convite. Para ela não voltar, use Banir.')}
+      </ComMotivo>
+    )
+  }
+  return (
+    <ComMotivo
+      escrito={motivo}
+      titulo={t('Banir {nome}?', { nome })}
+      confirmar={t('Banir')}
+      opcoes={MENSAGENS_A_APAGAR}
+      pergunta={t('Apagar as mensagens dela?')}
+      inicial={0}
+      aoConfirmar={(motivo, horas) => acoes().banir(servidor.id, id, motivo, horas)}
+      aoFechar={aoFechar}
+    >
+      {t('A pessoa sai do servidor e não volta, nem com um convite, até alguém tirar o banimento.')}
+    </ComMotivo>
+  )
+}
+
 interface PropsDoMotivo {
+  /** O motivo que a pessoa já escreveu. */
+  escrito: string
   titulo: string
   confirmar: string
   pergunta?: string
@@ -138,8 +153,8 @@ interface PropsDoMotivo {
 }
 
 /** Uma ação de moderação, com o motivo que vai para o registro. */
-function ComMotivo({ titulo, confirmar, pergunta, opcoes, inicial = 0, aoConfirmar, aoFechar, children }: PropsDoMotivo) {
-  const [motivo, setMotivo] = useState('')
+function ComMotivo({ escrito, titulo, confirmar, pergunta, opcoes, inicial = 0, aoConfirmar, aoFechar, children }: PropsDoMotivo) {
+  const [motivo, setMotivo] = useState(escrito)
   const [escolha, setEscolha] = useState(inicial)
   return (
     <Dialogo titulo={titulo} confirmar={confirmar} perigo aoConfirmar={() => aoConfirmar(motivo.trim(), escolha)} aoFechar={aoFechar}>

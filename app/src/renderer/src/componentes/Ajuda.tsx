@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, ChevronDown, CircleUserRound, CloudUpload, Gamepad2, Layers, NotebookPen, Phone, Search, Server, ShieldCheck, Signpost, Smartphone, Tag, Trophy, UserPlus, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronDown, CircleUserRound, CloudUpload, Gamepad2, Keyboard, Layers, NotebookPen, Phone, Search, Server, ShieldCheck, Signpost, Smartphone, SquareSlash, Tag, Trophy, UserPlus, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { perguntas, tutoriais, type DestinoDaAjuda } from '../../../compartilhado/ajuda'
 import { t } from '../../../compartilhado/idioma'
@@ -17,6 +17,8 @@ const ICONES: Record<string, LucideIcon> = {
   perfil: CircleUserRound,
   'jogo-no-celular': Smartphone,
   overlay: Layers,
+  atalhos: Keyboard,
+  comandos: SquareSlash,
   'duas-etapas': ShieldCheck
 }
 
@@ -32,7 +34,8 @@ const DESTINOS: Record<DestinoDaAjuda, string> = {
   conta: t('Conta'),
   privacidade: t('Dados e privacidade'),
   atividade: t('Atividade'),
-  overlay: 'Overlay'
+  overlay: 'Overlay',
+  atalhos: t('Atalhos do teclado')
 }
 
 /** O que está entre `**` é o nome de um botão ou de uma tela. */

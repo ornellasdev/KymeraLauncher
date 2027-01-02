@@ -1,7 +1,7 @@
 import { t } from './idioma'
 
 /** Para onde o botão no fim de um tutorial leva. Cada aplicativo sabe abrir os seus. */
-export type DestinoDaAjuda = 'biblioteca' | 'amigos' | 'novo-servidor' | 'partidas' | 'conquistas' | 'saves' | 'perfil' | 'backlog' | 'conta' | 'privacidade' | 'atividade' | 'overlay'
+export type DestinoDaAjuda = 'biblioteca' | 'amigos' | 'novo-servidor' | 'partidas' | 'conquistas' | 'saves' | 'perfil' | 'backlog' | 'conta' | 'privacidade' | 'atividade' | 'overlay' | 'atalhos'
 
 /** Nos textos, o que está entre `**` é o nome de um botão ou de uma tela, e um teste confere se ele existe. */
 export interface Tutorial {
@@ -104,6 +104,17 @@ export function tutoriais(celular: boolean): Tutorial[] {
         t('Em um canal, escreva @ e escolha uma pessoa ou um cargo. Quem for chamado recebe um aviso, e o canal mostra um número com @.'),
         t('Ao lado do campo de mensagem, **Criar enquete** faz uma pergunta com até 10 respostas. Todos do canal veem quem votou.'),
         t('Quem cuida do servidor pode usar **Marcar para apagar várias** em uma mensagem e apagar até 100 de uma vez.')
+      ]
+    },
+    {
+      id: 'comandos',
+      titulo: t('Formatar textos e usar comandos'),
+      destino: 'novo-servidor',
+      passos: [
+        t('Selecione um trecho do que você escreveu. Aparecem os botões **Negrito**, **Itálico**, **Sublinhado**, **Riscado** e outros.'),
+        t('As marcas do Discord também valem: # no começo da linha faz um título, - faz uma lista e > faz uma citação.'),
+        t('Escreva / no campo vazio para ver os comandos, como /gif, /enquete e /apelido. Quem cuida do servidor também tem /limpar, /castigo, /expulsar e /banir.'),
+        t('Em **Buscar mensagens**, escolha **Em todos os canais** para procurar no servidor inteiro.')
       ]
     },
     {
@@ -210,6 +221,16 @@ export function tutoriais(celular: boolean): Tutorial[] {
               t('Com um jogo aberto, aperte Ctrl + Shift + O. O painel mostra a chamada, as mensagens, as conquistas e o desempenho por cima do jogo.'),
               t('Para deixar algo sempre à vista, use **Fixar no jogo**.'),
               t('Em **Configurações**, **Overlay**, mude o atalho e as posições. **Experimentar agora** mostra como fica sem abrir um jogo.')
+            ]
+          },
+          {
+            id: 'atalhos',
+            titulo: t('Usar o Kymera pelo teclado'),
+            destino: 'atalhos' as const,
+            passos: [
+              t('Aperte Ctrl + K e escreva o nome de um canal, servidor, amigo ou jogo para ir direto a ele.'),
+              t('Aperte Ctrl + / para ver todos os atalhos, como Alt + ↑ e Alt + ↓ para trocar de canal e Ctrl + Shift + M para o microfone.'),
+              t('Em **Configurações**, **Atalhos do teclado**, troque as teclas de um atalho ou desligue os que você não usa.')
             ]
           }
         ]),
