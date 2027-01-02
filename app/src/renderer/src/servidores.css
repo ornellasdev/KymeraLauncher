@@ -103,7 +103,7 @@
 .do-servidor .nota,
 .linhas small,
 .linhas time,
-.com-chave small {
+.chave-do-cargo small {
   color: var(--texto-suave);
   font-size: 0.875rem;
 }
@@ -172,6 +172,12 @@
   flex: none;
 }
 
+.linhas :is(.foto, .avatar) {
+  width: 40px;
+  height: 40px;
+  font-size: 0.875rem;
+}
+
 .quem-tem {
   max-height: 46vh;
   overflow-y: auto;
@@ -206,7 +212,7 @@
   gap: 16px;
 }
 
-.do-cargo > fieldset {
+.do-cargo > fieldset:not(.escolhas) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 16px;
@@ -251,7 +257,7 @@
   opacity: 1;
 }
 
-.com-chave {
+.chave-do-cargo {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -261,27 +267,28 @@
   cursor: pointer;
 }
 
-.com-chave > span {
+.chave-do-cargo > span {
   flex: 1;
   min-width: 0;
 }
 
-.com-chave :is(strong, small) {
+.chave-do-cargo :is(strong, small) {
   display: block;
 }
 
-.com-chave strong {
+.chave-do-cargo strong {
   font-weight: 600;
 }
 
-.com-chave:has(:disabled) {
+.chave-do-cargo:has(:disabled) {
   opacity: 0.6;
   cursor: default;
 }
 
 .salvar {
   position: sticky;
-  bottom: 0;
+  /* A margem de baixo da tela. */
+  bottom: var(--ate-o-fim, -40px);
   z-index: 1;
   display: flex;
   align-items: center;
@@ -291,23 +298,29 @@
   background: var(--fundo);
 }
 
+.salvar:has(:disabled) {
+  position: static;
+}
+
 .salvar span {
   color: var(--texto-suave);
   font-size: 0.9375rem;
 }
 
-.filtros {
+.do-servidor .filtros {
   display: flex;
+  flex-direction: row;
+  align-items: start;
   flex-wrap: wrap;
   gap: 12px;
 }
 
-.filtros .campo {
+.do-servidor .filtros .campo {
   flex: 1 1 200px;
   min-width: 0;
 }
 
-.filtros select,
+.do-servidor .filtros select,
 .regras select,
 dialog .campo > select {
   width: 100%;
@@ -374,7 +387,7 @@ dialog .campo > select {
   cursor: grabbing;
 }
 
-.recorte.icone canvas {
+.recorte.do-icone canvas {
   width: 200px;
   margin: 0 auto;
   border-radius: 50%;
@@ -406,7 +419,21 @@ dialog .campo > select {
 }
 
 @media (max-width: 480px) {
-  .regras label {
-    grid-template-columns: minmax(0, 1fr) 150px;
+  /* A janela inteira já rola. */
+  .regras {
+    max-height: none;
   }
+
+  .regras label {
+    grid-template-columns: minmax(0, 1fr) 172px;
+    padding-block: 4px;
+  }
+
+  .regras select {
+    font-size: 0.875rem;
+  }
+}
+
+.do-servidor .categoria > section > h2 {
+  margin-bottom: 12px;
 }

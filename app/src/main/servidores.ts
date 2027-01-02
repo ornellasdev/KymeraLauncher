@@ -375,7 +375,10 @@ export class Servidores implements ApiDosServidores {
 
   /** Espera a lista nova, para a tela já encontrar o que acabou de ser criado. */
   private async mudarLista<T extends { id: string | number }>(resposta: Resposta<T>) {
-    if (resposta.ok) await this.buscar()
+    if (resposta.ok) {
+      this.mudancas++
+      await this.buscar()
+    }
     return comDados(resposta, ({ id }) => ({ id }) as Pick<T, 'id'>)
   }
 

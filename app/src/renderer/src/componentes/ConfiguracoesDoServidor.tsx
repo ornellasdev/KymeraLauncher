@@ -84,6 +84,7 @@ function VisaoGeral({ servidor, aoFalhar }: { servidor: ServidorNaTela; aoFalhar
         >
           <CamposDoServidor
             cara={cara}
+            semFoco
             aoMudar={(nova) => {
               setSalvo(false)
               setCara(nova)
@@ -148,7 +149,7 @@ function ImagemDoServidorEditavel({ servidor, qual, aoFalhar }: PropsDaImagem) {
   }
   const mudar = (recorte: Recorte) => setNova((n) => n && { ...n, recorte })
   return (
-    <div className={`imagem-do-servidor ${qual}`}>
+    <div className="imagem-do-servidor">
       {qual === 'icone' ? (
         <SimboloDoServidor servidor={servidor} />
       ) : atual ? (
@@ -191,7 +192,7 @@ function ImagemDoServidorEditavel({ servidor, qual, aoFalhar }: PropsDaImagem) {
           aoConfirmar={() => acoes().mudarImagem(servidor.id, qual, gerarFoto(nova.imagem, nova.recorte, formato))}
           aoFechar={() => setNova(null)}
         >
-          <div className={`recorte ${qual}`}>
+          <div className={`recorte do-${qual}`}>
             <RecortarFoto {...nova} formato={formato} aoMudar={mudar} />
           </div>
           <p>{t('Arraste a imagem para escolher a parte que aparece.')}</p>

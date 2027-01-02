@@ -501,7 +501,7 @@ try {
     await pagina.getByText('Bloqueado por você').waitFor()
     await pagina.getByRole('button', { name: 'Opções de Caio' }).click()
     await pagina.getByRole('button', { name: 'Mudar apelido' }).click()
-    await pagina.getByLabel('Apelido').fill('Capitão')
+    await pagina.getByRole('textbox', { name: 'Apelido' }).fill('Capitão')
     await pagina.getByRole('button', { name: 'Salvar' }).click()
     await pagina.getByRole('region', { name: 'Online' }).getByText('Capitão').waitFor()
     // Voltar passa pelos canais antes da lista de servidores.

@@ -142,10 +142,16 @@ function EditarCargo({ servidor, cargo, membros, mexe, aoFechar, aoFalhar }: Pro
     if (!resultado.ok) aoFalhar(resultado.erro)
   }
   const achados = membros.filter((m) => normalizar(m.nome).includes(normalizar(busca.trim())))
+  // A marca muda na hora, e a lista que chega depois passa a valer.
+  const [dado, setDado] = useState<{ em: MembroNaTela[]; a: Record<string, boolean> } | null>(null)
+  const dados = dado?.em === membros ? dado.a : {}
   const dar = async (membro: MembroNaTela, tera: boolean) => {
+    setDado({ em: membros, a: { ...dados, [membro.id]: tera } })
     const antes = (membro.cargos ?? []).map((c) => c.id)
     const resultado = await acoes().darCargos(servidor.id, membro.id, tera ? [...antes, cargo.id] : antes.filter((id) => id !== cargo.id))
-    if (!resultado.ok) aoFalhar(resultado.erro)
+    if (resultado.ok) return
+    setDado(null)
+    aoFalhar(resultado.erro)
   }
   return (
     <>
@@ -231,7 +237,7 @@ function EditarCargo({ servidor, cargo, membros, mexe, aoFechar, aoFalhar }: Pro
                 <label>
                   <Foto key={m.avatar} pessoa={m} />
                   <span>{m.nome}</span>
-                  <input type="checkbox" checked={m.cargos?.some((c) => c.id === cargo.id) ?? false} disabled={!mexe} onChange={(e) => void dar(m, e.target.checked)} />
+                  <input type="checkbox" checked={dados[m.id] ?? m.cargos?.some((c) => c.id === cargo.id) ?? false} disabled={!mexe} onChange={(e) => void dar(m, e.target.checked)} />
                 </label>
               </li>
             ))}
@@ -273,7 +279,7 @@ interface PropsDaChave {
 /** Uma opção que liga e desliga, com o que ela faz. */
 export function Chave({ titulo, texto, ligada, desligada, aoMudar }: PropsDaChave) {
   return (
-    <label className="com-chave">
+    <label className="chave-do-cargo">
       <span>
         <strong>{titulo}</strong>
         <small>{texto}</small>

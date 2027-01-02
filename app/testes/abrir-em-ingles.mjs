@@ -119,6 +119,25 @@ try {
   await adicionar.getByRole('button', { name: 'Join', exact: true }).click()
   await pagina.getByText('Vou levar a lanterna.').waitFor()
   await conferir('servidor')
+  // As configurações de um servidor próprio, com cada categoria aberta.
+  await pagina.getByRole('complementary', { name: 'Servers' }).getByRole('button', { name: 'Add server', exact: true }).click()
+  await adicionar.getByLabel('Server name').fill('Lighthouse')
+  await adicionar.getByRole('button', { name: 'Create', exact: true }).click()
+  await pagina.getByRole('button', { name: 'Options for Lighthouse' }).click()
+  await pagina.getByRole('button', { name: 'Server settings' }).click()
+  await conferir('configuracoes-do-servidor')
+  const ajustes = pagina.getByRole('navigation', { name: 'Server settings' })
+  await ajustes.getByRole('button', { name: 'Roles' }).click()
+  await pagina.getByRole('button', { name: 'Create role' }).click()
+  await pagina.getByLabel('Role name').fill('Guard')
+  await pagina.getByRole('button', { name: 'Save', exact: true }).click()
+  await pagina.getByText('Saved.').waitFor()
+  await conferir('cargo')
+  for (const nome of ['Members', 'Invites', 'Bans', 'Audit log']) {
+    await ajustes.getByRole('button', { name: nome }).click()
+    await pagina.getByRole('heading', { name: nome, level: 1 }).waitFor()
+    await conferir(nome.toLowerCase())
+  }
 
   await botao('Help').click()
   await titulo('Help and tutorials')

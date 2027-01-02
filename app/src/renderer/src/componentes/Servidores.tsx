@@ -131,11 +131,18 @@ export const salaDoCanal = (servidor: ServidorNaTela, canal: CanalNaTela) => ({
 export const SERVIDOR_NOVO: CaraDoServidor = { nome: '', simbolo: 'controle', cor: 'roxo' }
 
 /** O nome, o símbolo e a cor, ao criar ou mudar um servidor. */
-export function CamposDoServidor({ cara, aoMudar }: { cara: CaraDoServidor; aoMudar: (cara: CaraDoServidor) => void }) {
+interface PropsDosCampos {
+  cara: CaraDoServidor
+  aoMudar: (cara: CaraDoServidor) => void
+  /** Em uma tela com mais coisas, o foco no nome abriria o teclado do celular. */
+  semFoco?: boolean
+}
+
+export function CamposDoServidor({ cara, aoMudar, semFoco }: PropsDosCampos) {
   const { nome, simbolo, cor } = cara
   return (
     <>
-      <CampoNome nome={nome} aoMudar={(novo) => aoMudar({ ...cara, nome: novo })}>
+      <CampoNome nome={nome} semFoco={semFoco} aoMudar={(novo) => aoMudar({ ...cara, nome: novo })}>
         {t('Nome do servidor')}
       </CampoNome>
       <fieldset className="escolhas">
@@ -162,11 +169,11 @@ export function CamposDoServidor({ cara, aoMudar }: { cara: CaraDoServidor; aoMu
   )
 }
 
-function CampoNome({ nome, aoMudar, children }: { nome: string; aoMudar: (nome: string) => void; children: string }) {
+function CampoNome({ nome, semFoco = false, aoMudar, children }: { nome: string; semFoco?: boolean; aoMudar: (nome: string) => void; children: string }) {
   return (
     <label className="campo">
       {children}
-      <input value={nome} maxLength={LETRAS_POR_NOME} required autoFocus onChange={(e) => aoMudar(e.target.value)} />
+      <input value={nome} maxLength={LETRAS_POR_NOME} required autoFocus={!semFoco} onChange={(e) => aoMudar(e.target.value)} />
     </label>
   )
 }

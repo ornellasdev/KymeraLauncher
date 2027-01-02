@@ -1206,7 +1206,7 @@ try {
   await botao(membros, 'Opções de Caio').click()
   await foto('pessoas-do-servidor')
   await botao(membros, 'Mudar apelido').click()
-  await pagina.getByLabel('Apelido').fill('Capitão')
+  await pagina.getByRole('textbox', { name: 'Apelido' }).fill('Capitão')
   await botao(pagina.getByRole('dialog'), 'Salvar').click()
   await membros.getByText('Capitão').waitFor()
   // Um canal privado, no modo lento e com um tópico.
@@ -1229,7 +1229,7 @@ try {
   await botao(canais, 'Opções de Galera').click()
   await botao(canais, 'Configurações do servidor').click()
   const ajustes = pagina.getByRole('navigation', { name: 'Configurações do servidor' })
-  for (const [arquivo, enviar] of [['Arquivo do ícone', 'build/icon.png'], ['Arquivo do banner', { name: 'farol.svg.png', mimeType: 'image/png', buffer: BANNER }]]) {
+  for (const [arquivo, enviar] of [['Arquivo do ícone', 'build/icon.png'], ['Arquivo do banner', { name: 'farol.png', mimeType: 'image/png', buffer: fazerPng(1600, 900) }]]) {
     await pagina.getByLabel(arquivo).setInputFiles(enviar)
     await foto(arquivo === 'Arquivo do ícone' ? 'recortar-icone' : 'recortar-banner')
     await botao(pagina.getByRole('dialog'), 'Usar imagem').click()
