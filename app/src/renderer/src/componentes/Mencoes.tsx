@@ -1,5 +1,6 @@
 import { AtSign, Megaphone } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { flushSync } from 'react-dom'
 import type { Citados } from '../../../compartilhado/api'
 import { t } from '../../../compartilhado/idioma'
 import { partirTexto } from '../../../compartilhado/mencoes'
@@ -57,10 +58,13 @@ export function useMencoes(campo: RefObject<HTMLTextAreaElement | null>, texto: 
   const escolher = (opcao: OpcaoDeMencao) => {
     const antes = `${texto.slice(0, inicio)}@${opcao.nome} `
     escolhidas.current.push(opcao)
-    aoMudar(antes + texto.slice(cursor!))
-    setCursor(null)
+    // O cursor vai para o lugar antes da próxima tecla de quem escreve rápido.
+    flushSync(() => {
+      aoMudar(antes + texto.slice(cursor!))
+      setCursor(null)
+    })
     campo.current?.focus()
-    requestAnimationFrame(() => campo.current?.setSelectionRange(antes.length, antes.length))
+    campo.current?.setSelectionRange(antes.length, antes.length)
   }
   /** Verdadeiro quando a tecla era para a lista. */
   const aoTeclar = (evento: KeyboardEvent): boolean => {
