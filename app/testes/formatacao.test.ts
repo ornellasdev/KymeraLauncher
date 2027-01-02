@@ -65,7 +65,12 @@ it('os avisos e as prévias não mostram as marcas nem contam o spoiler', () => 
 it('não demora com marcas demais', () => {
   const inicio = performance.now()
   for (const peca of ['*', '_', '`', '|', '~', '**a', '_a ', '> ', '||a', '`a', '*a**']) separarBlocos(peca.repeat(Math.floor(2000 / peca.length)))
+  separarBlocos('_' + '<@->'.repeat(499))
   expect(performance.now() - inicio).toBeLessThan(1500)
+})
+
+it('aceita < no meio do itálico', () => {
+  expect(ver('_oi <3 <@a_b>_')).toBe('[italico oi <3 <@a_b>]')
 })
 
 it('põe e tira as marcas da seleção', () => {

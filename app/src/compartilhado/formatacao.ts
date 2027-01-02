@@ -26,11 +26,12 @@ export type Bloco =
 const INTEIROS = [/¯\\_\(ツ\)_\/¯/y, /<@&?[\w-]{1,40}>/y, /https?:\/\/[^\s<>]+/y]
 const ESCAPADO = /\\([\\`*_~|>#\-[\]()])/y
 const CODIGO = /(`{1,2})(?!`)([^\n]*?[^`\n])\1(?!`)/y
+// Dentro do grupo que se repete, cada letra só pode entrar por um caminho. Com dois, uma mensagem feita de propósito trava a tela.
 const ESTILOS: [Estilo, RegExp][] = [
   ['negrito', /\*\*(?=\S)([\s\S]*?\S)\*\*(?!\*)/y],
   ['sublinhado', /__(?=\S)([\s\S]*?\S)__(?!_)/y],
   ['italico', /\*(?=[^\s*]|\*\*)((?:\*\*|[^*])+?)(?<=\S)\*(?!\*)/y],
-  ['italico', /(?<![\p{L}\p{N}_])_(?=\S)((?:<@&?[\w-]+>|__|[^_])+?)(?<=\S)_(?![\p{L}\p{N}_])/uy],
+  ['italico', /(?<![\p{L}\p{N}_])_(?=\S)((?:<@&?[\w-]+>|__|[^_<]|<+[^@_<])+?)(?<=\S)_(?![\p{L}\p{N}_])/uy],
   ['riscado', /~~(?=\S)([\s\S]*?\S)~~/y],
   ['spoiler', /\|\|([\s\S]+?)\|\|/y]
 ]
