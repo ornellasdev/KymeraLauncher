@@ -1785,6 +1785,10 @@ dialog .acoes {
 
 /* O menu do alto se junta antes de faltar espaço. */
 @media (max-width: 1300px) {
+  .barra {
+    gap: 8px;
+  }
+
   .barra .busca {
     flex: 1 1 140px;
     width: auto;
@@ -1798,6 +1802,12 @@ dialog .acoes {
 
   .barra nav button {
     padding: 0 10px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .barra nav button {
+    padding: 0 7px;
   }
 }
 
