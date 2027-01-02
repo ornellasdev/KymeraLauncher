@@ -75,6 +75,7 @@ try {
     }
   }, { origem: new URL(servidor.endereco).origin, imagem: desenharImagem('fazenda'), publicadas: PUBLICADAS, jogo })
   await botao('Entrar com a Steam').click()
+  await botao('Pular tutorial').click()
 
   // A Steam abre todo jogo por um programa com estes argumentos.
   const daSteamAberto = spawn('sh', ['-c', 'sleep 120; exit', 'reaper', 'SteamLaunch', 'AppId=1627570'], { detached: true })

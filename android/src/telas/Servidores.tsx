@@ -39,7 +39,7 @@ export function Servidores({ servidores, aoAbrir, aoAdicionar }: PropsLista) {
   return (
     <>
       <Cabecalho titulo={t('Servidores')}>
-        <button type="button" className="icone" aria-label={t('Adicionar servidor')} onClick={aoAdicionar}>
+        <button type="button" className="icone" data-passeio="adicionar-servidor" aria-label={t('Adicionar servidor')} onClick={aoAdicionar}>
           <Plus aria-hidden size={26} />
         </button>
       </Cabecalho>

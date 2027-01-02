@@ -39,6 +39,7 @@ export function Cabecalho({ titulo, detalhe, aoVoltar, aoAtualizar, children }: 
           type="button"
           className={atualizando ? 'icone girando' : 'icone'}
           aria-label={t('Atualizar')}
+          data-passeio="atualizar"
           disabled={atualizando}
           onClick={atualizar}
         >

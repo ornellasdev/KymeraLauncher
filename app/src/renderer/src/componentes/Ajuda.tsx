@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarDays, ChevronDown, CircleUserRound, CloudUpload, Gamepad2, Layers, NotebookPen, Phone, Search, Server, ShieldCheck, Smartphone, Tag, Trophy, UserPlus, type LucideIcon } from 'lucide-react'
+import { ArrowRight, CalendarDays, ChevronDown, CircleUserRound, CloudUpload, Gamepad2, Layers, NotebookPen, Phone, Search, Server, ShieldCheck, Signpost, Smartphone, Tag, Trophy, UserPlus, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { perguntas, tutoriais, type DestinoDaAjuda } from '../../../compartilhado/ajuda'
 import { t } from '../../../compartilhado/idioma'
@@ -36,17 +36,18 @@ const DESTINOS: Record<DestinoDaAjuda, string> = {
 }
 
 /** O que está entre `**` é o nome de um botão ou de uma tela. */
-function Texto({ children }: { children: string }) {
+export function Texto({ children }: { children: string }) {
   return children.split('**').map((parte, i) => (i % 2 ? <strong key={i}>{parte}</strong> : parte))
 }
 
 interface Props {
   celular?: boolean
+  verPasseio: () => void
   aoIr: (destino: DestinoDaAjuda) => void
 }
 
 /** Os tutoriais e as perguntas frequentes, no computador e no celular. */
-export function Ajuda({ celular = false, aoIr }: Props) {
+export function Ajuda({ celular = false, verPasseio, aoIr }: Props) {
   const [busca, setBusca] = useState('')
   const palavras = normalizar(busca).split(/\s+/).filter(Boolean)
   const serve = (...textos: string[]) => {
@@ -60,6 +61,10 @@ export function Ajuda({ celular = false, aoIr }: Props) {
   return (
     <div className="ajuda">
       <p className="nota">{t('Passo a passo e respostas para as dúvidas mais comuns.')}</p>
+      <button type="button" className="secundario ver-o-passeio" onClick={verPasseio}>
+        <Signpost aria-hidden size={18} />
+        {t('Ver o tutorial guiado')}
+      </button>
       <label className="busca">
         <Search aria-hidden size={18} />
         <input type="search" aria-label={t('Procurar na ajuda')} placeholder={t('Procurar na ajuda')} value={busca} onChange={(e) => setBusca(e.target.value)} />

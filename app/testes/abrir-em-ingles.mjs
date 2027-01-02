@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { _electron } from 'playwright-core'
 import { acharPortugues, lerTela } from './em-portugues.mjs'
 import { desenharImagem } from './paginas-de-mentira.mjs'
+import { seguirPasseio } from './seguir-passeio.mjs'
 import { criarServidor } from './servidor-de-mentira.mjs'
 import { criarSteam } from './steam-de-mentira.mjs'
 
@@ -69,6 +70,7 @@ try {
     }
   }, { origem: new URL(servidor.endereco).origin, imagem: desenharImagem('farol') })
   await botao('Sign in with Steam').click()
+  await seguirPasseio(pagina, { nomes: ['Start', 'Next', 'Done'], conferir: (n) => conferir(`tutorial-guiado-${n}`) })
   await botao('Profile').click()
   await titulo('Ana')
   await conferir('perfil')

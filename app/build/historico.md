@@ -1,3 +1,7 @@
+# 0.55.0
+
+- A imagem do perfil voltou a aparecer inteira e maior, sem a parte preta por cima. A foto fica na borda dela, e o nome e a descrição vêm embaixo, fáceis de ler com qualquer imagem. Vale para o seu perfil e o dos amigos, no computador e no celular.
+
 # 0.54.2
 
 - No celular, o Kymera Guard agora tem um lugar só dele na barra de baixo, junto com Início, Biblioteca e os outros. Toque em "Guard" para ver o código na hora, sem passar pelas Configurações.

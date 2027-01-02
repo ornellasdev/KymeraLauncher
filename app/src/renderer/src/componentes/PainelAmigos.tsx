@@ -38,7 +38,7 @@ export function PainelAmigos(props: Props) {
   )
   if (fechado) return <aside className="amigos fechado">{botao}</aside>
   return (
-    <aside className="amigos" aria-labelledby="titulo-amigos">
+    <aside className="amigos" data-passeio="amigos" aria-labelledby="titulo-amigos">
       <header>
         <h2 id="titulo-amigos">{t('Amigos')}</h2>
         {amigos && (

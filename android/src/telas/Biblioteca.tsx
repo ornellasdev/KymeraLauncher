@@ -38,7 +38,7 @@ export function Biblioteca({ motor, jogos, aoAbrir, aoAbrirDaLoja, aoFalhar, aoA
     <>
       <Cabecalho titulo={t('Biblioteca')} detalhe={contar(jogos.length, t('jogo'), t('jogos'))} aoAtualizar={aoAtualizar} />
       <JogosDoCelular motor={motor} aoFalhar={aoFalhar} />
-      <div className="ferramentas">
+      <div className="ferramentas" data-passeio="busca">
         <label className="busca">
           <Search aria-hidden size={20} />
           <input

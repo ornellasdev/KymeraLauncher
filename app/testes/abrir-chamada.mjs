@@ -82,6 +82,7 @@ try {
     shell.openExternal = async (endereco) => void fetch(endereco)
   })
   await botao(pagina, 'Entrar com a Steam').click()
+  await botao(pagina, 'Pular tutorial').click()
   await botao(pagina, 'Perfil').click()
   await pagina.getByRole('heading', { level: 1, name: 'Ana' }).waitFor()
   const lateral = pagina.getByRole('complementary', { name: 'Servidores' })

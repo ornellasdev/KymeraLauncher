@@ -68,7 +68,7 @@ export function Biblioteca({
 
   const botoes = (
     <div className="acoes">
-      <button type="button" className="principal" onClick={() => setAdicionando(true)}>
+      <button type="button" className="principal" data-passeio="adicionar-jogo" onClick={() => setAdicionando(true)}>
         <Plus aria-hidden size={18} />
         {t('Adicionar jogo')}
       </button>
