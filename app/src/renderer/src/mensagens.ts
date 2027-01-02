@@ -7,8 +7,11 @@ import {
   type ReacaoNaTela,
   type Resultado,
   type ResultadoEnvio,
-  type ResultadoMensagens
+  type ResultadoMensagens,
+  type ServidorNaTela
 } from '../../compartilhado/api'
+import { pode } from '../../compartilhado/permissoes'
+import { contar, descreverMinutos, formatarMomento } from './formato'
 import { localidade, t } from '../../compartilhado/idioma'
 
 /** Depois desta pausa, a hora aparece de novo. */
@@ -35,7 +38,13 @@ export interface Lugar {
   marcarLida(ate: number): Promise<Resultado>
   apagar(id: number): Promise<Resultado>
   reagir(id: number, emoji: string, por: boolean): Promise<Resultado>
-  /** Só em um canal, para quem cuida do servidor. */
+  /** Por que a pessoa não pode escrever aqui. */
+  mudo?: string
+  /** O que ela escreve, mas com um limite. */
+  nota?: string
+  semImagens?: boolean
+  semReacoes?: boolean
+  /** Só em um canal, para quem pode fixar. */
   fixar?(id: number, fixada: boolean): Promise<Resultado>
   /** Avisa quando as mensagens mudam. Devolve a função que cancela o aviso. */
   ouvir(avisar: () => void): () => void
@@ -60,7 +69,10 @@ export const conversaCom = ({ id, nome, avatar, verificacao }: PessoaNaTela): Lu
   ouvir: (avisar) => window.kymera.aoMudarConversas(avisar)
 })
 
-export const mensagensDoCanal = (canal: Pick<CanalNaTela, 'id' | 'nome' | 'tipo'>, cuida: boolean): Lugar => ({
+const descreverMeuCastigo = (ate: string) => t('Você está de castigo até {quando} e, por enquanto, só pode ler.', { quando: formatarMomento(ate) })
+const descreverSegundos = (segundos: number) => (segundos < 60 ? contar(segundos, t('segundo'), t('segundos')) : descreverMinutos(segundos / 60))
+
+export const mensagensDoCanal = (servidor: ServidorNaTela, canal: CanalNaTela): Lugar => ({
   id: `canal:${canal.id}`,
   tipo: 'canal',
   titulo: t('Mensagens de {nome}', { nome: canal.nome }),
@@ -68,13 +80,19 @@ export const mensagensDoCanal = (canal: Pick<CanalNaTela, 'id' | 'nome' | 'tipo'
   convite: canal.tipo === 'voz' ? t('Enviar mensagem') : t('Conversar em #{nome}', { nome: canal.nome }),
   outro: ALGUEM,
   aoApagar: t('Ela some para todos do servidor.'),
-  apagaTodas: cuida,
+  apagaTodas: pode(servidor, 'gerenciar_mensagens', canal),
+  ...(!pode(servidor, 'enviar', canal) && {
+    mudo: servidor.castigoAte ? descreverMeuCastigo(servidor.castigoAte) : t('Você não pode enviar mensagens neste canal.')
+  }),
+  ...(canal.lento && !pode(servidor, 'sem_modo_lento', canal) && { nota: t('Modo lento: uma mensagem a cada {quanto}.', { quanto: descreverSegundos(canal.lento) }) }),
+  semImagens: !pode(servidor, 'anexar', canal),
+  semReacoes: !pode(servidor, 'reagir', canal),
   ler: (antes) => window.kymera.servidores.lerCanal(canal.id, antes),
   enviar: (mensagem, chave) => window.kymera.servidores.enviarNoCanal(canal.id, mensagem, chave),
   marcarLida: (ate) => window.kymera.servidores.marcarCanalLido(canal.id, ate),
   apagar: (mensagem) => window.kymera.servidores.apagarDoCanal(canal.id, mensagem),
   reagir: (mensagem, emoji, por) => window.kymera.servidores.reagirNoCanal(canal.id, mensagem, emoji, por),
-  ...(cuida && { fixar: (mensagem, fixada) => window.kymera.servidores.fixarNoCanal(canal.id, mensagem, fixada) }),
+  ...(pode(servidor, 'fixar', canal) && { fixar: (mensagem, fixada) => window.kymera.servidores.fixarNoCanal(canal.id, mensagem, fixada) }),
   ouvir: (avisar) => window.kymera.aoMudarCanal((mudou) => mudou === canal.id && avisar())
 })
 

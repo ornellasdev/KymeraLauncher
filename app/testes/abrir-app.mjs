@@ -458,7 +458,7 @@ try {
     }
   })
   // Com a Steam parada, as conquistas aparecem sem a raridade.
-  await app.evaluate(({ net }, { origem, imagem }) => {
+  await app.evaluate(({ net }, { origem, endereco, imagem }) => {
     const buscar = net.fetch
     const desenhar = (desenho) => new Response(desenho, { headers: { 'Content-Type': 'image/svg+xml' } })
     net.fetch = (url, opcoes) => {
@@ -472,6 +472,10 @@ try {
       if (String(url).startsWith('https://api.steampowered.com/') && !String(url).includes('GetGameAchievements')) {
         return buscar.call(net, String(url).replace('https://api.steampowered.com', `${origem}/steam`), opcoes)
       }
+      // O ícone e o banner enviados para um servidor.
+      if (String(url).startsWith('https://kymera.ornsoft.com.br/api/foto/')) {
+        return buscar.call(net, String(url).replace('https://kymera.ornsoft.com.br/api', endereco), opcoes)
+      }
       if (String(url).startsWith('https://api.klipy.com/')) {
         return buscar.call(net, String(url).replace('https://api.klipy.com', `${origem}/klipy`), opcoes)
       }
@@ -481,7 +485,7 @@ try {
           )
         : buscar.call(net, url, opcoes)
     }
-  }, { origem: new URL(servidor.endereco).origin, imagem: desenharImagem('farol') })
+  }, { origem: new URL(servidor.endereco).origin, endereco: servidor.endereco, imagem: desenharImagem('farol') })
   await mostrarVerificacao(app.context())
   // Quem entra por e-mail escolhe um nome e depois liga a Steam à mesma conta.
   await botao(pagina, 'Entrar com e-mail').waitFor()
@@ -1047,10 +1051,10 @@ try {
   await pagina.keyboard.press('Enter')
   await geral.getByText('Cheguei!').waitFor()
   await botao(lateral, 'Taverna do Farol').waitFor()
-  // Quem está no servidor, com o papel, a situação e o jogo de cada um.
+  // Quem está no servidor, com o cargo, a situação e o jogo de cada um.
   const membros = pagina.getByRole('complementary', { name: 'Membros' })
-  await membros.getByRole('region', { name: 'Administração' }).getByText('Farol', { exact: true }).waitFor()
-  await membros.getByRole('region', { name: 'Moderação' }).getByText('Duda').waitFor()
+  await membros.getByRole('region', { name: 'Online' }).getByText('Farol', { exact: true }).waitFor()
+  await membros.getByRole('region', { name: 'Faroleiros' }).getByText('Duda').waitFor()
   await membros.getByText('Offline, 1 pessoa').click()
   await membros.getByText('Davi').waitFor()
   // De quem não é amigo, só o que o servidor já mostrava e as redes que a pessoa mostra a todos.
@@ -1169,7 +1173,7 @@ try {
   await foto('botao-direito')
   await botao(coluna, 'Convidar para servidor').click()
   const convidar = pagina.getByRole('dialog', { name: 'Convidar Bia' })
-  assert.equal(await convidar.getByRole('radio').count(), 1, 'só aparecem os servidores de que a pessoa é dona')
+  assert.equal(await convidar.getByRole('radio').count(), 1, 'só aparecem os servidores em que a pessoa pode convidar')
   await foto('convidar-amigo')
   await botao(convidar, 'Enviar convite').click()
   const cartao = conversa.locator('.cartao-do-convite')
@@ -1190,7 +1194,7 @@ try {
   await botao(mapas, 'Apagar canal').click()
   await botao(pagina.getByRole('dialog'), 'Apagar').click()
   await pagina.getByRole('region', { name: 'geral' }).waitFor()
-  // Quem cuida do servidor fixa mensagens e muda o papel dos membros.
+  // Quem cuida do servidor fixa mensagens.
   await geral.getByRole('textbox', { name: 'Mensagem em geral' }).fill('Leiam as regras.')
   await pagina.keyboard.press('Enter')
   await geral.locator('[data-mensagem]').getByText('Leiam as regras.').waitFor()
@@ -1200,9 +1204,73 @@ try {
   await geral.getByLabel('Fixada', { exact: true }).waitFor()
   await membros.getByText('Caio').hover()
   await botao(membros, 'Opções de Caio').click()
-  await botao(membros, 'Tornar moderador').click()
-  await membros.getByRole('region', { name: 'Moderação' }).getByText('Caio').waitFor()
   await foto('pessoas-do-servidor')
+  await botao(membros, 'Mudar apelido').click()
+  await pagina.getByLabel('Apelido').fill('Capitão')
+  await botao(pagina.getByRole('dialog'), 'Salvar').click()
+  await membros.getByText('Capitão').waitFor()
+  // Um canal privado, no modo lento e com um tópico.
+  await botao(geral, 'Opções de geral').click()
+  await botao(geral, 'Configurar canal').click()
+  const doCanal = pagina.getByRole('dialog', { name: 'Configurar geral' })
+  await doCanal.getByLabel('Tópico').fill('Regras e avisos')
+  await doCanal.getByLabel('Modo lento').selectOption('10')
+  await doCanal.getByLabel('Canal privado').check()
+  await foto('configurar-canal')
+  await doCanal.getByText('Permissões', { exact: true }).click()
+  await doCanal.getByLabel('Ver canais').selectOption({ label: 'Permitir' })
+  await doCanal.getByLabel('Enviar mensagens').selectOption({ label: 'Negar' })
+  await foto('permissoes-do-canal')
+  await doCanal.getByLabel('Ver canais').selectOption({ label: 'Negar' })
+  await botao(doCanal, 'Salvar').click()
+  await geral.getByText('Regras e avisos').waitFor()
+  await canais.getByLabel('Canal privado').waitFor()
+  // As configurações do servidor: o ícone, o banner e um cargo novo para o Caio.
+  await botao(canais, 'Opções de Galera').click()
+  await botao(canais, 'Configurações do servidor').click()
+  const ajustes = pagina.getByRole('navigation', { name: 'Configurações do servidor' })
+  for (const [arquivo, enviar] of [['Arquivo do ícone', 'build/icon.png'], ['Arquivo do banner', { name: 'farol.svg.png', mimeType: 'image/png', buffer: BANNER }]]) {
+    await pagina.getByLabel(arquivo).setInputFiles(enviar)
+    await foto(arquivo === 'Arquivo do ícone' ? 'recortar-icone' : 'recortar-banner')
+    await botao(pagina.getByRole('dialog'), 'Usar imagem').click()
+    await pagina.getByRole('dialog').waitFor({ state: 'detached' })
+  }
+  await pagina.getByAltText('Banner do servidor').waitFor()
+  await botao(pagina, 'Tirar ícone').waitFor()
+  await foto('configuracoes-do-servidor')
+  await botao(ajustes, 'Cargos').click()
+  await botao(pagina, 'Criar cargo').click()
+  await pagina.getByLabel('Nome do cargo').fill('Guardiões')
+  await pagina.getByTitle('#e67e22').click()
+  await pagina.getByLabel('Mostrar em um grupo separado').check()
+  await pagina.getByLabel('Expulsar membros').check()
+  await foto('editar-cargo')
+  await botao(pagina, 'Salvar').click()
+  await pagina.getByText('Salvo.').waitFor()
+  await pagina.getByRole('region', { name: 'Quem tem este cargo' }).getByLabel('Capitão').check()
+  await botao(pagina, 'Voltar aos cargos').click()
+  await pagina.getByText('1 pessoa').waitFor()
+  await foto('cargos')
+  await botao(ajustes, 'Registro de auditoria').click()
+  await pagina.getByText('Ligou: Expulsar membros').waitFor()
+  await foto('registro-de-auditoria')
+  await botao(ajustes, 'Membros').click()
+  const guardioes = pagina.getByRole('region', { name: 'Guardiões' })
+  await guardioes.getByText('Capitão').hover()
+  await botao(guardioes, 'Opções de Capitão').click()
+  await foto('opcoes-do-membro')
+  await botao(guardioes, 'Banir').click()
+  await pagina.getByLabel('Motivo, se quiser').fill('Apagou o farol')
+  await foto('banir')
+  await botao(pagina.getByRole('dialog'), 'Banir').click()
+  await guardioes.waitFor({ state: 'detached' })
+  await botao(ajustes, 'Banimentos').click()
+  await pagina.getByText('Motivo: Apagou o farol').waitFor()
+  await foto('banimentos')
+  await botao(ajustes, 'Convites').click()
+  await pagina.getByText('NOVO-2345').waitFor()
+  await pagina.keyboard.press('Escape')
+  await foto('servidor-com-banner')
   await botao(canais, 'Opções de Galera').click()
   await botao(canais, 'Apagar servidor').click()
   await botao(pagina.getByRole('dialog'), 'Apagar').click()

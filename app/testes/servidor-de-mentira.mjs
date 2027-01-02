@@ -247,6 +247,8 @@ export async function criarServidor() {
       mensagens = mensagens.filter((m) => !url.pathname.endsWith(`/${m.id}`))
       return json({ ok: true })
     }
+    const enviada = servidores.foto(url.pathname.split('/').at(-1))
+    if (url.pathname.startsWith(`${PREFIXO}/foto/`) && enviada) return resposta.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(enviada)
     const daPagina = paginas(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), url.searchParams, corpo && JSON.parse(corpo))
     if (daPagina) return json(daPagina)
     const daAdministracao = administracao(

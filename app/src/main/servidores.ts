@@ -1,15 +1,22 @@
 import type {
+  AcaoRegistrada,
   ApiDosServidores,
+  BanidoNaTela,
   CanalNaTela,
+  CargoEscrito,
+  CargoNaTela,
   CaraDoServidor,
   ConviteNaTela,
   HorasDoLink,
+  ImagemDoServidor,
+  ImagensDoServidor,
   LinkDeConvite,
   MembroNaTela,
   MensagemNaTela,
   MensagemNova,
   Papel,
   PessoaNaVoz,
+  RegraDoCanal,
   Resultado,
   ResultadoCom,
   ResultadoEnvio,
@@ -29,6 +36,8 @@ type Canal = Omit<CanalNaTela, 'pessoas'> & {
   /** Nos canais de voz, com a hora em que o servidor leu a sala. */
   pessoas?: PessoaNoServidor[]
   quando?: number
+  /** Um canal privado avisa em um lugar só dele, que só conhece quem o vê. */
+  avisos?: string
 }
 
 /** `avisos` é o canal em que o servidor conta o que mudou. A interface não o recebe. */
@@ -37,7 +46,7 @@ type Servidor = Omit<ServidorNaTela, 'vez' | 'canais'> & {
   avisos: string
 }
 
-type Membro = Omit<MembroNaTela, 'eu' | 'jogo'> & { jogo?: JogoAberto | null }
+type Membro = Omit<MembroNaTela, 'eu' | 'jogo' | 'cargos'> & { jogo?: JogoAberto | null; cargos?: number[] }
 
 interface Opcoes {
   pedir<T>(metodo: string, caminho: string, corpo?: unknown): Promise<Resposta<T>>
@@ -120,7 +129,7 @@ export class Servidores implements ApiDosServidores {
     if (this.buscando) this.buscarDeNovo = true
     if (tipo === 'voz') {
       if (typeof quando !== 'number' || quando < (this.acharCanal(canal)?.quando ?? Infinity)) return
-      return this.mudarCanal(canal, { pessoas: pessoas as PessoaNoServidor[], quando })
+      return this.atualizarCanal(canal, { pessoas: pessoas as PessoaNoServidor[], quando })
     }
     if (tipo === 'apagada') {
       this.opcoes.aoMudarCanal(canal)
@@ -161,12 +170,16 @@ export class Servidores implements ApiDosServidores {
     return semDados(await this.eBuscar('DELETE', `/servidores/${parte(servidor)}/membros/eu`))
   }
 
+  async mudarImagem(servidor: string, qual: ImagemDoServidor, imagem: string | null) {
+    return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/${parte(qual)}`, { imagem }))
+  }
+
   async aceitarConvite(convite: string) {
     return this.mudarLista(await this.opcoes.pedir<{ id: string }>('POST', '/convites', { convite }))
   }
 
   async espiarConvite(convite: string) {
-    return comDados(await this.opcoes.pedir<{ convite: ConviteNaTela }>('GET', `/convites/${parte(convite)}`), ({ convite }) => ({ convite }))
+    return comDados(await this.opcoes.pedir<{ convite: ConviteNaTela }>('GET', `/convites/${parte(convite)}`), ({ convite }) => ({ convite: this.comImagens(convite) }))
   }
 
   verConvite(servidor: string) {
@@ -192,13 +205,16 @@ export class Servidores implements ApiDosServidores {
   }
 
   async verMembros(servidor: string) {
-    const resposta = await this.opcoes.pedir<{ membros: Membro[] }>('GET', `/servidores/${parte(servidor)}/membros`)
-    return comDados(resposta, ({ membros }) => ({
-      membros: membros.map(({ jogo, ...membro }) => {
+    const resposta = await this.opcoes.pedir<{ membros: Membro[]; cargos?: CargoNaTela[] }>('GET', `/servidores/${parte(servidor)}/membros`)
+    return comDados(resposta, ({ membros, cargos = [] }) => ({
+      cargos,
+      membros: membros.map(({ jogo, cargos: ids, ...membro }) => {
         if (jogo?.appId) this.jogos.add(jogo.appId)
+        const dele = ids && cargos.filter((c) => ids.includes(c.id))
         return {
           ...this.comFoto(membro),
           eu: membro.id === this.eu,
+          ...(dele && { cargos: dele, cor: dele.find((c) => c.cor)?.cor ?? null }),
           jogo: jogo
             ? {
                 nome: jogo.nome,
@@ -220,8 +236,58 @@ export class Servidores implements ApiDosServidores {
     return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/membros/${parte(pessoa)}`, { papel }))
   }
 
-  async removerMembro(servidor: string, pessoa: string) {
-    return semDados(await this.eBuscar('DELETE', `/servidores/${parte(servidor)}/membros/${parte(pessoa)}`))
+  async expulsar(servidor: string, pessoa: string, motivo: string) {
+    return semDados(await this.eBuscar('DELETE', `/servidores/${parte(servidor)}/membros/${parte(pessoa)}?convites=manter&motivo=${parte(motivo)}`))
+  }
+
+  async banir(servidor: string, pessoa: string, motivo: string, horas: number) {
+    return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/banidos/${parte(pessoa)}`, { motivo, horas }))
+  }
+
+  async desbanir(servidor: string, pessoa: string) {
+    return semDados(await this.opcoes.pedir('DELETE', `/servidores/${parte(servidor)}/banidos/${parte(pessoa)}`))
+  }
+
+  async verBanidos(servidor: string) {
+    const resposta = await this.opcoes.pedir<{ banidos: BanidoNaTela[] }>('GET', `/servidores/${parte(servidor)}/banidos`)
+    return comDados(resposta, ({ banidos }) => ({ banidos: banidos.map((b) => this.comFoto(b)) }))
+  }
+
+  async castigar(servidor: string, pessoa: string, minutos: number, motivo: string) {
+    return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/membros/${parte(pessoa)}/castigo`, { minutos, motivo }))
+  }
+
+  async mudarApelido(servidor: string, pessoa: string, apelido: string) {
+    return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/membros/${parte(pessoa)}/apelido`, { apelido }))
+  }
+
+  async criarCargo(servidor: string, nome: string) {
+    return this.mudarLista(await this.opcoes.pedir<{ id: number }>('POST', `/servidores/${parte(servidor)}/cargos`, { nome }))
+  }
+
+  async mudarCargo(servidor: string, cargo: number, { nome, cor, permissoes, separado }: CargoEscrito) {
+    const escrito = { nome, cor, permissoes, separado }
+    return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/cargos/${parte(cargo)}`, escrito))
+  }
+
+  async apagarCargo(servidor: string, cargo: number) {
+    return semDados(await this.eBuscar('DELETE', `/servidores/${parte(servidor)}/cargos/${parte(cargo)}`))
+  }
+
+  async ordenarCargos(servidor: string, cargos: number[]) {
+    return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/cargos/ordem`, { cargos }))
+  }
+
+  async darCargos(servidor: string, pessoa: string, cargos: number[]) {
+    return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/membros/${parte(pessoa)}/cargos`, { cargos }))
+  }
+
+  async verRegistro(servidor: string, filtro: { antes?: number; quem?: string; acao?: string }) {
+    const busca = Object.entries(filtro).flatMap(([nome, valor]) => (valor ? [`${nome}=${parte(valor)}`] : [])).join('&')
+    const resposta = await this.opcoes.pedir<{ registro: AcaoRegistrada[] }>('GET', `/servidores/${parte(servidor)}/registro?${busca}`)
+    return comDados(resposta, ({ registro }) => ({
+      registro: registro.map((r) => ({ ...r, quem: r.quem && this.comFoto(r.quem), pessoa: r.pessoa && this.comFoto(r.pessoa) }))
+    }))
   }
 
   async criarCanal(servidor: string, tipo: CanalNaTela['tipo'], nome: string) {
@@ -229,8 +295,17 @@ export class Servidores implements ApiDosServidores {
     return this.mudarLista(await this.opcoes.pedir<{ id: number }>('POST', caminho, { tipo, nome }))
   }
 
-  async renomearCanal(canal: number, nome: string) {
-    return semDados(await this.eBuscar('PUT', `/canais/${parte(canal)}`, { nome }))
+  async mudarCanal(canal: number, { nome, topico, lento }: { nome: string; topico: string; lento: number }) {
+    return semDados(await this.eBuscar('PUT', `/canais/${parte(canal)}`, { nome, topico, lento }))
+  }
+
+  async verPermissoesDoCanal(canal: number) {
+    const resposta = await this.opcoes.pedir<{ permissoes: RegraDoCanal[] }>('GET', `/canais/${parte(canal)}/permissoes`)
+    return comDados(resposta, ({ permissoes }) => ({ permissoes }))
+  }
+
+  async mudarPermissoesDoCanal(canal: number, { cargo, pessoa, permite, nega }: RegraDoCanal) {
+    return semDados(await this.eBuscar('PUT', `/canais/${parte(canal)}/permissoes`, { cargo, pessoa, permite, nega }))
   }
 
   async apagarCanal(canal: number) {
@@ -317,6 +392,13 @@ export class Servidores implements ApiDosServidores {
     return foto && pessoa.avatar ? { ...pessoa, avatar: foto(pessoa.id, pessoa.avatar) } : pessoa
   }
 
+  private comImagens<S extends { id: string } & ImagensDoServidor>(servidor: S): S {
+    const { foto } = this.opcoes
+    if (!foto) return servidor
+    const trocar = (qual: ImagemDoServidor) => (servidor[qual] ? { [qual]: foto(`${servidor.id}-${qual}`, servidor[qual]) } : {})
+    return { ...servidor, ...trocar('icone'), ...trocar('banner') }
+  }
+
   private acharCanal(id: number): Canal | undefined {
     return this.lista.flatMap((s) => s.canais).find((c) => c.id === id)
   }
@@ -324,10 +406,10 @@ export class Servidores implements ApiDosServidores {
   private contar(id: number, mudar: (novas: number) => number): void {
     const novas = this.acharCanal(id)?.novas
     if (novas === undefined || mudar(novas) === novas) return
-    this.mudarCanal(id, { novas: mudar(novas) })
+    this.atualizarCanal(id, { novas: mudar(novas) })
   }
 
-  private mudarCanal(id: number, mudanca: Partial<Canal>): void {
+  private atualizarCanal(id: number, mudanca: Partial<Canal>): void {
     this.lista = this.lista.map((s) => ({
       ...s,
       canais: s.canais.map((c) => (c.id === id ? { ...c, ...mudanca } : c))
@@ -337,8 +419,8 @@ export class Servidores implements ApiDosServidores {
 
   private naTela(): ServidorNaTela[] {
     return this.lista.map(({ avisos: _, canais, ...servidor }) => ({
-      ...servidor,
-      canais: canais.map(({ pessoas, quando: __, ...canal }) => ({
+      ...this.comImagens(servidor),
+      canais: canais.map(({ pessoas, quando: __, avisos: ___, ...canal }) => ({
         ...canal,
         ...(pessoas && { pessoas: this.opcoes.voz?.naSala(pessoas) ?? [] })
       })),
@@ -347,7 +429,7 @@ export class Servidores implements ApiDosServidores {
   }
 
   private publicar(): void {
-    this.opcoes.seguir(this.lista.map((s) => s.avisos))
+    this.opcoes.seguir(this.lista.flatMap((s) => [s.avisos, ...s.canais.flatMap((c) => c.avisos ?? [])]))
     this.opcoes.aoMudar(this.naTela())
   }
 

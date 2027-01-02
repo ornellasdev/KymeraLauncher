@@ -59,6 +59,8 @@ export function limparRascunhos(): void {
 export interface QuemEscreveu {
   estado?: SituacaoNaTela['estado']
   papel?: Papel
+  /** Do cargo. */
+  cor?: string | null
 }
 
 interface Props {
@@ -83,7 +85,8 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
   const [erro, setErro] = useState<string | null>(null)
   const [pendentes, setPendentes] = useState<Pendente[]>([])
   const [texto, setTexto] = useState(rascunhos.get(lugar.id) ?? '')
-  const anexos = useAnexos()
+  const recebe = useAnexos()
+  const anexos = { imagens: recebe.imagens && !lugar.semImagens && !lugar.mudo, gifs: recebe.gifs && !lugar.semImagens }
   const [imagens, setImagens] = useState(rascunhosDeImagens.get(lugar.id) ?? [])
   const [preparando, setPreparando] = useState(false)
   /** Por que uma imagem escolhida não entrou. */
@@ -306,7 +309,7 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
           {mensagens.map((m, i) => {
             const { novoDia, novoBloco } = separar(mensagens[i - 1], m)
             const autor = m.minha ? { ...eu, ...m.autor } : (m.autor ?? lugar.outro)
-            const { estado, papel } = quem?.(autor.id) ?? {}
+            const { estado, papel, cor } = quem?.(autor.id) ?? {}
             if (m.bloqueada && !reveladas.has(m.id)) {
               return (
                 <Fragment key={m.id}>
@@ -347,7 +350,7 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
                   <div>
                     {novoBloco && (
                       <p className="autor">
-                        <strong style={{ color: m.minha ? undefined : corDoNome(autor.id) }}>
+                        <strong style={{ color: cor ?? (m.minha ? undefined : corDoNome(autor.id)) }}>
                           <NomeDaPessoa pessoa={autor} />
                         </strong>
                         {papel === 'dono' && <Crown role="img" aria-label={t('Dono do servidor')} size={16} />}
@@ -376,6 +379,7 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
                             type="button"
                             aria-pressed={r.minha}
                             aria-label={`${r.emoji} ${r.quantas}`}
+                            disabled={lugar.semReacoes && !r.minha}
                             title={descreverReacao(r)}
                             onClick={() => reagir(m, r.emoji)}
                           >
@@ -383,14 +387,16 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
                             {r.quantas}
                           </button>
                         ))}
-                        <Menu nome={t('Adicionar reação')} solto classe="mais-reacao" icone={<SmilePlus aria-hidden size={18} />}>
-                          <EscolherEmoji aoEscolher={(emoji) => reagir(m, emoji)} />
-                        </Menu>
+                        {!lugar.semReacoes && (
+                          <Menu nome={t('Adicionar reação')} solto classe="mais-reacao" icone={<SmilePlus aria-hidden size={18} />}>
+                            <EscolherEmoji aoEscolher={(emoji) => reagir(m, emoji)} />
+                          </Menu>
+                        )}
                       </div>
                     )}
                   </div>
                   <div className="acoes-da-mensagem">
-                    {m.reacoes && (
+                    {m.reacoes && !lugar.semReacoes && (
                       <Menu nome={t('Reagir')} solto icone={<SmilePlus aria-hidden size={18} />}>
                         <EscolherEmoji aoEscolher={(emoji) => reagir(m, emoji)} />
                       </Menu>
@@ -470,7 +476,9 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
           )}
         </ol>
       </div>
-      <form onSubmit={enviar}>
+      {lugar.mudo && <p className="aviso-do-canal">{lugar.mudo}</p>}
+      {lugar.nota && !lugar.mudo && <p className="aviso-do-canal">{lugar.nota}</p>}
+      {!lugar.mudo && <form onSubmit={enviar}>
         {(imagens.length > 0 || preparando || recusa) && (
           <div className="para-enviar">
             {recusa && <p role="alert">{recusa}</p>}
@@ -535,7 +543,7 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
         >
           <SendHorizontal aria-hidden size={20} />
         </button>
-      </form>
+      </form>}
       {soltando && (
         <p className="soltar">
           <ImagePlus aria-hidden size={32} />

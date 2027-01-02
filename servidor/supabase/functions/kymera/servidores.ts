@@ -259,11 +259,10 @@ export function rotasDeServidores({ banco, segredo, enderecoPublico, campainha, 
   })
 
   app.get('/servidores/:servidor/membros', async (c) => {
-    const membros = await banco('listar_membros', {
-      p_eu: (await c.get('conta')()).id,
-      p_servidor: c.req.param('servidor')
-    })
-    return membros ? c.json({ membros }) : c.json({ erro: SEM_ACESSO }, 404)
+    const pedido = { p_eu: (await c.get('conta')()).id, p_servidor: c.req.param('servidor') }
+    // Juntos, para a cor e o grupo de cada pessoa não gastarem outro pedido.
+    const [membros, cargos] = await Promise.all([banco('listar_membros', pedido), banco('listar_cargos', pedido)])
+    return membros ? c.json({ membros, cargos }) : c.json({ erro: SEM_ACESSO }, 404)
   })
 
   app.put('/servidores/:servidor/membros/:pessoa', async (c) => {

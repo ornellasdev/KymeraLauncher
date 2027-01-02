@@ -378,8 +378,15 @@ export interface CaraDoServidor {
   cor: Cor
 }
 
+/** Os endereços do ícone e do banner. Faltam nos servidores mais antigos, e sem eles vale o símbolo com a cor. */
+export interface ImagensDoServidor {
+  icone?: string | null
+  banner?: string | null
+}
+export type ImagemDoServidor = keyof ImagensDoServidor
+
 /** O servidor de um convite, para a pessoa ver antes de aceitar. */
-export interface ConviteNaTela extends CaraDoServidor {
+export interface ConviteNaTela extends CaraDoServidor, ImagensDoServidor {
   /** Id do servidor. */
   id: string
   /** Falta nos servidores mais antigos. */
@@ -397,13 +404,77 @@ export interface LinkDeConvite {
   venceEm: string
   /** Nome da única pessoa que pode usar o convite, ou `null` se vale para quem tiver o link. */
   para: string | null
+  /** Nome de quem criou. */
+  de?: string | null
 }
 
 /** Uma hora, um dia e uma semana. */
 export const HORAS_DOS_LINKS = [1, 24, 168] as const
 export type HorasDoLink = (typeof HORAS_DOS_LINKS)[number]
 
+/** Só o dono e os outros importam. `moderador` é de antes dos cargos. */
 export type Papel = 'dono' | 'moderador' | 'membro'
+
+export interface CargoNaTela {
+  id: number
+  nome: string
+  /** No formato `#rrggbb`. Sem ela, o nome fica com a cor de sempre. */
+  cor: string | null
+  /** O maior manda nos menores. Zero é o de todos. */
+  posicao: number
+  /** A soma das permissões, em `permissoes.ts`. */
+  permissoes: number
+  /** Aparece em um grupo próprio na lista de membros. */
+  separado: boolean
+  /** Vale para todo mundo, sem precisar dar. */
+  todos: boolean
+}
+export type CargoEscrito = Pick<CargoNaTela, 'nome' | 'cor' | 'permissoes' | 'separado'>
+
+/** O que um canal muda para um cargo ou uma pessoa. O que não está em nenhum dos dois segue o servidor. */
+export interface RegraDoCanal {
+  cargo: number | null
+  pessoa: string | null
+  permite: number
+  nega: number
+}
+
+export interface BanidoNaTela extends PessoaNaTela {
+  motivo: string
+  /** Data em ISO 8601. */
+  em: string
+  /** Nome de quem baniu. */
+  por: string | null
+}
+
+/** Uma linha do registro de auditoria. */
+export interface AcaoRegistrada {
+  id: number
+  acao: string
+  em: string
+  motivo: string
+  /** `null` se foi o Kymera, ou alguém que apagou a conta. */
+  quem: PessoaNaTela | null
+  /** Sobre quem foi. */
+  pessoa: PessoaNaTela | null
+  dados: {
+    cargo?: string | null
+    canal?: string
+    qual?: ImagemDoServidor
+    /** O valor de antes e o de depois de cada campo. */
+    mudou?: Record<string, [unknown, unknown]>
+    ganhou?: string[]
+    perdeu?: string[]
+    permite?: [number, number]
+    nega?: [number, number]
+    horas?: number
+    minutos?: number
+  }
+}
+/** Quantas linhas do registro chegam de uma vez. */
+export const ACOES_POR_VEZ = 50
+export const LETRAS_NO_TOPICO = 1024
+export const LETRAS_NO_MOTIVO = 300
 
 export interface CanalNaTela {
   id: number
@@ -417,14 +488,28 @@ export interface CanalNaTela {
   ultima: number
   /** Quem está na sala, nos canais de voz. */
   pessoas?: PessoaNaVoz[]
+  /** Os quatro faltam nos servidores de antes dos cargos. */
+  topico?: string
+  /** Segundos entre duas mensagens da mesma pessoa. Zero desliga. */
+  lento?: number
+  /** O que a própria pessoa pode aqui. */
+  permissoes?: number
+  /** Alguém do servidor não vê este canal. */
+  privado?: boolean
 }
 
-export interface ServidorNaTela extends CaraDoServidor {
+export interface ServidorNaTela extends CaraDoServidor, ImagensDoServidor {
   id: string
   /** Falta nos servidores mais antigos. */
   selo?: SeloDeServidor | null
   /** O que a própria pessoa é no servidor. */
   papel: Papel
+  /** O que a própria pessoa pode. Os três faltam nos servidores de antes dos cargos. */
+  permissoes?: number
+  /** A posição do cargo mais alto dela. */
+  altura?: number
+  /** Até quando ela só pode ler, em ISO 8601. */
+  castigoAte?: string | null
   canais: CanalNaTela[]
   /** Muda quando as pessoas do servidor podem ter mudado, para a tela buscar de novo. */
   vez: number
@@ -437,6 +522,16 @@ export interface MembroNaTela extends PessoaNaTela, Partial<SituacaoNaTela> {
   eu: boolean
   /** A pessoa a bloqueou. */
   bloqueada?: boolean
+  /** Do mais alto para o mais baixo, sem o de todos. Os outros também faltam nos servidores de antes dos cargos. */
+  cargos?: CargoNaTela[]
+  /** A cor do cargo mais alto que tem uma. */
+  cor?: string | null
+  apelido?: string | null
+  /** O nome sem o apelido. */
+  conta?: string
+  entrouEm?: string
+  /** Só para quem pode tirar o castigo, e para a própria pessoa. */
+  castigoAte?: string | null
 }
 
 /** Por que alguém denuncia. */
@@ -767,6 +862,8 @@ export interface ApiDosServidores {
   mudar(servidor: string, cara: CaraDoServidor): Promise<Resultado>
   apagar(servidor: string): Promise<Resultado>
   sair(servidor: string): Promise<Resultado>
+  /** JPEG em base64. Com `null`, tira a imagem. */
+  mudarImagem(servidor: string, qual: ImagemDoServidor, imagem: string | null): Promise<Resultado>
   /** Entra no servidor do convite. */
   aceitarConvite(convite: string): Promise<ResultadoCom<{ id: string }>>
   espiarConvite(convite: string): Promise<ResultadoCom<{ convite: ConviteNaTela }>>
@@ -778,12 +875,32 @@ export interface ApiDosServidores {
   /** Cria um convite com prazo. Com `para`, só esse amigo pode usar. */
   criarLink(servidor: string, horas: HorasDoLink, para?: string): Promise<ResultadoCom<{ codigo: string }>>
   cancelarLink(servidor: string, codigo: string): Promise<Resultado>
-  verMembros(servidor: string): Promise<ResultadoCom<{ membros: MembroNaTela[] }>>
+  /** Os cargos vêm do mais alto para o mais baixo, e o de todos por último. */
+  verMembros(servidor: string): Promise<ResultadoCom<{ membros: MembroNaTela[]; cargos: CargoNaTela[] }>>
   mudarPapel(servidor: string, pessoa: string, papel: Papel): Promise<Resultado>
-  /** Quem é removido não volta com o convite antigo. */
-  removerMembro(servidor: string, pessoa: string): Promise<Resultado>
+  /** A pessoa pode voltar com um convite. */
+  expulsar(servidor: string, pessoa: string, motivo: string): Promise<Resultado>
+  /** Em `horas`, quanto das mensagens da pessoa some junto. */
+  banir(servidor: string, pessoa: string, motivo: string, horas: number): Promise<Resultado>
+  desbanir(servidor: string, pessoa: string): Promise<Resultado>
+  verBanidos(servidor: string): Promise<ResultadoCom<{ banidos: BanidoNaTela[] }>>
+  /** Com zero minutos, o castigo acaba. */
+  castigar(servidor: string, pessoa: string, minutos: number, motivo: string): Promise<Resultado>
+  /** Vazio, volta ao nome da conta. */
+  mudarApelido(servidor: string, pessoa: string, apelido: string): Promise<Resultado>
+  criarCargo(servidor: string, nome: string): Promise<ResultadoCom<{ id: number }>>
+  mudarCargo(servidor: string, cargo: number, escrito: CargoEscrito): Promise<Resultado>
+  apagarCargo(servidor: string, cargo: number): Promise<Resultado>
+  /** Todos os cargos, menos o de todos, do mais alto para o mais baixo. */
+  ordenarCargos(servidor: string, cargos: number[]): Promise<Resultado>
+  /** Todos os cargos com que a pessoa fica. */
+  darCargos(servidor: string, pessoa: string, cargos: number[]): Promise<Resultado>
+  /** Do mais novo para o mais antigo, até 50 por vez. */
+  verRegistro(servidor: string, filtro: { antes?: number; quem?: string; acao?: string }): Promise<ResultadoCom<{ registro: AcaoRegistrada[] }>>
   criarCanal(servidor: string, tipo: CanalNaTela['tipo'], nome: string): Promise<ResultadoCom<{ id: number }>>
-  renomearCanal(canal: number, nome: string): Promise<Resultado>
+  mudarCanal(canal: number, mudancas: { nome: string; topico: string; lento: number }): Promise<Resultado>
+  verPermissoesDoCanal(canal: number): Promise<ResultadoCom<{ permissoes: RegraDoCanal[] }>>
+  mudarPermissoesDoCanal(canal: number, regra: RegraDoCanal): Promise<Resultado>
   apagarCanal(canal: number): Promise<Resultado>
   lerCanal(canal: number, antes?: number): Promise<ResultadoMensagens>
   enviarNoCanal(canal: number, mensagem: MensagemNova, chave: string): Promise<ResultadoEnvio>
@@ -918,6 +1035,7 @@ export const ACOES_DOS_SERVIDORES = [
   'mudar',
   'apagar',
   'sair',
+  'mudarImagem',
   'aceitarConvite',
   'espiarConvite',
   'verConvite',
@@ -927,9 +1045,22 @@ export const ACOES_DOS_SERVIDORES = [
   'cancelarLink',
   'verMembros',
   'mudarPapel',
-  'removerMembro',
+  'expulsar',
+  'banir',
+  'desbanir',
+  'verBanidos',
+  'castigar',
+  'mudarApelido',
+  'criarCargo',
+  'mudarCargo',
+  'apagarCargo',
+  'ordenarCargos',
+  'darCargos',
+  'verRegistro',
   'criarCanal',
-  'renomearCanal',
+  'mudarCanal',
+  'verPermissoesDoCanal',
+  'mudarPermissoesDoCanal',
   'apagarCanal',
   'lerCanal',
   'enviarNoCanal',
@@ -1041,6 +1172,8 @@ export interface DenunciaAdministrada {
 export interface DenunciaInteira extends DenunciaAdministrada {
   /** A foto enviada, como `data:`, quando a denúncia é de um perfil. */
   foto: string | null
+  /** Só de um servidor. */
+  banner?: string | null
   /** O endereço abre por uma hora, e é nulo se a imagem não existe mais. */
   imagens: { id: string; largura: number; altura: number; endereco: string | null }[]
 }

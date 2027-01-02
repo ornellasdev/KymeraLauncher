@@ -1,11 +1,12 @@
 import { Bell, BellOff, Pin, Search, Users, X } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
-import type { CanalNaTela, MembroNaTela, MensagemNaTela, ServidorNaTela } from '../../../compartilhado/api'
+import type { CanalNaTela, MensagemNaTela, ServidorNaTela } from '../../../compartilhado/api'
+import { pode } from '../../../compartilhado/permissoes'
 import { soOUltimo } from '../acompanhar'
 import { corDoNome, formatarDia, formatarHora } from '../mensagens'
 import { Miniaturas } from './Anexos'
 import { Foto } from './ListaAmigos'
-import { BotaoConvidar, MembrosDoServidor } from './Servidores'
+import { BotaoConvidar, MembrosDoServidor, type Membros } from './Servidores'
 import { NomeDaPessoa } from './Verificado'
 import { t } from '../../../compartilhado/idioma'
 
@@ -69,7 +70,7 @@ interface PropsLateral {
   servidor: ServidorNaTela
   canal: CanalNaTela
   qual: Lateral
-  membros: { membros: MembroNaTela[] | null; erro: string | null }
+  membros: Membros
   /** Leva a uma mensagem da lista. */
   aoIr: (mensagem: number) => void
   aoFechar: () => void
@@ -91,7 +92,7 @@ export function LateralDoCanal({ servidor, canal, qual, membros, aoIr, aoFechar,
         </div>
       </header>
       {qual === 'membros' && <MembrosDoServidor servidor={servidor} {...membros} aoFalhar={aoFalhar} />}
-      {qual === 'fixadas' && <Fixadas canal={canal} cuida={servidor.papel !== 'membro'} aoIr={aoIr} />}
+      {qual === 'fixadas' && <Fixadas canal={canal} cuida={pode(servidor, 'fixar', canal)} aoIr={aoIr} />}
       {qual === 'busca' && <Busca canal={canal} aoIr={aoIr} />}
     </aside>
   )

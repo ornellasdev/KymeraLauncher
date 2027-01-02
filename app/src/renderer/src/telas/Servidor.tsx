@@ -1,7 +1,8 @@
-import { Hash, LogIn, Plus, Server } from 'lucide-react'
-import { useState } from 'react'
+import { Hash, LogIn, Plus, Server, X } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import type { CanalNaTela, ServidorNaTela } from '../../../compartilhado/api'
 import { BotoesDoCanal, LateralDoCanal, type Lateral } from '../componentes/Canal'
+import { CategoriaAberta, categoriasDoServidor, type CategoriaDoServidor } from '../componentes/ConfiguracoesDoServidor'
 import { ProtejaOServidor } from '../componentes/DuasEtapas'
 import { Conversa } from '../componentes/Conversa'
 import { JogosEmComum } from '../componentes/JogosEmComum'
@@ -15,14 +16,18 @@ import {
   OpcoesDoCanal,
   OpcoesDoServidor,
   salaDoCanal,
+  SimboloDoServidor,
+  type Membros,
   useMembros
 } from '../componentes/Servidores'
 import { Vazio } from '../componentes/Vazio'
 import { PainelDeVoz } from '../componentes/Voz'
 import { mensagensDoCanal } from '../mensagens'
 import { ContextoDosMembros } from '../miniPerfil'
+import { useVoltar } from '../useVoltar'
 import { useGuardado } from '../useGuardado'
 import type { SalaAberta } from '../voz/chamada'
+import { pode } from '../../../compartilhado/permissoes'
 import { t } from '../../../compartilhado/idioma'
 
 /** A partir desta largura, a coluna dos membros cabe ao lado das mensagens. */
@@ -70,6 +75,9 @@ export function Servidor({ entrou, servidor, amigos, lugar, aoAbrir, aoAdicionar
     )
   }
 
+  if (lugar === 'configuracoes' && categoriasDoServidor(servidor).length > 0) {
+    return <Configuracoes servidor={servidor} membros={membros} aoFechar={() => aoAbrir(canaisDeTexto(servidor)[0]?.id ?? 'eventos')} aoFalhar={aoFalhar} />
+  }
   const [primeiro] = canaisDeTexto(servidor)
   const naPagina = lugar === 'eventos' || lugar === 'jogos'
   // Um canal apagado dá lugar ao primeiro.
@@ -79,7 +87,7 @@ export function Servidor({ entrou, servidor, amigos, lugar, aoAbrir, aoAdicionar
     <div className="social no-servidor">
       <nav aria-label={servidor.nome}>
         <CapaDoServidor servidor={servidor}>
-          <OpcoesDoServidor servidor={servidor} aoCriarCanal={aoAbrir} />
+          <OpcoesDoServidor servidor={servidor} aoAbrir={aoAbrir} />
         </CapaDoServidor>
         <ProtejaOServidor dono={servidor.papel === 'dono'} />
         <div className="lugares">
@@ -105,6 +113,42 @@ export function Servidor({ entrou, servidor, amigos, lugar, aoAbrir, aoAdicionar
   )
 }
 
+/** As configurações do servidor, no lugar dos canais. Esc ou o X voltam. */
+function Configuracoes({ servidor, membros, aoFechar, aoFalhar }: { servidor: ServidorNaTela; membros: Membros; aoFechar: () => void; aoFalhar: (erro: string) => void }) {
+  const categorias = categoriasDoServidor(servidor)
+  const [escolhida, setEscolhida] = useState<CategoriaDoServidor>(categorias[0]!.id)
+  // Quem perde a permissão no meio vai para a primeira que sobrou.
+  const aberta = categorias.find((c) => c.id === escolhida) ?? categorias[0]!
+  useVoltar(useCallback(aoFechar, [servidor.id]))
+  return (
+    <div className="configuracoes do-servidor">
+      <nav aria-label={t('Configurações do servidor')}>
+        <p className="quem">
+          <SimboloDoServidor servidor={servidor} />
+          <strong>{servidor.nome}</strong>
+        </p>
+        <section aria-label={t('Configurações do servidor')}>
+          {categorias.map(({ id, nome, icone: Icone }) => (
+            <button key={id} type="button" aria-current={id === aberta.id ? 'true' : undefined} onClick={() => setEscolhida(id)}>
+              <Icone aria-hidden size={20} />
+              {nome}
+            </button>
+          ))}
+        </section>
+      </nav>
+      <div className="categoria" key={aberta.id}>
+        <header>
+          <h1>{aberta.nome}</h1>
+          <button type="button" className="icone" aria-label={t('Fechar as configurações')} title={t('Fechar as configurações')} onClick={aoFechar}>
+            <X aria-hidden size={24} />
+          </button>
+        </header>
+        <CategoriaAberta servidor={servidor} categoria={aberta.id} membros={membros} aoFalhar={aoFalhar} />
+      </div>
+    </div>
+  )
+}
+
 interface PropsDoCanal {
   servidor: ServidorNaTela
   canal: CanalNaTela
@@ -122,11 +166,11 @@ function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
   const membro = (id: string) => lidos.membros?.find((m) => m.id === id)
   const conversa = (
     <Conversa
-      lugar={mensagensDoCanal(canal, servidor.papel !== 'membro')}
+      lugar={mensagensDoCanal(servidor, canal)}
       novas={canal.novas}
       quem={membro}
       alvo={alvo}
-      acoes={canal.tipo === 'texto' && <BotaoCriarPartida rascunho={{ canal: canal.id }} />}
+      acoes={canal.tipo === 'texto' && pode(servidor, 'criar_eventos', canal) && <BotaoCriarPartida rascunho={{ canal: canal.id }} />}
       aoFalhar={aoFalhar}
     />
   )
@@ -156,6 +200,11 @@ function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
         <header>
           <Hash aria-hidden size={26} />
           <h2>{canal.nome}</h2>
+          {canal.topico && (
+            <p className="topico" title={canal.topico}>
+              {canal.topico}
+            </p>
+          )}
           <BotoesDoCanal canal={canal} lateral={lateral} aoMudar={mudarLateral} aoFalhar={aoFalhar} />
           {opcoes}
         </header>

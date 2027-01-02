@@ -99,8 +99,8 @@ export class Administracao implements ApiDaAdministracao {
   async denuncia(id: string) {
     const resposta = await this.opcoes.pedir<{ denuncia: DenunciaInteira }>('GET', `/admin/denuncias/${parte(id)}`)
     if (!resposta.ok) return resposta
-    const { foto, ...denuncia } = resposta.dados.denuncia
-    return { ok: true as const, denuncia: { ...this.comRostos(denuncia), foto: foto && `data:image/jpeg;base64,${foto}` } }
+    const { foto, banner, ...denuncia } = resposta.dados.denuncia
+    return { ok: true as const, denuncia: { ...this.comRostos(denuncia), foto: foto && `data:image/jpeg;base64,${foto}`, banner: banner && `data:image/jpeg;base64,${banner}` } }
   }
 
   async decidir(id: string, decisao: NovaDecisao) {
