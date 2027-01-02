@@ -1,4 +1,5 @@
-import { clipboard, Notification, powerMonitor, shell } from 'electron'
+import { release } from 'node:os'
+import { app, clipboard, Notification, powerMonitor, shell } from 'electron'
 import {
   ACOES_DA_ADMINISTRACAO,
   ACOES_DA_PROTECAO,
@@ -7,6 +8,7 @@ import {
   ACOES_DO_BACKLOG,
   ACOES_DOS_ANEXOS,
   ACOES_DOS_PERFIS,
+  ACOES_DOS_RELATOS,
   ACOES_DOS_SERVIDORES,
   CANAIS,
   PROTOCOLO_CAPA,
@@ -32,6 +34,7 @@ import { enviarAPrincipal as enviar, janelaPrincipal, mostrarKymera } from '../j
 import { Partidas } from '../partidas'
 import { PerfisDosAmigos } from '../perfis'
 import { Protecao } from '../protecao'
+import { Relatos } from '../relatos'
 import { Servidores } from '../servidores'
 import { Spotify } from '../spotify'
 import { Voz } from '../voz'
@@ -53,6 +56,7 @@ export class Social {
   private readonly administracao: Administracao
   private readonly perfis: PerfisDosAmigos
   private readonly backlog: Backlog
+  private readonly relatos: Relatos
   private readonly protecao: Protecao
   /** Sem guardar o aviso, o Electron pode descartá-lo antes do clique. */
   private aviso: Notification | null = null
@@ -137,6 +141,12 @@ export class Social {
       celular: false
     })
     this.backlog = new Backlog({ pedir, imagens: imagens.deFora })
+    this.relatos = new Relatos({
+      pedir,
+      versao: app.getVersion(),
+      sistema: `${process.platform === 'win32' ? 'Windows' : 'Linux'} ${release()}`,
+      abrir: (endereco) => shell.openExternal(endereco)
+    })
     this.protecao = new Protecao({
       pedir,
       foto,
@@ -199,6 +209,7 @@ export class Social {
     atenderAcoes(CANAIS.protecao, ACOES_DA_PROTECAO, this.protecao)
     atenderAcoes(CANAIS.perfis, ACOES_DOS_PERFIS, this.perfis)
     atenderAcoes(CANAIS.backlog, ACOES_DO_BACKLOG, this.backlog)
+    atenderAcoes(CANAIS.relatos, ACOES_DOS_RELATOS, this.relatos)
     atenderAcoes(CANAIS.partidas, ACOES_DAS_PARTIDAS, this.partidas)
     atender(CANAIS.pegarPartida, () => {
       const codigo = this.partidaAberta

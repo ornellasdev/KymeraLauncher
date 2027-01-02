@@ -1,3 +1,8 @@
+# 0.56.0
+
+- No primeiro login, um tutorial guiado mostra o que cada tela e cada botão faz, um de cada vez. Dá para pular a qualquer momento.
+- Para ver o tutorial quando quiser, abra a Ajuda e escolha "Ver o tutorial guiado". Ele existe no computador e no celular, cada um com os botões dele.
+
 # 0.55.0
 
 - A imagem do perfil voltou a aparecer inteira e maior, sem a parte preta por cima. A foto fica na borda dela, e o nome e a descrição vêm embaixo, fáceis de ler com qualquer imagem. Vale para o seu perfil e o dos amigos, no computador e no celular.

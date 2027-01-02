@@ -1,6 +1,6 @@
 import { Bell, Check, ChevronDown, Monitor, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import { MODOS, PREFIXO_RETRO, type AtualizacaoNaTela, type ContaNaTela, type JogoNaTela, type Modo, type NovidadesNaTela } from '../../compartilhado/api'
+import { MODOS, PREFIXO_RETRO, type TelaDoRelato, type AtualizacaoNaTela, type ContaNaTela, type JogoNaTela, type Modo, type NovidadesNaTela } from '../../compartilhado/api'
 import type { DestinoDaAjuda } from '../../compartilhado/ajuda'
 import { useColecao } from './colecao'
 import { Ajuda } from './componentes/Ajuda'
@@ -35,6 +35,7 @@ import { Servidor } from './telas/Servidor'
 import { Social, type LugarNoSocial } from './telas/Social'
 import { ProvedorDePartidas } from './componentes/Partidas'
 import { ProvedorDeProtecao } from './componentes/Protecao'
+import { BotaoRelatar, ProvedorDeRelato } from './componentes/Relatar'
 import { TransmitirTela } from './componentes/TransmitirTela'
 import { ContarAoOverlay } from './overlay/ContarAoOverlay'
 import { ProvedorDaVoz } from './voz/contexto'
@@ -321,6 +322,8 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
     return () => window.removeEventListener('keydown', atalho)
   }, [])
 
+  const telaDoRelato: TelaDoRelato =
+    jogo || deFora ? 'jogo' : amigoAberto ? 'perfil' : tela === 'social' && noSocial ? 'partidas' : tela === 'social' && conversa ? 'conversa' : tela
   return (
     <ContextoDosSaves value={saves}>
     <ContextoDosServidores value={{ servidores, abrirServidor }}>
@@ -329,6 +332,7 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
     <ContextoDosAlertas value={alertas}>
     <ProvedorDoMiniPerfil conta={conta} jogos={jogos ?? NENHUM_JOGO} amigos={amigos}>
     <ProvedorDeProtecao entrou={conta.nome != null} aoFalhar={setErro}>
+    <ProvedorDeRelato entrou={conta.nome != null} tela={telaDoRelato} aoFalhar={setErro}>
     <ProvedorDaVoz amigos={amigos?.amigos ?? []} aoFalhar={setErro} Transmitir={TransmitirTela}>
     <ProvedorDaAtualizacao atualizacao={atualizacao} janela={janela} jogoAberto={jogos?.some((j) => j.rodando) ?? false} aoFalhar={setErro}>
     <ProvedorDePartidas jogos={jogos ?? NENHUM_JOGO} amigos={amigos?.amigos ?? []} aoFalhar={setErro}>
@@ -385,6 +389,7 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
         >
           <Monitor aria-hidden size={24} />
         </button>
+        <BotaoRelatar noPasseio="relatar-bug" />
         <BotaoDeAtualizar />
         <Menu noPasseio="avisos" nome={t('Avisos')} icone={<Bell aria-hidden size={24} />} aviso={etapa !== null || pedidos.length > 0 || precosBons.length > 0}>
           {pedidos.map((p) => (
@@ -639,6 +644,7 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
     </ProvedorDePartidas>
     </ProvedorDaAtualizacao>
     </ProvedorDaVoz>
+    </ProvedorDeRelato>
     </ProvedorDeProtecao>
     </ProvedorDoMiniPerfil>
     </ContextoDosAlertas>

@@ -1,0 +1,67 @@
+/* Relatar um bug e a lista deles na administração, no computador e no celular. */
+
+.relatar-na-entrada {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 8px;
+  min-height: 48px;
+  color: var(--texto-suave);
+}
+
+.relatar-na-entrada:hover {
+  color: var(--texto);
+}
+
+.filtros-dos-bugs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 20px;
+}
+
+.administracao .lista-amigos .problema :is(strong, p) {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.administracao .lista-amigos .problema p {
+  flex-wrap: wrap;
+}
+
+.prioridade {
+  flex: none;
+  margin-right: 2px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--linha);
+  color: var(--texto);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.prioridade.urgente {
+  background: #ff6b6b;
+  color: #0c0e13;
+}
+
+.prioridade.alta {
+  background: #ffc46b;
+  color: #0c0e13;
+}
+
+.estado-do-bug {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.relatos {
+  max-height: 40vh;
+}
+
+/* O título comprido de um problema não alarga o campo que o oferece. */
+dialog .campo select {
+  min-width: 0;
+}

@@ -1783,17 +1783,8 @@ dialog .acoes {
   }
 }
 
-/* Sem espaço para tudo, a coluna de amigos sai primeiro e o texto da marca depois. */
-@media (max-width: 1180px) {
-  .app,
-  .app.sem-amigos {
-    grid-template-columns: 72px minmax(0, 1fr);
-  }
-
-  .amigos {
-    display: none;
-  }
-
+/* O menu do alto se junta antes de faltar espaço. */
+@media (max-width: 1300px) {
   .barra .busca {
     flex: 1 1 140px;
     width: auto;
@@ -1807,6 +1798,18 @@ dialog .acoes {
 
   .barra nav button {
     padding: 0 10px;
+  }
+}
+
+/* Sem espaço para tudo, a coluna de amigos sai primeiro e o texto da marca depois. */
+@media (max-width: 1180px) {
+  .app,
+  .app.sem-amigos {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
+
+  .amigos {
+    display: none;
   }
 
   .marca span {

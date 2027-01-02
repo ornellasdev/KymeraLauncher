@@ -10,7 +10,7 @@ const IGUAIS = new Set(
     'a câmera,o microfone,Entrar com,' +
     // A busca das configurações acha a troca de idioma em qualquer um dos dois.
     'idioma língua português inglês language english portuguese,' +
-    'ABCD-2345,Alpha,Bio,Kymera Staff,Chat,Ctrl + K,Epic Games,GG.deals,Kymera Pro,Launcher,RetroAchievements,Search KLIPY,Discord,Emojis,FPS,GIF,GIFs,Google Drive,Kymera,KYMERA,Laser,MangoHud,Mods,Multiview,Offline,Online,Original,Overlay,PC,Play Store,' +
+    'ABCD-2345,Alpha,Bio,Bugs,Kymera 7,Kymera Guard,Kymera Staff,Chat,Ctrl + K,Epic Games,GG.deals,Kymera Pro,Launcher,RetroAchievements,Search KLIPY,Discord,Emojis,FPS,GIF,GIFs,Google Drive,Kymera,KYMERA,Laser,MangoHud,Mods,Multiview,Offline,Online,Original,Overlay,PC,Play Store,' +
     'PlayStation Store,PS4 / PS5,Saves,Social,Solus,Spotify,Steam,Battle.net,Suspense,Trailer,Trailers,Web API Key,Windows,Linux,Xbox,Xbox Store,XP,Zoom'
   ).split(',')
 )

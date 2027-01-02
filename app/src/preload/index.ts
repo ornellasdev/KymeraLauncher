@@ -8,6 +8,7 @@ import {
   ACOES_DA_VOZ,
   ACOES_DAS_ETAPAS,
   ACOES_DO_BACKLOG,
+  ACOES_DOS_RELATOS,
   ACOES_DO_RETRO,
   ACOES_DOS_ANEXOS,
   ACOES_DOS_MODS,
@@ -23,6 +24,7 @@ import {
   type ApiDaVoz,
   type ApiDasEtapas,
   type ApiDoBacklog,
+  type ApiDosRelatos,
   type ApiDoRetro,
   type ApiDosAnexos,
   type ApiDosMods,
@@ -97,6 +99,9 @@ const perfis = Object.fromEntries(
 const backlog = Object.fromEntries(
   ACOES_DO_BACKLOG.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.backlog, acao, ...dados)])
 ) as unknown as ApiDoBacklog
+const relatos = Object.fromEntries(
+  ACOES_DOS_RELATOS.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.relatos, acao, ...dados)])
+) as unknown as ApiDosRelatos
 
 const etapas = Object.fromEntries(
   ACOES_DAS_ETAPAS.map((acao) => [acao, (...dados: unknown[]) => ipcRenderer.invoke(CANAIS.etapas, acao, ...dados)])
@@ -192,6 +197,7 @@ const api: ApiKymera = {
   protecao,
   perfis,
   backlog,
+  relatos,
   etapas,
   pagina,
   mods,

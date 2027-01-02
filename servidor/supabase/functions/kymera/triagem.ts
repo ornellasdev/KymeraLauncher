@@ -85,7 +85,7 @@ export function criarTriagem(conta: string, chave: string, buscar: typeof fetch 
     const { result }: any = await resposta.json()
     const dita = JSON.parse(result.choices[0].message.content)
     const titulo = limpar(dita.titulo, 100)
-    if (!titulo || !CRITICIDADES.includes(dita.criticidade)) throw new Error('A IA respondeu fora do formato.')
+    if (!titulo || !CRITICIDADES.includes(dita.criticidade)) throw new Error('A IA respondeu fora do formato')
     return { titulo, criticidade: dita.criticidade, igualA: outros.some((o) => o.numero === dita.igualA) ? dita.igualA : null }
   }
 }

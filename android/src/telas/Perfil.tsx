@@ -11,6 +11,7 @@ import { Arte } from '@app/renderer/src/componentes/Imagens'
 import { ListaAtividade } from '@app/renderer/src/componentes/ListaAtividade'
 import { SeloDoPlano } from '@app/renderer/src/componentes/Plano'
 import { TituloDoPerfil } from '@app/renderer/src/componentes/Verificado'
+import { BotaoRelatar } from '@app/renderer/src/componentes/Relatar'
 import { RedesDoPerfil } from '@app/renderer/src/componentes/RedesDoPerfil'
 import { Progresso } from '@app/renderer/src/componentes/Progresso'
 import { iniciais } from '@app/renderer/src/formato'
@@ -52,6 +53,7 @@ export function Perfil(props: Props) {
       <header>
         {capa && <Arte key={capa.id} jogo={capa} />}
         <div className="botoes">
+          <BotaoRelatar />
           <button type="button" className="icone" data-passeio="editar-perfil" aria-label={t('Editar perfil')} onClick={() => setEditando(true)}>
             <Pencil aria-hidden size={20} />
           </button>

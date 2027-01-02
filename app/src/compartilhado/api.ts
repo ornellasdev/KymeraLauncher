@@ -593,6 +593,24 @@ export interface ApiDoBacklog {
 
 export const ACOES_DO_BACKLOG = ['ver', 'escrever', 'apagar'] as const satisfies (keyof ApiDoBacklog)[]
 
+/** Onde um bug apareceu. As mesmas de `TELAS`, em `relatos.ts`, no servidor. */
+export const TELAS_DO_RELATO = [
+  'inicio', 'biblioteca', 'jogo', 'social', 'conversa', 'partidas', 'servidores', 'chamada', 'conquistas', 'saves', 'perfil',
+  'backlog', 'guard', 'configuracoes', 'ajuda', 'administracao', 'overlay', 'outra'
+] as const
+export type TelaDoRelato = (typeof TELAS_DO_RELATO)[number]
+export const LETRAS_NO_RELATO = 2000
+
+/** Avisar que algo não funciona. O computador e o celular usam a mesma implementação. */
+export interface ApiDosRelatos {
+  /** A versão do Kymera e o sistema vão junto. */
+  enviar(tela: TelaDoRelato, texto: string): Promise<ResultadoCom<{ numero: number }>>
+  /** Abre a página pública de problemas, para quem não consegue entrar na conta. */
+  abrirPublico(): Promise<Resultado>
+}
+
+export const ACOES_DOS_RELATOS = ['enviar', 'abrirPublico'] as const satisfies (keyof ApiDosRelatos)[]
+
 export interface DuasEtapasNaTela {
   /** `null` se a verificação está desligada. */
   meio: 'email' | 'app' | null
@@ -933,6 +951,45 @@ export interface ResumoDaPlataforma {
   verificadas: number
   /** À espera de uma decisão. */
   denuncias: number
+  /** Problemas que ninguém olhou ainda. Falta nos servidores de antes dos relatos de bugs. */
+  bugs?: number
+}
+
+export const CRITICIDADES = ['critica', 'alta', 'media', 'baixa'] as const
+export type Criticidade = (typeof CRITICIDADES)[number]
+export type Prioridade = 'urgente' | 'alta' | 'media' | 'baixa'
+export const SITUACOES_DO_PROBLEMA = ['novo', 'confirmado', 'corrigido', 'descartado'] as const
+export type SituacaoDoProblema = (typeof SITUACOES_DO_PROBLEMA)[number]
+
+/** Um bug, com todos os relatos dele. Quem junta os relatos iguais é a IA. */
+export interface ProblemaAdministrado {
+  /** O do primeiro relato. */
+  numero: number
+  /** Nulo até a IA ler. */
+  titulo: string | null
+  /** O começo do primeiro relato. */
+  texto: string
+  tela: TelaDoRelato
+  situacao: SituacaoDoProblema
+  /** Nula até a IA ler ou a administração escolher. */
+  criticidade: Criticidade | null
+  /** Vem da criticidade e da quantidade de relatos. */
+  prioridade: Prioridade | null
+  relatos: number
+  /** Quando chegou o último relato. */
+  ultimo: string
+  analise: 'esperando' | 'analisando' | 'pronta' | 'falhou'
+}
+
+export interface RelatoDoProblema {
+  numero: number
+  tela: TelaDoRelato
+  texto: string
+  versao: string
+  sistema: string
+  criadoEm: string
+  /** Nulo quando a conta foi apagada. */
+  de: { id: string; nome: string } | null
 }
 
 /** O que foi denunciado e nada além disso. */
@@ -1049,6 +1106,16 @@ export interface ApiDaAdministracao {
   denuncias(decididas: boolean): Promise<ResultadoCom<{ total: number; denuncias: DenunciaAdministrada[] }>>
   denuncia(id: string): Promise<ResultadoCom<{ denuncia: DenunciaInteira }>>
   decidir(id: string, decisao: NovaDecisao): Promise<Resultado>
+  /** Um bug por item, do mais urgente para o menos. `ia` é falso se o servidor não tem uma IA configurada. */
+  problemas(fechados: boolean, criticidade: Criticidade | null): Promise<ResultadoCom<{ total: number; problemas: ProblemaAdministrado[]; ia: boolean }>>
+  problema(numero: number): Promise<ResultadoCom<{ relatos: RelatoDoProblema[] }>>
+  /** Sem criticidade, ela continua como está. */
+  mudarProblema(numero: number, situacao: SituacaoDoProblema, criticidade: Criticidade | null): Promise<Resultado>
+  /** Passa os relatos de um problema para outro. */
+  juntarProblema(numero: number, com: number): Promise<Resultado>
+  /** Tira um relato do problema, e ele vira outro. */
+  separarRelato(numero: number): Promise<Resultado>
+  analisarProblema(numero: number): Promise<Resultado>
 }
 
 export const ACOES_DA_ADMINISTRACAO = [
@@ -1066,7 +1133,13 @@ export const ACOES_DA_ADMINISTRACAO = [
   'apagarServidor',
   'denuncias',
   'denuncia',
-  'decidir'
+  'decidir',
+  'problemas',
+  'problema',
+  'mudarProblema',
+  'juntarProblema',
+  'separarRelato',
+  'analisarProblema'
 ] as const satisfies (keyof ApiDaAdministracao)[]
 
 /** Um jogo com as imagens da loja, quando ele tem um número na Steam. */
@@ -1675,6 +1748,7 @@ export interface ApiKymera {
   protecao: ApiDaProtecao
   perfis: ApiDosPerfis
   backlog: ApiDoBacklog
+  relatos: ApiDosRelatos
   etapas: ApiDasEtapas
   pagina: ApiDaPagina
   /** Falta no celular. */
@@ -1790,6 +1864,7 @@ export const CANAIS = {
   protecao: 'protecao:pedir',
   perfis: 'perfis:pedir',
   backlog: 'backlog:pedir',
+  relatos: 'relatos:pedir',
   etapas: 'etapas:pedir',
   retro: 'retro:pedir',
   retroMudou: 'retro:mudou',

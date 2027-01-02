@@ -98,6 +98,13 @@ try {
   await conferir('administracao')
   await pagina.getByRole('radio', { name: 'Reports' }).click()
   await conferir('denuncias')
+  await pagina.getByRole('radio', { name: 'Bugs' }).click()
+  await pagina.getByRole('button', { name: /^View the bug/ }).first().click()
+  await conferir('bugs')
+  await pagina.keyboard.press('Escape')
+  await botao('Report a bug').click()
+  await conferir('relatar-bug')
+  await pagina.keyboard.press('Escape')
 
   await pagina.getByRole('complementary', { name: 'Servers' }).getByRole('button', { name: 'Add server', exact: true }).click()
   const adicionar = pagina.getByRole('dialog', { name: 'Add server' })

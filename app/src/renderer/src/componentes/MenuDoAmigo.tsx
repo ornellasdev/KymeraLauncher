@@ -1,5 +1,5 @@
 import { Ellipsis } from 'lucide-react'
-import { useContext, useState } from 'react'
+import { useContext, useState, type ReactNode } from 'react'
 import type { AmigoNaTela } from '../../../compartilhado/api'
 import { ContextoDoPerfilDoAmigo } from '../perfilDoAmigo'
 import { usePartidas } from '../usePartidas'
@@ -19,10 +19,12 @@ interface Props {
   semBotao?: boolean
   /** O menu da própria página do amigo, que não precisa abri-la. */
   noPerfil?: boolean
+  /** O que só um lugar tem, no fim do menu. */
+  children?: ReactNode
 }
 
 /** O que dá para fazer com um amigo, igual em todos os lugares em que ele aparece. */
-export function MenuDoAmigo({ amigo, aoConversar, naLinha, semBotao, noPerfil }: Props) {
+export function MenuDoAmigo({ amigo, aoConversar, naLinha, semBotao, noPerfil, children }: Props) {
   const [aberto, setAberto] = useState<'convidar' | 'desfazer' | null>(null)
   const abrirPerfil = useContext(ContextoDoPerfilDoAmigo)
   const { servidores } = useMeusServidores()
@@ -51,6 +53,7 @@ export function MenuDoAmigo({ amigo, aoConversar, naLinha, semBotao, noPerfil }:
           {t('Desfazer amizade')}
         </button>
         <OpcoesDeProtecao pessoa={amigo} />
+        {children}
       </Menu>
       {aberto === 'convidar' && (
         <DialogoConvidarAmigo amigo={amigo} servidores={meus} aoConvidar={aoConversar} aoFechar={fechar} />

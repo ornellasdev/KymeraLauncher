@@ -251,7 +251,7 @@ export async function criarServidor() {
     if (daPagina) return json(daPagina)
     const daAdministracao = administracao(
       pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), url.searchParams.get('busca'), corpo && JSON.parse(corpo),
-      url.searchParams.has('selo'), url.searchParams.has('decididas')
+      url.searchParams.has('selo'), url.searchParams.has('decididas'), url.searchParams
     )
     if (daAdministracao) return json(daAdministracao)
     const daProtecao = protecao(pedido.method, url.pathname.slice(`${PREFIXO}/eu`.length), corpo && JSON.parse(corpo))

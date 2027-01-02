@@ -23,6 +23,7 @@ Este código é público. As chaves ficam só no Supabase.
 | `EPIC_CLIENT_ID` e `EPIC_CLIENT_SECRET` | Opcionais. Ligam o login com a Epic Games. `EPIC_DEPLOYMENT_ID` só é preciso se a Epic pedir. |
 | `GGDEALS_KEY` | Opcional. Mostra o menor preço nas lojas oficiais de PC, pelo [GG.deals](https://gg.deals/api/). A chave grátis fica nas [configurações da conta](https://gg.deals/settings/) e só vale para uso não comercial. Sem ela, a página do jogo mostra só o preço da Steam. |
 | `KLIPY_KEY` | Opcional. Liga os [GIFs](#imagens-e-gifs), com uma chave grátis do [KLIPY](https://partner.klipy.com). Sem ela, o botão de GIF não aparece. |
+| `CLOUDFLARE_ACCOUNT` e `CLOUDFLARE_AI_TOKEN` | Opcionais. Ligam a IA que organiza os [relatos de bugs](#relatos-de-bugs). O número da conta e o token saem do [painel da Workers AI](https://dash.cloudflare.com/?to=/:account/ai/workers-ai), em "Use REST API". Sem eles, os relatos chegam sem criticidade e sem juntar os repetidos. |
 | `RESEND_KEY` | Opcional. Liga o login por e-mail, enviado pelo [Resend](https://resend.com). |
 | `TURNSTILE_SECRET` | Opcional. Liga a [verificação humana](#verificação-humana) no login. |
 | `EMAIL_REMETENTE` | Opcional. Vazio, vale `Kymera <entrar@kymera.ornsoft.com.br>`. |
@@ -129,6 +130,18 @@ Dá para denunciar uma mensagem de conversa ou de canal, uma análise, um perfil
 - **O que as pessoas veem:** `GET /eu/denuncias` mostra a decisão e o motivo a quem denunciou e a quem teve o conteúdo removido, que nunca fica sabendo quem denunciou. Se nada foi feito, o autor não é avisado.
 - **Contestação:** uma por decisão, de quem denunciou se o conteúdo foi mantido, ou do autor se foi removido. Ela volta à fila. O que já foi removido não volta sozinho.
 - **Prazo:** a cópia sai 180 dias depois da decisão. As do motivo `menor` não saem sozinhas. Apagar uma conta não apaga as denúncias: só tira o vínculo com ela.
+
+## Relatos de bugs
+
+`POST /eu/relatos` recebe a tela, o texto, a versão do Kymera e o sistema, até 10 por pessoa por dia. Depois de responder, o servidor pede a uma IA da [Workers AI](https://developers.cloudflare.com/workers-ai/), do Cloudflare, um título, a criticidade e o número do problema aberto que o relato repete, se houver um. Ela recebe só o texto e a tela, nunca quem escreveu. **A IA não valida, não fecha e não apaga nada:** quem confirma, corrige ou descarta é uma pessoa, no painel, em `/eu/admin/bugs`.
+
+- **Prioridade:** o peso da criticidade (crítica 8, alta 4, média 2, baixa 1) vezes a quantidade de relatos. Com 8 ou mais, é urgente; com 4, alta; com 2, média.
+- **Criticidade:** um relato igual e mais grave sobe a do problema, e nenhum a desce. A que a administração escolhe não muda mais.
+- **Limites:** um relato por vez e até 150 leituras por dia. O plano grátis dá 10.000 neurônios por dia, e cada relato gasta de 6 a 80. Sem cota, o relato espera e é lido depois, quando chega outro ou alguém abre a lista.
+- **Modelo:** fica em uma linha, em `triagem.ts`.
+- **Prazo:** um problema corrigido ou descartado sai 180 dias depois, com os relatos dele. Apagar uma conta tira o nome dos relatos dela.
+
+Em `/saude`, `"triagem":true` diz que a IA está ligada.
 
 ## Bloqueios
 

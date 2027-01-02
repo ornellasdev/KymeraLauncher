@@ -1,6 +1,6 @@
 import { House, LibraryBig, Server, ShieldCheck, UserRound, Users, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { PREFIXO_RETRO, type NovidadesNaTela } from '@app/compartilhado/api'
+import { PREFIXO_RETRO, type NovidadesNaTela, type TelaDoRelato } from '@app/compartilhado/api'
 import type { DestinoDaAjuda } from '@app/compartilhado/ajuda'
 import { Ajuda } from '@app/renderer/src/componentes/Ajuda'
 import { Backlog } from '@app/renderer/src/componentes/Backlog'
@@ -8,6 +8,7 @@ import { JogosEmComum } from '@app/renderer/src/componentes/JogosEmComum'
 import { ListaDePartidas, ProvedorDePartidas } from '@app/renderer/src/componentes/Partidas'
 import { ProvedorDoMiniPerfil } from '@app/renderer/src/componentes/MiniPerfil'
 import { ProvedorDeProtecao } from '@app/renderer/src/componentes/Protecao'
+import { ProvedorDeRelato } from '@app/renderer/src/componentes/Relatar'
 import { ContextoDoPerfilDoAmigo, usePublicarPerfil } from '@app/renderer/src/perfilDoAmigo'
 import { useAmigos } from '@app/renderer/src/useAmigos'
 import { useColecao } from '@app/renderer/src/colecao'
@@ -38,7 +39,7 @@ import { novasDoServidor } from '@app/renderer/src/componentes/Servidores'
 import { Cabecalho } from './Cabecalho'
 import { celular } from './motor/celular'
 import type { Motor } from './motor/motor'
-import { useNavegacao, type Tela } from './navegacao'
+import { useNavegacao, type Lugar, type Tela } from './navegacao'
 import { DialogoNome } from '@app/renderer/src/componentes/Entrar'
 import { DialogoAtualizacao, DialogoNovidades } from '@app/renderer/src/componentes/DialogosVersao'
 import { DialogoJuntar } from '@app/renderer/src/componentes/MinhaConta'
@@ -67,6 +68,12 @@ const ABAS: { id: Tela; nome: string; icone: LucideIcon }[] = [
   { id: 'amigos', nome: t('Amigos'), icone: Users },
   { id: 'perfil', nome: t('Perfil'), icone: UserRound }
 ]
+
+/** O nome que o relato de bug dá ao que está aberto. O que falta aqui tem o mesmo nome. */
+const TELAS_COM_OUTRO_NOME = { amigos: 'social', comuns: 'partidas', 'jogo-de-fora': 'jogo', 'perfil-do-amigo': 'perfil', servidor: 'servidores' } as const
+type Aberta = Tela | NonNullable<Lugar['aberto']>['tipo']
+const telaDoRelato = (aberta: Aberta): TelaDoRelato =>
+  aberta in TELAS_COM_OUTRO_NOME ? TELAS_COM_OUTRO_NOME[aberta as keyof typeof TELAS_COM_OUTRO_NOME] : (aberta as Exclude<Aberta, keyof typeof TELAS_COM_OUTRO_NOME>)
 
 const AVISO_MS = 6000
 /** Tempo para saber se quem ligou ainda espera, depois de a pessoa atender pela notificação. */
@@ -264,6 +271,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
     <ContextoDosAlertas value={alertas}>
     <ProvedorDoMiniPerfil conta={conta} jogos={jogos} amigos={amigos}>
     <ProvedorDeProtecao entrou aoFalhar={setErro}>
+    <ProvedorDeRelato entrou tela={telaDoRelato(aberto?.tipo ?? tela)} aoFalhar={setErro}>
     <ProvedorDaVoz
       amigos={amigos?.amigos ?? []}
       aoFalhar={setErro}
@@ -448,6 +456,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
     </ProvedorDePartidas>
     </ProvedorDaAtualizacao>
     </ProvedorDaVoz>
+    </ProvedorDeRelato>
     </ProvedorDeProtecao>
     </ProvedorDoMiniPerfil>
     </ContextoDosAlertas>

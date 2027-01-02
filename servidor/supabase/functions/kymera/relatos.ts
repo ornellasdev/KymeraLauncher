@@ -8,8 +8,8 @@ const LETRAS = 2000
 const SITUACOES = ['novo', 'confirmado', 'corrigido', 'descartado']
 /** As mesmas de `TELAS_DO_RELATO`, no aplicativo. Uma que o servidor não conhece vira `outra`. */
 const TELAS = [
-  'inicio', 'biblioteca', 'jogo', 'social', 'conversa', 'servidores', 'chamada', 'conquistas', 'saves', 'perfil',
-  'configuracoes', 'ajuda', 'administracao', 'overlay', 'outra'
+  'inicio', 'biblioteca', 'jogo', 'social', 'conversa', 'partidas', 'servidores', 'chamada', 'conquistas', 'saves', 'perfil',
+  'backlog', 'guard', 'configuracoes', 'ajuda', 'administracao', 'overlay', 'outra'
 ]
 const SEM_PROBLEMA = 'Esse problema não existe mais, ou foi juntado a outro. Atualize a lista.'
 /** O Supabase para a função depois de 150 segundos. O que sobrar fica para o próximo relato ou para quem abrir a lista. */

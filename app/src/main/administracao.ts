@@ -1,16 +1,20 @@
 import type {
   ApiDaAdministracao,
+  Criticidade,
   DenunciaAdministrada,
   DenunciaInteira,
   MembroAdministrado,
   NovaDecisao,
   PessoaAdministrada,
   Plano,
+  ProblemaAdministrado,
+  RelatoDoProblema,
   ResultadoCom,
   Resultado,
   ResumoDaPlataforma,
   ServidorAdministrado,
   SeloDeServidor,
+  SituacaoDoProblema,
   Verificacao
 } from '../compartilhado/api'
 import type { Resposta } from './conta'
@@ -101,6 +105,31 @@ export class Administracao implements ApiDaAdministracao {
 
   async decidir(id: string, decisao: NovaDecisao) {
     return semDados(await this.opcoes.pedir('PUT', `/admin/denuncias/${parte(id)}/decisao`, decisao))
+  }
+
+  async problemas(fechados: boolean, criticidade: Criticidade | null) {
+    const busca = new URLSearchParams({ ...(fechados && { fechados: '1' }), ...(criticidade && { criticidade }) })
+    return comDados(await this.opcoes.pedir<{ total: number; problemas: ProblemaAdministrado[]; ia: boolean }>('GET', `/admin/bugs?${busca}`))
+  }
+
+  async problema(numero: number) {
+    return comDados(await this.opcoes.pedir<{ relatos: RelatoDoProblema[] }>('GET', `/admin/bugs/${Number(numero)}/relatos`))
+  }
+
+  async mudarProblema(numero: number, situacao: SituacaoDoProblema, criticidade: Criticidade | null) {
+    return semDados(await this.opcoes.pedir('PUT', `/admin/bugs/${Number(numero)}/situacao`, { situacao, criticidade }))
+  }
+
+  async juntarProblema(numero: number, com: number) {
+    return semDados(await this.opcoes.pedir('PUT', `/admin/bugs/${Number(numero)}/igual`, { com }))
+  }
+
+  async separarRelato(numero: number) {
+    return semDados(await this.opcoes.pedir('DELETE', `/admin/bugs/${Number(numero)}/igual`))
+  }
+
+  async analisarProblema(numero: number) {
+    return semDados(await this.opcoes.pedir('POST', `/admin/bugs/${Number(numero)}/analise`))
   }
 
   private comRostos<D extends Pick<DenunciaAdministrada, 'de' | 'acusada'>>(denuncia: D): D {
