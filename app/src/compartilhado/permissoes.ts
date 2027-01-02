@@ -23,7 +23,9 @@ export const PERMISSOES = [
   'historico',
   'sem_modo_lento',
   'conectar',
-  'criar_eventos'
+  'criar_eventos',
+  'mencionar_todos',
+  'criar_enquetes'
 ] as const
 export type Permissao = (typeof PERMISSOES)[number]
 
@@ -87,7 +89,9 @@ export const NOMES_DAS_PERMISSOES: Record<Permissao, Explicada> = {
   historico: { nome: t('Ver mensagens antigas'), texto: t('Sem ela, a pessoa só lê o que chega depois que ela abre o canal.') },
   sem_modo_lento: { nome: t('Ignorar o modo lento'), texto: t('Enviar mensagens sem esperar.') },
   conectar: { nome: t('Entrar na voz'), texto: t('Entrar nas salas de voz.') },
-  criar_eventos: { nome: t('Criar eventos'), texto: t('Marcar partidas nos canais.') }
+  criar_eventos: { nome: t('Criar eventos'), texto: t('Marcar partidas nos canais.') },
+  mencionar_todos: { nome: t('Mencionar @everyone, @here e todos os cargos'), texto: t('Avisar todo mundo de uma vez, e chamar também os cargos fechados.') },
+  criar_enquetes: { nome: t('Criar enquetes'), texto: t('Fazer perguntas com votação nos canais.') }
 }
 
 interface Grupo {
@@ -99,7 +103,7 @@ interface Grupo {
 export const GRUPOS_DO_CARGO: Grupo[] = [
   { nome: t('Servidor'), quais: ['ver_canais', 'gerenciar_canais', 'gerenciar_cargos', 'ver_registro', 'gerenciar_servidor'] },
   { nome: t('Membros'), quais: ['criar_convite', 'mudar_apelido', 'gerenciar_apelidos', 'expulsar', 'banir', 'castigar'] },
-  { nome: t('Canais de texto'), quais: ['enviar', 'anexar', 'reagir', 'gerenciar_mensagens', 'fixar', 'historico', 'sem_modo_lento'] },
+  { nome: t('Canais de texto'), quais: ['enviar', 'anexar', 'reagir', 'gerenciar_mensagens', 'fixar', 'historico', 'sem_modo_lento', 'mencionar_todos', 'criar_enquetes'] },
   { nome: t('Voz e eventos'), quais: ['conectar', 'criar_eventos'] },
   { nome: t('Avançadas'), quais: ['administrador'] }
 ]
@@ -116,5 +120,7 @@ export const permissoesDoCanal = (tipo: CanalNaTela['tipo']): Permissao[] => [
   'fixar',
   'historico',
   'sem_modo_lento',
+  'mencionar_todos',
+  'criar_enquetes',
   'criar_eventos'
 ]

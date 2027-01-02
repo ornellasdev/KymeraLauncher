@@ -186,7 +186,19 @@ function Pedido({ pessoa, texto, children }: { pessoa: PessoaNaTela; texto: stri
 }
 
 /** Quantas mensagens a pessoa ainda não leu, junto com os pedidos de amizade que esperam por ela. */
-export function Novas({ quantas, pedidos = 0 }: { quantas: number; pedidos?: number }) {
+export function Novas({ quantas, pedidos = 0, mencoes = 0 }: { quantas: number; pedidos?: number; mencoes?: number }) {
+  // Ser chamado pelo nome importa mais do que o resto da conversa.
+  if (mencoes > 0) {
+    return (
+      <span className="novas chamaram">
+        <span aria-hidden>@{mencoes > 99 ? '99+' : mencoes}</span>
+        <span className="so-leitor">
+          {contar(mencoes, t('menção a você'), t('menções a você'))}
+          {quantas > 0 && `, ${contar(quantas, t('mensagem nova'), t('mensagens novas'))}`}
+        </span>
+      </span>
+    )
+  }
   const total = quantas + pedidos
   if (total === 0) return null
   return (

@@ -177,7 +177,7 @@ O banco guarda, de cada conta: nome, foto, descrição, redes sociais e quem as 
 
 ## Conversas
 
-Só amigos aceitos trocam mensagens, com até 2.000 letras cada e 60 por minuto por pessoa. O banco guarda o texto, quem enviou, a hora e a última mensagem que cada um leu. O texto não é cifrado de ponta a ponta. Quem escreveu pode apagar, e a mensagem some para os dois. Desfazer a amizade esconde a conversa, e apagar uma das contas apaga a conversa inteira. Ao juntar contas, as conversas vêm junto.
+Só amigos aceitos trocam mensagens, com até 2.000 letras cada e 60 por minuto por pessoa. O banco guarda o texto, quem enviou, a hora e a última mensagem que cada um leu. O texto não é cifrado de ponta a ponta. Quem escreveu pode apagar, e a mensagem some para os dois. Também pode editar o texto, com `PUT /eu/mensagens/:id`: a mensagem ganha “(editada)”, o texto antigo não fica guardado, e ninguém recebe outro aviso. `resposta`, ao enviar, leva o número da mensagem respondida, da mesma conversa. Desfazer a amizade esconde a conversa, e apagar uma das contas apaga a conversa inteira. Ao juntar contas, as conversas vêm junto.
 
 Nas conversas e nos canais, cada pessoa pode pôr até 20 emojis diferentes em uma mensagem, e quem lê a mensagem vê quem reagiu.
 
@@ -223,6 +223,16 @@ Toda sala de voz também tem um chat, com as mesmas regras dos canais de texto. 
 - **Silenciar:** só para si. As mensagens continuam chegando, sem contar como novas.
 
 `GET /eu/servidores/:id/membros` mostra os cargos, o apelido, a situação e o jogo de cada membro, pelas mesmas regras dos amigos: quem está invisível aparece offline, e quem esconde o jogo não o mostra.
+
+### Menções, respostas e enquetes
+
+- **Editar e responder:** como nas conversas, com `PUT /eu/canais/:id/mensagens/:mensagem`. Responder chama quem escreveu a mensagem, se `avisar` não for falso.
+- **Mencionar:** o texto guarda `<@id>` para uma pessoa e `<@&número>` para um cargo, e o aplicativo mostra os nomes. Um cargo só pode ser chamado por todos se for `mencionavel`. @everyone, @here e os outros cargos pedem a permissão `mencionar_todos`: nos servidores novos todos a têm, como no Discord, e nos criados antes da 0.59.0, só quem a receber. @here chama só quem está online.
+- **Quem é chamado:** só quem vê o canal e não bloqueou quem escreveu. Fica na tabela `mencoes`, que conta o número no canal. Editar uma mensagem muda quem ela cita, e não avisa de novo.
+- **Aviso:** no celular com o aplicativo fechado, o Firebase recebe só o tipo `mencao`, e o texto vem de `GET /eu/mencoes`. Um canal silenciado não avisa.
+- **Silenciar menções:** `PUT /eu/servidores/:id/avisos` guarda se a pessoa não quer ser chamada por @everyone e @here (`semTodos`) ou pelos cargos dela (`semCargos`) naquele servidor. Quem a chama pelo nome continua avisando.
+- **Apagar várias:** `POST /eu/canais/:id/mensagens/apagar`, até 100, para quem tem `gerenciar_mensagens`. O registro de auditoria guarda só quantas foram.
+- **Enquetes:** só nos canais, com a permissão `criar_enquetes`. De 2 a 10 respostas, de 1 hora a 14 dias. Quem lê o canal vê quem votou em cada uma. Quem fez a enquete pode acabar com ela antes da hora, e ninguém edita a pergunta.
 
 ### Cargos e permissões
 

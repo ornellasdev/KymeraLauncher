@@ -2,7 +2,21 @@ import { createHmac, randomUUID } from 'node:crypto'
 import { Hono } from 'hono'
 import type { Banco } from './banco.ts'
 import { lerFoto, limpar, limparTexto, sortearCodigo, type Variaveis } from './contas.ts'
-import { canalDaPessoa, IMAGEM_PERDIDA, lerMensagem, lerReacao, NUMERO, RECUSAS_DAS_REACOES, UUID, type Aviso, type Campainha } from './conversas.ts'
+import {
+  canalDaPessoa,
+  IMAGEM_PERDIDA,
+  lerEdicao,
+  lerMensagem,
+  lerReacao,
+  lerResposta,
+  MENSAGEM_VAZIA,
+  NUMERO,
+  RECUSAS_DAS_REACOES,
+  UUID,
+  type Aviso,
+  type Campainha
+} from './conversas.ts'
+import { acordarPessoas, type Despertador } from './despertador.ts'
 import type { Album } from './imagens.ts'
 import type { Faxina } from './voz.ts'
 
@@ -17,6 +31,12 @@ const MOTIVO_MAXIMO = 300
 const HORAS_APAGADAS = 7 * 24
 const MINUTOS_DE_CASTIGO = 28 * 24 * 60
 const LENTO_MAXIMO = 6 * 60 * 60
+/** Como no Discord: até 100 mensagens apagadas de uma vez, e enquetes de até duas semanas. */
+const APAGADAS_DE_UMA_VEZ = 100
+const LETRAS_NA_PERGUNTA = 300
+const LETRAS_NA_OPCAO = 55
+const OPCOES_NA_ENQUETE = 10
+const HORAS_DA_ENQUETE = 14 * 24
 /** O ícone é do tamanho das fotos das pessoas, e o banner tem 960 por 540 pixels. */
 const BYTES_DAS_IMAGENS = { icone: 80 * 1024, banner: 200 * 1024 }
 const COR = /^#[0-9a-f]{6}$/
@@ -49,15 +69,19 @@ const RECUSAS: Record<string, string> = {
   limite: 'Você enviou mensagens demais. Espere um minuto.',
   muitas_fixadas: 'O canal já tem 50 mensagens fixadas, que é o limite. Solte alguma.',
   imagem: IMAGEM_PERDIDA,
+  vazia: MENSAGEM_VAZIA,
+  enquete: 'Uma enquete não pode ser editada. Apague e faça outra.',
+  enquete_acabou: 'Essa enquete já acabou.',
+  nao_faz_enquete: 'Você não tem permissão para fazer enquetes nesse canal.',
   ...RECUSAS_DAS_REACOES
 }
 const SEM_ACESSO = 'Esse servidor não existe mais, ou você não está nele.'
 
 /** O que mudou, para cada aplicativo decidir o que buscar. O texto das mensagens nunca vai no aviso. */
 type Novidade =
-  | { tipo: 'mensagem'; canal: number; id: number; de: string }
+  | { tipo: 'mensagem'; canal: number; id: number; de: string; mencoes?: string[] }
   | { tipo: 'apagada'; canal: number }
-  /** Uma reação, ou uma mensagem fixada. */
+  /** Uma reação, um voto, ou uma mensagem fixada ou editada. */
   | { tipo: 'mudou'; canal: number }
   | { tipo: 'servidor' }
 
@@ -80,13 +104,28 @@ export const avisosDoCanal = (segredo: string, { canal, servidor, giro, privado 
     ? createHmac('sha256', segredo).update(`canal:${canal}:${giro}`).digest('base64url')
     : canalDoServidor(segredo, servidor, giro)
 
+/** A enquete de uma mensagem, `undefined` se não houver uma ou `null` se ela não servir. */
+function lerEnquete(corpo: any): { opcoes: { texto: string; emoji: string | null }[]; varias: boolean; horas: number } | null | undefined {
+  const { enquete } = corpo ?? {}
+  if (enquete === undefined || enquete === null) return undefined
+  const { opcoes, varias, horas } = enquete
+  if (!Array.isArray(opcoes) || opcoes.length < 2 || opcoes.length > OPCOES_NA_ENQUETE) return null
+  if (!Number.isInteger(horas) || horas < 1 || horas > HORAS_DA_ENQUETE) return null
+  const lidas = opcoes.map((o) => ({
+    texto: limpar(o?.texto, LETRAS_NA_OPCAO),
+    emoji: lerReacao({ emoji: o?.emoji })?.p_emoji ?? null
+  }))
+  return lidas.every((o) => o.texto) ? { opcoes: lidas, varias: varias === true, horas } : null
+}
+
 /** Servidores com canais. Todas as rotas valem para quem está na sessão. */
-export function rotasDeServidores({ banco, segredo, enderecoPublico, campainha, voz, album }: {
+export function rotasDeServidores({ banco, segredo, enderecoPublico, campainha, despertador, voz, album }: {
   banco: Banco
   segredo: string
   /** Endereço em que a internet vê este servidor, sem barra no fim. */
   enderecoPublico: string
   campainha: Campainha | null
+  despertador: Despertador | null
   voz: { faxina: Faxina; disponivel: boolean }
   album: Album
 }) {
@@ -348,7 +387,9 @@ export function rotasDeServidores({ banco, segredo, enderecoPublico, campainha, 
       p_nome: nome,
       p_cor: corpo.cor,
       p_permissoes: corpo.permissoes,
-      p_separado: corpo.separado === true
+      p_separado: corpo.separado === true,
+      // Falta nos aplicativos até a 0.58.0, e o cargo fica como estava.
+      p_mencionavel: typeof corpo.mencionavel === 'boolean' ? corpo.mencionavel : null
     }))
   })
 
@@ -537,15 +578,41 @@ export function rotasDeServidores({ banco, segredo, enderecoPublico, campainha, 
     return c.json({ ok: true })
   })
 
+  /** As menções que a pessoa não quer receber neste servidor. Vale em todos os aparelhos dela. */
+  app.put('/servidores/:id/avisos', async (c) => {
+    const corpo: any = await c.req.json().catch(() => null)
+    const eu = (await c.get('conta')()).id
+    const pedido = { p_eu: eu, p_servidor: c.req.param('id'), p_todos: corpo?.semTodos === true, p_cargos: corpo?.semCargos === true }
+    if (!(await banco('silenciar_mencoes', pedido))) return c.json({ erro: RECUSAS.servidor }, 404)
+    await avisarPessoa(eu)
+    return c.json({ ok: true })
+  })
+
   app.post('/canais/:canal/mensagens', async (c) => {
-    const mensagem = lerMensagem(await c.req.json().catch(() => null))
+    const corpo: any = await c.req.json().catch(() => null)
+    const mensagem = lerMensagem(corpo)
     if ('erro' in mensagem) return c.json(mensagem, 400)
+    const enquete = lerEnquete(corpo)
+    const soTexto = mensagem.p_imagens.length === 0 && !mensagem.p_gif && mensagem.p_texto !== ''
+    if (enquete === null || (enquete && (!soTexto || [...mensagem.p_texto].length > LETRAS_NA_PERGUNTA))) {
+      return c.json({ erro: 'Confira a pergunta e as respostas da enquete.' }, 400)
+    }
     const eu = (await c.get('conta')()).id
     const onde = c.req.param('canal')
-    const { id, servidor, giro, privado, recusa } = await banco('enviar_no_canal', { p_eu: eu, p_canal: onde, ...mensagem })
+    const { id, servidor, giro, privado, mencoes, acordar, recusa } = await banco('enviar_no_canal', {
+      p_eu: eu,
+      p_canal: onde,
+      ...mensagem,
+      p_resposta: lerResposta(corpo),
+      p_ao_respondido: corpo.avisar !== false,
+      p_enquete: enquete ?? null
+    })
     if (recusa) return c.json({ erro: RECUSAS[recusa] }, 400)
     const lugar = { canal: Number(onde), servidor, giro, privado }
-    await avisarNoCanal(lugar, { tipo: 'mensagem', canal: lugar.canal, id, de: eu })
+    await Promise.all([
+      avisarNoCanal(lugar, { tipo: 'mensagem', canal: lugar.canal, id, de: eu, ...(mencoes.length > 0 && { mencoes }) }),
+      acordarPessoas(banco, despertador, acordar, 'mencao')
+    ])
     return c.json({ id })
   })
 
@@ -574,6 +641,56 @@ export function rotasDeServidores({ banco, segredo, enderecoPublico, campainha, 
     await avisarNoCanal(lugar, { tipo: 'mudou', canal: lugar.canal })
     return c.json({ ok: true })
   })
+
+  /** O texto novo. Só quem escreveu edita. */
+  app.put('/canais/:canal/mensagens/:id', async (c) => {
+    const texto = lerEdicao(await c.req.json().catch(() => null))
+    const id = c.req.param('id')
+    if (texto === null || !NUMERO.test(id)) return c.json({ erro: MENSAGEM_VAZIA }, 400)
+    const { recusa, ...lugar } = await banco('editar_no_canal', { p_eu: (await c.get('conta')()).id, p_id: id, p_texto: texto })
+    if (recusa) return c.json({ erro: RECUSAS[recusa] }, 400)
+    await avisarNoCanal(lugar, { tipo: 'mudou', canal: lugar.canal })
+    return c.json({ ok: true })
+  })
+
+  app.post('/canais/:canal/mensagens/apagar', async (c) => {
+    const corpo: any = await c.req.json().catch(() => null)
+    if (!numeros(corpo?.ids) || corpo.ids.length === 0 || corpo.ids.length > APAGADAS_DE_UMA_VEZ) return c.json({ erro: 'Pedido inválido.' }, 400)
+    const pedido = { p_eu: (await c.get('conta')()).id, p_canal: c.req.param('canal'), p_ids: corpo.ids }
+    const { recusa, quantas, ...lugar } = await banco('apagar_varias', pedido)
+    if (recusa) return c.json({ erro: RECUSAS[recusa] }, recusa === 'permissao' ? 403 : 400)
+    if (quantas > 0) await Promise.all([avisarNoCanal(lugar, { tipo: 'apagada', canal: lugar.canal }), album.faxina()])
+    return c.json({ quantas })
+  })
+
+  /** Recebe todas as opções em que a pessoa vota. Sem nenhuma, tira o voto. */
+  app.put('/canais/:canal/mensagens/:id/voto', async (c) => {
+    const corpo: any = await c.req.json().catch(() => null)
+    const id = c.req.param('id')
+    if (!NUMERO.test(id) || !numeros(corpo?.opcoes) || corpo.opcoes.length > OPCOES_NA_ENQUETE) return c.json({ erro: 'Pedido inválido.' }, 400)
+    const { recusa, ...lugar } = await banco('votar', { p_eu: (await c.get('conta')()).id, p_id: id, p_opcoes: corpo.opcoes.map((n: number) => Math.min(n, OPCOES_NA_ENQUETE)) })
+    if (recusa) return c.json({ erro: RECUSAS[recusa] }, 400)
+    await avisarNoCanal(lugar, { tipo: 'mudou', canal: lugar.canal })
+    return c.json({ ok: true })
+  })
+
+  app.get('/canais/:canal/mensagens/:id/votos/:opcao{[0-9]}', async (c) => {
+    const { id, opcao } = c.req.param()
+    const pessoas = NUMERO.test(id) && (await banco('ver_votos', { p_eu: (await c.get('conta')()).id, p_id: id, p_opcao: Number(opcao) }))
+    return pessoas ? c.json({ pessoas }) : c.json({ erro: RECUSAS.mensagem }, 404)
+  })
+
+  app.put('/canais/:canal/mensagens/:id/encerrada', async (c) => {
+    const id = c.req.param('id')
+    if (!NUMERO.test(id)) return c.json({ erro: 'Pedido inválido.' }, 400)
+    const { recusa, ...lugar } = await banco('encerrar_enquete', { p_eu: (await c.get('conta')()).id, p_id: id })
+    if (recusa) return c.json({ erro: RECUSAS[recusa] }, recusa === 'permissao' ? 403 : 400)
+    await avisarNoCanal(lugar, { tipo: 'mudou', canal: lugar.canal })
+    return c.json({ ok: true })
+  })
+
+  /** As mensagens não lidas que chamaram a pessoa, para as notificações. */
+  app.get('/mencoes', async (c) => c.json({ mencoes: await banco('ver_mencoes', { p_eu: (await c.get('conta')()).id }) }))
 
   app.delete('/canais/:canal/mensagens/:id', async (c) => {
     const id = c.req.param('id')

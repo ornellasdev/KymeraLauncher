@@ -176,6 +176,7 @@ try {
   const mensagem = () => /Bia(?! ligando)/.test(notificacoes())
   avisar(5)
   await ate('a notificação da Bia', () => mensagem())
+  await ate('a menção do Caio', () => notificacoes().includes('Caio em #geral'))
   await ate('a ligação da Bia', () => notificacoes().includes('Bia ligando'))
   await ate('o pedido de amizade', () => notificacoes().includes('Pedido de amizade'))
   await ate('o login à espera do Kymera Guard', () => notificacoes().includes('Kymera Guard'))

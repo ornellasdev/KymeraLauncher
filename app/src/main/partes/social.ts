@@ -35,7 +35,7 @@ import { Partidas } from '../partidas'
 import { PerfisDosAmigos } from '../perfis'
 import { Protecao } from '../protecao'
 import { Relatos } from '../relatos'
-import { Servidores } from '../servidores'
+import { Servidores, type Mencao } from '../servidores'
 import { Spotify } from '../spotify'
 import { Voz } from '../voz'
 import { arquivoDe, atenderAcoes, buscar, PREFIXO_STEAM, type Partes } from './comum'
@@ -114,6 +114,7 @@ export class Social {
       pedir,
       aoMudar: (lista) => enviar(CANAIS.servidoresMudaram, lista),
       aoMudarCanal: (canal) => enviar(CANAIS.canalMudou, canal),
+      aoMencionar: (mencao) => this.avisarMencao(mencao),
       seguir: (canais) => this.conversas.seguir(canais),
       voz: this.voz,
       foto,
@@ -198,6 +199,7 @@ export class Social {
     )
     atender(CANAIS.marcarLida, (_, amigo: unknown, ate: unknown) => conversas.marcarLida(String(amigo), Number(ate)))
     atender(CANAIS.apagarMensagem, (_, id: unknown) => conversas.apagar(Number(id)))
+    atender(CANAIS.editarMensagem, (_, id: unknown, texto: unknown) => conversas.editar(Number(id), String(texto)))
     atender(CANAIS.reagirNaConversa, (_, id: unknown, emoji: unknown, por: unknown) =>
       conversas.reagir(Number(id), String(emoji), por === true)
     )
@@ -263,11 +265,22 @@ export class Social {
         this.partes.overlay
       )
     }
+    this.notificar(nome, resumir(ultima), () => enviar(CANAIS.abrirConversa, amigo))
+  }
+
+  private avisarMencao(mencao: Mencao): void {
+    if (janelaPrincipal()?.isFocused() || !Notification.isSupported()) return
+    const { nome, servidor, canal, nomeDoCanal, nomeDoServidor } = mencao
+    const titulo = t('{nome} em #{canal}, {servidor}', { nome, canal: nomeDoCanal, servidor: nomeDoServidor })
+    this.notificar(titulo, resumir(mencao), () => enviar(CANAIS.abrirCanal, { servidor, canal }))
+  }
+
+  private notificar(titulo: string, texto: string, aoAbrir: () => void): void {
     this.aviso?.close()
-    this.aviso = new Notification({ title: nome, body: resumir(ultima).slice(0, LETRAS_NO_AVISO) })
+    this.aviso = new Notification({ title: titulo, body: texto.slice(0, LETRAS_NO_AVISO) })
     this.aviso.on('click', () => {
       mostrarKymera()
-      enviar(CANAIS.abrirConversa, amigo)
+      aoAbrir()
     })
     this.aviso.show()
   }

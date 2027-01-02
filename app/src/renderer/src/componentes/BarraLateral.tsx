@@ -1,7 +1,7 @@
 import { CircleHelp, MessageSquareMore, Plus, Settings } from 'lucide-react'
 import type { ServidorNaTela } from '../../../compartilhado/api'
 import { Novas } from './ListaAmigos'
-import { novasDoServidor, SimboloDoServidor } from './Servidores'
+import { mencoesDoServidor, novasDoServidor, SimboloDoServidor } from './Servidores'
 import { t } from '../../../compartilhado/idioma'
 
 interface Props {
@@ -46,7 +46,7 @@ export function BarraLateral(props: Props) {
           >
             <SimboloDoServidor servidor={s} />
             <span className="so-leitor">{s.nome}</span>
-            <Novas quantas={novasDoServidor(s)} />
+            <Novas quantas={novasDoServidor(s)} mencoes={mencoesDoServidor(s)} />
           </button>
         ))}
       </div>

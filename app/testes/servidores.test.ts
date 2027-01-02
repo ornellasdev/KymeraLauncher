@@ -55,6 +55,28 @@ describe('servidores', () => {
     expect(aoMudar.mock.lastCall?.[0][0]).not.toHaveProperty('avisos')
   })
 
+  it('conta e avisa as menções, menos em um canal silenciado', async () => {
+    const mencao = { id: 11, canal: 1, nomeDoCanal: 'geral', servidor: 'galera', nomeDoServidor: 'Galera', nome: 'Bia', texto: '@Ana' }
+    const aoMencionar = vi.fn()
+    const buscar: typeof pedir = vi.fn(async (metodo, caminho, corpo) => (caminho === '/mencoes' ? { ok: true, dados: { mencoes: [mencao] } } : pedir(metodo, caminho, corpo)))
+    const servidores = new Servidores({ pedir: buscar, aoMudar, aoMudarCanal, aoMencionar, seguir, foto: (id) => id, capa: (jogo) => jogo })
+    servidores.ligar(true)
+    await esperar()
+    servidores.ouvir({ tipo: 'mensagem', canal: 1, id: 11, de: 'bia', mencoes: ['ana', 'caio'] })
+    servidores.ouvir({ tipo: 'mensagem', canal: 1, id: 12, de: 'bia', mencoes: ['caio'] })
+    await esperar()
+    expect(aoMudar.mock.lastCall?.[0][0].canais[0]).toMatchObject({ novas: 2, mencoes: 1 })
+    expect(aoMencionar.mock.calls).toEqual([[mencao]])
+    await servidores.marcarCanalLido(1, 12)
+    expect(aoMudar.mock.lastCall?.[0][0].canais[0]).toMatchObject({ novas: 0, mencoes: 0 })
+    lista = [{ ...galera(), canais: [{ id: 1, tipo: 'texto', nome: 'geral', novas: 0, ultima: 12, silenciado: true }] }]
+    servidores.ouvir({ tipo: 'servidor' })
+    await esperar()
+    servidores.ouvir({ tipo: 'mensagem', canal: 1, id: 13, de: 'bia', mencoes: ['ana'] })
+    await esperar()
+    expect(aoMencionar).toHaveBeenCalledTimes(1)
+  })
+
   it('zera a contagem ao ler até o fim, aqui ou em outro aparelho', async () => {
     lista = [galera(3)]
     const servidores = await criar()

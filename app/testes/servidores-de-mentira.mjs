@@ -1,6 +1,6 @@
-const TODAS = 2 ** 21 - 1
-/** Ver, convidar, mudar o apelido, enviar, anexar, reagir, ler o que passou, entrar na voz e criar eventos. */
-const DE_TODOS = [1, 6, 7, 12, 13, 14, 17, 19, 20].reduce((soma, bit) => soma + 2 ** bit, 0)
+const TODAS = 2 ** 23 - 1
+/** Ver, convidar, mudar o apelido, enviar, anexar, reagir, ler o que passou, entrar na voz, criar eventos, chamar todo mundo e fazer enquetes. */
+const DE_TODOS = [1, 6, 7, 12, 13, 14, 17, 19, 20, 21, 22].reduce((soma, bit) => soma + 2 ** bit, 0)
 const VER_CANAIS = 2
 const pessoa = (id, nome, papel, cargos = []) => ({ id, nome, conta: nome, apelido: null, avatar: null, papel, cargos, entrouEm: '2026-01-01T00:00:00.000Z', castigoAte: null })
 
@@ -17,6 +17,14 @@ export function reagir(mensagem, { emoji, por }) {
   mensagem.reacoes = nova.quantas > 0 ? [...outras, nova] : outras
 }
 
+/** O que uma resposta mostra da mensagem respondida. */
+export function resumir(mensagens, id) {
+  const original = mensagens.find((m) => m.id === id)
+  if (!original) return { id }
+  const { minha, texto, autor, gif, imagens } = original
+  return { id, minha, texto: texto.slice(0, 200), ...(autor && { autor }), ...((gif || imagens) && { anexo: gif ? 'gif' : 'imagem' }) }
+}
+
 /** Imita os servidores com canais. A Ana é dona do que cria e membro da Taverna, que entra por convite. */
 export function criarServidores(ana, anexos, bloqueou = () => false) {
   /** O aparelho do Caio. Sem ele, as chamadas ficam desligadas. */
@@ -30,7 +38,7 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
   const servidores = []
   let proximo = 1
   const novoCanal = (nome, mensagens = []) => ({ id: proximo++, tipo: 'texto', nome, mensagens, lida: 0, topico: '', lento: 0, regras: [] })
-  const deTodos = (permissoes = DE_TODOS) => ({ id: 900 + proximo++ * 100, nome: 'todos', cor: null, permissoes, separado: false, todos: true })
+  const deTodos = (permissoes = DE_TODOS) => ({ id: 900 + proximo++ * 100, nome: 'todos', cor: null, permissoes, separado: false, todos: true, mencionavel: false })
   /** As imagens enviadas, pelo id do endereço. */
   const imagens = new Map()
   const registrar = (servidor, acao, mais = {}) => servidor.registro.unshift({ id: proximo++, acao, em: new Date().toISOString(), motivo: '', quem: { id: ana, nome: 'Ana', avatar: null }, pessoa: null, dados: {}, ...mais })
@@ -59,7 +67,7 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
     const mensagens = [
       { ...mensagem(bia, 'Bem-vinda!'), fixada: true },
       mensagem(bia, 'Hoje tem farol às 21h.'),
-      { ...mensagem(caio, 'Vou levar a lanterna.'), reacoes: [{ emoji: '🔥', quantas: 2, minha: false, nomes: ['Bia', 'Duda'] }] }
+      { ...mensagem(caio, `Vou levar a lanterna. <@${ana}>, chame os <@&901>!`), mencionado: true, responde: proximo - 2, reacoes: [{ emoji: '🔥', quantas: 2, minha: false, nomes: ['Bia', 'Duda'] }] }
     ]
     servidores.push({
       id: 'taverna',
@@ -70,10 +78,10 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
       convite: 'TAVE2345',
       links: [],
       cargos: [
-        { id: 901, nome: 'Faroleiros', cor: '#e67e22', permissoes: DE_TODOS, separado: true, todos: false },
-        { id: 902, nome: 'Veteranos', cor: '#3498db', permissoes: DE_TODOS, separado: false, todos: false },
+        { id: 901, nome: 'Faroleiros', cor: '#e67e22', permissoes: DE_TODOS, separado: true, todos: false, mencionavel: true },
+        { id: 902, nome: 'Veteranos', cor: '#3498db', permissoes: DE_TODOS, separado: false, todos: false, mencionavel: false },
         // Como em um servidor de antes dos cargos, em que os membros não convidam.
-        deTodos(DE_TODOS - 2 ** 6)
+        deTodos(DE_TODOS - 2 ** 6 - 2 ** 21)
       ],
       registro: [],
       banidos: [],
@@ -86,6 +94,10 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
     })
     return { id: 'taverna' }
   }
+  const citados = ({ membros, cargos }) => ({
+    pessoas: Object.fromEntries(membros.map((m) => [m.id, m.apelido ?? m.nome])),
+    cargos: Object.fromEntries(cargos.map((c) => [c.id, { nome: c.nome, cor: c.cor }]))
+  })
   const posicoes = ({ cargos }) => cargos.map((c, i) => ({ ...c, posicao: cargos.length - 1 - i }))
   const podeNo = (servidor) => (servidor.membros.find((m) => m.id === ana).papel === 'dono' ? TODAS : servidor.cargos.at(-1).permissoes)
   const naLista = (servidor) => (({ id, nome, selo = null, simbolo, cor, icone = null, banner = null, membros, canais }) => ({
@@ -100,12 +112,15 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
     permissoes: podeNo(servidor),
     altura: membros.find((m) => m.id === ana).papel === 'dono' ? 2 ** 31 - 1 : 0,
     castigoAte: null,
+    semTodos: servidor.semTodos === true,
+    semCargos: servidor.semCargos === true,
     canais: canais.map(({ mensagens, lida, regras, ...canal }) => ({
       ...canal,
       permissoes: podeNo(servidor),
       privado: regras.some((r) => r.cargo === servidor.cargos.at(-1).id && r.nega & VER_CANAIS),
       ...(canal.tipo === 'voz' && { pessoas: sala, quando }),
       novas: mensagens.filter((m) => !m.minha && m.id > lida).length,
+      mencoes: mensagens.filter((m) => m.mencionado && m.id > lida).length,
       ultima: mensagens.at(-1)?.id ?? 0
     }))
   }))(servidor)
@@ -142,7 +157,7 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
 
   /** Devolve a resposta, ou nada se o caminho não for dos servidores. */
   const responder = (metodo, caminho, corpo, texto) => {
-    const [area, id, parte, item, mudanca] = caminho.split('/').slice(1)
+    const [area, id, parte, item, mudanca, numero] = caminho.split('/').slice(1)
     if (area === 'voz') return voz(metodo, id, corpo)
     if (area === 'convites' && metodo === 'GET') return espiar(id)
     if (area === 'convites') return corpo.convite === 'TAVE2345' ? entrar() : SEM_CONVITE
@@ -158,6 +173,7 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
         registrar(servidor, 'servidor_mudou', { dados: { mudou: { nome: [servidor.nome, corpo.nome] } } })
         Object.assign(servidor, corpo)
       }
+      if (parte === 'avisos') Object.assign(servidor, corpo)
       if (parte === 'icone' || parte === 'banner') {
         const imagem = `${id}-${parte}-${proximo++}`
         if (corpo.imagem) imagens.set(imagem, Buffer.from(corpo.imagem, 'base64'))
@@ -179,7 +195,7 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
       if (parte === 'cargos') {
         const cargo = servidor.cargos.find((c) => c.id === Number(item))
         if (metodo === 'POST') {
-          const novo = { id: proximo++, nome: corpo.nome, cor: null, permissoes: 0, separado: false, todos: false }
+          const novo = { id: proximo++, nome: corpo.nome, cor: null, permissoes: 0, separado: false, todos: false, mencionavel: false }
           servidor.cargos.splice(-1, 0, novo)
           registrar(servidor, 'cargo_criado', { dados: { cargo: corpo.nome } })
           return { id: novo.id }
@@ -224,6 +240,16 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
       }
       return { ok: true }
     }
+    if (area === 'mencoes') {
+      const mencoes = servidores.flatMap((s) =>
+        s.canais.flatMap((c) =>
+          c.mensagens
+            .filter((m) => m.mencionado && m.id > c.lida)
+            .map((m) => ({ id: m.id, canal: c.id, nomeDoCanal: c.nome, servidor: s.id, nomeDoServidor: s.nome, nome: m.autor.nome, texto: m.texto.replaceAll(`<@${ana}>`, '@Ana') }))
+        )
+      )
+      return { mencoes }
+    }
     if (area !== 'canais') return undefined
     const servidor = servidores.find((s) => s.canais.some((c) => c.id === Number(id)))
     const canal = servidor.canais.find((c) => c.id === Number(id))
@@ -237,13 +263,52 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
     else if (parte === 'busca') return { mensagens: canal.mensagens.filter((m) => m.texto.toLowerCase().includes(texto.toLowerCase())) }
     else if (mudanca === 'fixada') daLista.fixada = corpo.fixada
     else if (mudanca === 'reacao') reagir(daLista, corpo)
+    else if (mudanca === 'voto') {
+      const { enquete } = daLista
+      const votava = enquete.opcoes.some((o) => o.minha)
+      enquete.opcoes.forEach((o, i) => {
+        o.votos += Number(corpo.opcoes.includes(i)) - Number(o.minha)
+        o.minha = corpo.opcoes.includes(i)
+      })
+      enquete.pessoas += Number(corpo.opcoes.length > 0) - Number(votava)
+    } else if (mudanca === 'votos') {
+      const { votos, minha } = daLista.enquete.opcoes[Number(numero)]
+      return { pessoas: [...(minha ? [eu] : []), caio, duda].slice(0, votos).map(({ id, nome }) => ({ id, nome, avatar: null })) }
+    } else if (mudanca === 'encerrada') Object.assign(daLista.enquete, { acabou: true, acabaEm: new Date().toISOString() })
+    else if (item === 'apagar') {
+      canal.mensagens = canal.mensagens.filter((m) => !corpo.ids.includes(m.id))
+      registrar(servidor, 'mensagens_apagadas', { dados: { canal: canal.nome, quantas: corpo.ids.length } })
+    }
     else if (parte === 'mensagens') {
       if (metodo === 'GET') {
-        return { mensagens: canal.mensagens.map((m) => (bloqueou(m.autor.id) ? { ...m, bloqueada: true } : m)) }
+        return {
+          mensagens: canal.mensagens.map(({ responde, ...m }) => ({
+            ...m,
+            citados: citados(servidor),
+            ...(responde && { resposta: resumir(canal.mensagens, responde) }),
+            ...(bloqueou(m.autor.id) && { bloqueada: true })
+          }))
+        }
       }
       if (metodo === 'DELETE') canal.mensagens = canal.mensagens.filter((m) => m.id !== Number(item))
+      else if (metodo === 'PUT') Object.assign(daLista, { texto: corpo.texto, editadaEm: new Date().toISOString() })
       else {
-        canal.mensagens.push({ ...mensagem(eu, corpo.texto), ...anexos?.ler(corpo) })
+        const { texto, resposta, avisar: _, enquete, ...resto } = corpo
+        canal.mensagens.push({
+          ...mensagem(eu, texto),
+          aTodos: /@(everyone|here)/.test(texto),
+          ...(resposta && { responde: resposta }),
+          ...(enquete && {
+            enquete: {
+              varias: enquete.varias,
+              acabaEm: new Date(Date.now() + enquete.horas * 3_600_000).toISOString(),
+              acabou: false,
+              pessoas: 0,
+              opcoes: enquete.opcoes.map((o) => ({ ...o, votos: 0, minha: false }))
+            }
+          }),
+          ...anexos?.ler(resto)
+        })
         return { id: canal.mensagens.at(-1).id }
       }
     } else if (metodo === 'PUT') Object.assign(canal, corpo)

@@ -6,7 +6,7 @@ import android.os.Bundle;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-/** Mostra a notificação de uma conversa, de uma ligação, de um pedido de amizade e de um login de mentira, com um projeto do Firebase que não existe. */
+/** Mostra a notificação de uma conversa, de uma menção, de uma ligação, de um pedido de amizade e de um login de mentira, com um projeto do Firebase que não existe. */
 public class TesteDeAvisos extends Instrumentation {
 
     private long id;
@@ -40,6 +40,18 @@ public class TesteDeAvisos extends Instrumentation {
             JSONObject bia = new JSONObject().put("id", "bia").put("nome", "Bia ligando");
             JSONObject chamada = new JSONObject().put("amigo", "bia").put("pessoas", new JSONArray().put(bia));
             avisos.tocar("ana", new JSONArray().put(chamada));
+            avisos.mostrarMencoes(
+                new JSONArray().put(
+                    new JSONObject()
+                        .put("id", id)
+                        .put("canal", "7")
+                        .put("nomeDoCanal", "geral")
+                        .put("servidor", "s1")
+                        .put("nomeDoServidor", "Galera")
+                        .put("nome", "Caio")
+                        .put("texto", "@Ana vem jogar?")
+                )
+            );
             avisos.mostrarPedidos(new JSONArray().put(new JSONObject().put("id", "eva").put("nome", "Eva")));
             JSONArray chaves = new JSONArray().put(new JSONObject().put("id", "guard-1"));
             if (!Avisos.temChave(chaves, "guard-1") || Avisos.temChave(chaves, "guard-2")) {

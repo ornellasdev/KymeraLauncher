@@ -123,7 +123,7 @@ interface PropsDeEditar {
 }
 
 function EditarCargo({ servidor, cargo, membros, mexe, aoFechar, aoFalhar }: PropsDeEditar) {
-  const [escrito, setEscrito] = useState<CargoEscrito>({ nome: cargo.nome, cor: cargo.cor, permissoes: cargo.permissoes, separado: cargo.separado })
+  const [escrito, setEscrito] = useState<CargoEscrito>({ nome: cargo.nome, cor: cargo.cor, permissoes: cargo.permissoes, separado: cargo.separado, mencionavel: cargo.mencionavel ?? false })
   const [salvando, setSalvando] = useState(false)
   const [salvo, setSalvo] = useState(false)
   const [apagando, setApagando] = useState(false)
@@ -132,7 +132,7 @@ function EditarCargo({ servidor, cargo, membros, mexe, aoFechar, aoFalhar }: Pro
     setSalvo(false)
     setEscrito((e) => ({ ...e, ...mudanca }))
   }
-  const mudou = (['nome', 'cor', 'permissoes', 'separado'] as const).some((campo) => escrito[campo] !== cargo[campo])
+  const mudou = (['nome', 'cor', 'permissoes', 'separado', 'mencionavel'] as const).some((campo) => (escrito[campo] ?? false) !== (cargo[campo] ?? false))
   const salvar = async (evento: FormEvent) => {
     evento.preventDefault()
     setSalvando(true)
@@ -195,6 +195,12 @@ function EditarCargo({ servidor, cargo, membros, mexe, aoFechar, aoFalhar }: Pro
                 texto={t('Quem tem este cargo aparece junto na lista de membros.')}
                 ligada={escrito.separado}
                 aoMudar={(separado) => mudar({ separado })}
+              />
+              <Chave
+                titulo={t('Qualquer pessoa pode mencionar')}
+                texto={t('Quem escrever @ com o nome dele avisa todos que o têm.')}
+                ligada={escrito.mencionavel ?? false}
+                aoMudar={(mencionavel) => mudar({ mencionavel })}
               />
             </>
           )}

@@ -5,13 +5,14 @@ import { GRUPOS_DO_CARGO, PERMISSOES, pode, podeSobre, somar, tem, TODAS, trocar
 import { descreverAcao, detalharAcao, NOMES_DAS_ACOES } from '../src/renderer/src/registro'
 
 const MIGRACOES = '../servidor/supabase/migrations'
-const banco = readdirSync(MIGRACOES).map((nome) => readFileSync(`${MIGRACOES}/${nome}`, 'utf8')).join('\n')
+const banco = readdirSync(MIGRACOES).toSorted().map((nome) => readFileSync(`${MIGRACOES}/${nome}`, 'utf8')).join('\n')
 const servidor = (mais: Partial<ServidorNaTela>) => ({ papel: 'membro', ...mais }) as ServidorNaTela
 const membro = (mais: Partial<MembroNaTela>) => ({ papel: 'membro', eu: false, ...mais }) as MembroNaTela
 const cargo = (posicao: number) => ({ posicao }) as CargoNaTela
 
 it('cada permissão tem o mesmo número no servidor do Kymera', () => {
-  const lista = /function public\.permissoes\([\s\S]*?array\[([^\]]+)\]/.exec(banco)![1]!
+  // Vale a última versão da função.
+  const lista = [...banco.matchAll(/create (?:or replace )?function public\.permissoes\([\s\S]*?array\[([^\]]+)\]/g)].at(-1)![1]!
   expect([...lista.matchAll(/'(\w+)'/g)].map((m) => m[1])).toEqual([...PERMISSOES])
   // Toda permissão aparece uma vez na tela do cargo.
   expect(GRUPOS_DO_CARGO.flatMap((g) => g.quais).toSorted()).toEqual(PERMISSOES.toSorted())

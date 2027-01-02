@@ -1,17 +1,22 @@
 import {
   MENSAGENS_POR_VEZ,
   type CanalNaTela,
+  type CargoNaTela,
+  type Citados,
+  type MembroNaTela,
   type MensagemNaTela,
   type MensagemNova,
   type PessoaNaTela,
   type ReacaoNaTela,
   type Resultado,
+  type ResultadoCom,
   type ResultadoEnvio,
   type ResultadoMensagens,
   type ServidorNaTela
 } from '../../compartilhado/api'
 import { pode } from '../../compartilhado/permissoes'
-import { contar, descreverMinutos, formatarMomento } from './formato'
+import type { Citavel } from '../../compartilhado/mencoes'
+import { contar, descreverMinutos, formatarMomento, normalizar } from './formato'
 import { localidade, t } from '../../compartilhado/idioma'
 
 /** Depois desta pausa, a hora aparece de novo. */
@@ -37,9 +42,22 @@ export interface Lugar {
   enviar(mensagem: MensagemNova, chave: string): Promise<ResultadoEnvio>
   marcarLida(ate: number): Promise<Resultado>
   apagar(id: number): Promise<Resultado>
+  editar(id: number, texto: string): Promise<Resultado>
+  /** Só para quem apaga as dos outros. */
+  apagarVarias?(ids: number[]): Promise<Resultado>
+  /** Só nos canais. */
+  enquetes?: {
+    /** A pessoa pode fazer uma. */
+    cria: boolean
+    votar(mensagem: number, opcoes: number[]): Promise<Resultado>
+    verVotos(mensagem: number, opcao: number): Promise<ResultadoCom<{ pessoas: PessoaNaTela[] }>>
+    encerrar(mensagem: number): Promise<Resultado>
+  }
   reagir(id: number, emoji: string, por: boolean): Promise<Resultado>
   /** Por que a pessoa não pode escrever aqui. */
   mudo?: string
+  /** De castigo, a pessoa também não vota. */
+  castigo?: boolean
   /** O que ela escreve, mas com um limite. */
   nota?: string
   semImagens?: boolean
@@ -65,6 +83,7 @@ export const conversaCom = ({ id, nome, avatar, verificacao }: PessoaNaTela): Lu
   enviar: (mensagem, chave) => window.kymera.enviarMensagem(id, mensagem, chave),
   marcarLida: (ate) => window.kymera.marcarLida(id, ate),
   apagar: (mensagem) => window.kymera.apagarMensagem(mensagem),
+  editar: (mensagem, texto) => window.kymera.editarMensagem(mensagem, texto),
   reagir: (mensagem, emoji, por) => window.kymera.reagirNaConversa(mensagem, emoji, por),
   ouvir: (avisar) => window.kymera.aoMudarConversas(avisar)
 })
@@ -81,6 +100,7 @@ export const mensagensDoCanal = (servidor: ServidorNaTela, canal: CanalNaTela): 
   outro: ALGUEM,
   aoApagar: t('Ela some para todos do servidor.'),
   apagaTodas: pode(servidor, 'gerenciar_mensagens', canal),
+  ...(servidor.castigoAte && { castigo: true }),
   ...(!pode(servidor, 'enviar', canal) && {
     mudo: servidor.castigoAte ? descreverMeuCastigo(servidor.castigoAte) : t('Você não pode enviar mensagens neste canal.')
   }),
@@ -91,10 +111,73 @@ export const mensagensDoCanal = (servidor: ServidorNaTela, canal: CanalNaTela): 
   enviar: (mensagem, chave) => window.kymera.servidores.enviarNoCanal(canal.id, mensagem, chave),
   marcarLida: (ate) => window.kymera.servidores.marcarCanalLido(canal.id, ate),
   apagar: (mensagem) => window.kymera.servidores.apagarDoCanal(canal.id, mensagem),
+  editar: (mensagem, texto) => window.kymera.servidores.editarNoCanal(canal.id, mensagem, texto),
+  ...(pode(servidor, 'gerenciar_mensagens', canal) && { apagarVarias: (ids) => window.kymera.servidores.apagarVarias(canal.id, ids) }),
+  enquetes: {
+    cria: pode(servidor, 'criar_enquetes', canal) && pode(servidor, 'enviar', canal),
+    votar: (mensagem, opcoes) => window.kymera.servidores.votar(canal.id, mensagem, opcoes),
+    verVotos: (mensagem, opcao) => window.kymera.servidores.verVotos(canal.id, mensagem, opcao),
+    encerrar: (mensagem) => window.kymera.servidores.encerrarEnquete(canal.id, mensagem)
+  },
   reagir: (mensagem, emoji, por) => window.kymera.servidores.reagirNoCanal(canal.id, mensagem, emoji, por),
   ...(pode(servidor, 'fixar', canal) && { fixar: (mensagem, fixada) => window.kymera.servidores.fixarNoCanal(canal.id, mensagem, fixada) }),
   ouvir: (avisar) => window.kymera.aoMudarCanal((mudou) => mudou === canal.id && avisar())
 })
+
+/** Uma linha da lista que aparece ao escrever @. */
+export interface OpcaoDeMencao extends Citavel {
+  tipo: 'pessoa' | 'cargo' | 'todos'
+  pessoa?: PessoaNaTela
+  cor?: string | null
+  /** O que a menção faz, ou o nome da conta de quem tem um apelido. */
+  detalhe?: string
+}
+
+/** Quem a pessoa pode chamar em um canal: os membros, os cargos abertos e, com a permissão, todo mundo. */
+export function quemDaParaChamar(servidor: ServidorNaTela, canal: CanalNaTela, membros: MembroNaTela[] | null, cargos: CargoNaTela[]): OpcaoDeMencao[] {
+  const todos = pode(servidor, 'mencionar_todos', canal)
+  return [
+    ...(membros ?? []).map((m) => ({
+      tipo: 'pessoa' as const,
+      nome: m.nome,
+      codigo: `<@${m.id}>`,
+      pessoa: m,
+      cor: m.cor,
+      ...(m.conta && m.conta !== m.nome && { detalhe: m.conta })
+    })),
+    ...cargos
+      .filter((c) => !c.todos && (todos || c.mencionavel))
+      .map((c) => ({ tipo: 'cargo' as const, nome: c.nome, codigo: `<@&${c.id}>`, cor: c.cor, detalhe: t('Avisa quem tem este cargo') })),
+    ...(todos
+      ? [
+          { tipo: 'todos' as const, nome: 'everyone', codigo: '@everyone', detalhe: t('Avisa todos que veem este canal') },
+          { tipo: 'todos' as const, nome: 'here', codigo: '@here', detalhe: t('Avisa só quem está online') }
+        ]
+      : [])
+  ]
+}
+
+/** As opções cujo nome começa com o que foi escrito depois do @, ou tem uma palavra que começa assim. */
+export function acharMencoes(opcoes: OpcaoDeMencao[], busca: string, maximo = 8): OpcaoDeMencao[] {
+  const procurado = normalizar(busca)
+  const ordem = (o: OpcaoDeMencao) => {
+    const nomes = [o.nome, o.tipo === 'pessoa' ? (o.detalhe ?? '') : ''].map(normalizar)
+    return nomes.some((n) => n.startsWith(procurado)) ? 0 : nomes.some((n) => n.includes(` ${procurado}`)) ? 1 : 2
+  }
+  return opcoes
+    .map((opcao) => ({ opcao, lugar: ordem(opcao) }))
+    .filter((o) => o.lugar < 2)
+    .sort((a, b) => a.lugar - b.lugar)
+    .slice(0, maximo)
+    .map((o) => o.opcao)
+}
+
+/** Os nomes do que a pessoa acabou de escrever, antes de o servidor responder. */
+export function citadosEm(opcoes: OpcaoDeMencao[]): Citados {
+  const pessoas = opcoes.filter((o) => o.tipo === 'pessoa').map((o) => [o.codigo.slice(2, -1), o.nome])
+  const cargos = opcoes.filter((o) => o.tipo === 'cargo').map((o) => [o.codigo.slice(3, -1), { nome: o.nome, cor: o.cor ?? null }])
+  return { pessoas: Object.fromEntries(pessoas), cargos: Object.fromEntries(cargos) }
+}
 
 export interface Historico {
   mensagens: MensagemNaTela[]
@@ -132,7 +215,7 @@ const dia = (iso: string) => new Date(iso).toDateString()
 export function separar(anterior: MensagemNaTela | undefined, mensagem: MensagemNaTela) {
   const novoDia = !anterior || dia(anterior.em) !== dia(mensagem.em)
   const pausa = !anterior || Date.parse(mensagem.em) - Date.parse(anterior.em) > PAUSA_MS
-  return { novoDia, novoBloco: novoDia || pausa || anterior.minha !== mensagem.minha || anterior.autor?.id !== mensagem.autor?.id }
+  return { novoDia, novoBloco: novoDia || pausa || mensagem.resposta !== undefined || anterior.minha !== mensagem.minha || anterior.autor?.id !== mensagem.autor?.id }
 }
 
 export function formatarDia(iso: string, agora = new Date()): string {

@@ -94,6 +94,19 @@ export function tutoriais(celular: boolean): Tutorial[] {
       ]
     },
     {
+      id: 'mensagens',
+      titulo: t('Responder, mencionar e fazer enquetes'),
+      destino: 'novo-servidor',
+      passos: [
+        celular
+          ? t('Toque em uma mensagem para ver o que dá para fazer com ela: reagir, **Responder**, **Editar** uma sua ou apagar.')
+          : t('Passe o mouse em uma mensagem para ver o que dá para fazer com ela: reagir, **Responder**, **Editar** uma sua ou apagar.'),
+        t('Em um canal, escreva @ e escolha uma pessoa ou um cargo. Quem for chamado recebe um aviso, e o canal mostra um número com @.'),
+        t('Ao lado do campo de mensagem, **Criar enquete** faz uma pergunta com até 10 respostas. Todos do canal veem quem votou.'),
+        t('Quem cuida do servidor pode usar **Marcar para apagar várias** em uma mensagem e apagar até 100 de uma vez.')
+      ]
+    },
+    {
       id: 'partida',
       titulo: t('Marcar uma partida'),
       destino: 'partidas',
@@ -318,6 +331,14 @@ export function perguntas(celular: boolean): GrupoDePerguntas[] {
         {
           pergunta: t('Como tiro alguém que atrapalha o servidor?'),
           resposta: t('Nas opções da pessoa, na lista de membros, escolha **Pôr de castigo** para ela só ler por um tempo, **Expulsar** para ela sair ou **Banir** para ela não voltar. Só aparece o que o seu cargo permite.')
+        },
+        {
+          pergunta: t('Por que não consigo usar @everyone ou mencionar um cargo?'),
+          resposta: t('Um cargo só aparece na lista se estiver ligado **Qualquer pessoa pode mencionar**, nas configurações dele. Para @everyone e @here, o seu cargo precisa de **Mencionar @everyone, @here e todos os cargos**. Nos servidores criados antes da versão 0.59.0, só o dono começa com isso.')
+        },
+        {
+          pergunta: t('Como paro de receber os avisos de @everyone?'),
+          resposta: t('Nas opções ao lado do nome do servidor, abra **Notificações do servidor** e ligue **Silenciar @everyone e @here** ou **Silenciar menções de cargos**. Para um canal só, use o sino no alto dele.')
         },
         {
           pergunta: t('Quem mudou isto no servidor?'),

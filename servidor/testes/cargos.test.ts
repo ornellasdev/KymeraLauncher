@@ -10,7 +10,7 @@ const SEGREDO = 'segredo-de-teste-com-mais-de-32-letras'
 const NOMES = [
   'administrador', 'ver_canais', 'gerenciar_canais', 'gerenciar_cargos', 'ver_registro', 'gerenciar_servidor', 'criar_convite',
   'mudar_apelido', 'gerenciar_apelidos', 'expulsar', 'banir', 'castigar', 'enviar', 'anexar', 'reagir', 'gerenciar_mensagens', 'fixar',
-  'historico', 'sem_modo_lento', 'conectar', 'criar_eventos'
+  'historico', 'sem_modo_lento', 'conectar', 'criar_eventos', 'mencionar_todos', 'criar_enquetes'
 ]
 const p = (...nomes: string[]) => nomes.reduce((soma, nome) => soma + 2 ** NOMES.indexOf(nome), 0)
 
