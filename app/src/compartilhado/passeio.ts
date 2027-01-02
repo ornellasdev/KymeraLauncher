@@ -64,7 +64,7 @@ const noComputador = (): PassoDoPasseio[] => [
   {
     alvo: 'busca',
     titulo: t('Buscar jogos'),
-    texto: t('Acha um jogo da sua biblioteca ou da loja da Steam de qualquer tela. O atalho é Ctrl + K.')
+    texto: t('Acha um jogo da sua biblioteca ou da loja da Steam de qualquer tela. O atalho é Ctrl + F. Com Ctrl + K, você vai a qualquer canal, servidor, amigo ou jogo.')
   },
   {
     alvo: 'tela-cheia',

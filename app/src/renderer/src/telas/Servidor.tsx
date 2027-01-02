@@ -1,7 +1,9 @@
 import { Hash, LogIn, Plus, Server, X } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { CanalNaTela, ServidorNaTela } from '../../../compartilhado/api'
-import { BotoesDoCanal, LateralDoCanal, type Lateral } from '../componentes/Canal'
+import { useAtalho } from '../atalhos'
+import { BotoesDoCanal, irDepois, LateralDoCanal, useAlvo, type Lateral } from '../componentes/Canal'
+import { useComandosDoCanal } from '../componentes/ComandosDoCanal'
 import { CategoriaAberta, categoriasDoServidor, type CategoriaDoServidor } from '../componentes/ConfiguracoesDoServidor'
 import { ProtejaOServidor } from '../componentes/DuasEtapas'
 import { Conversa } from '../componentes/Conversa'
@@ -104,7 +106,7 @@ export function Servidor({ entrou, servidor, amigos, lugar, aoAbrir, aoAdicionar
           <JogosEmComum pessoas={membros.membros?.filter((m) => !m.eu) ?? null} amigos={amigos} canal={primeiro?.id} />
         </section>
       ) : canal ? (
-        <Canal key={canal.id} servidor={servidor} canal={canal} lidos={membros} aoFalhar={aoFalhar} />
+        <Canal key={canal.id} servidor={servidor} canal={canal} lidos={membros} aoAbrir={aoAbrir} aoFalhar={aoFalhar} />
       ) : (
         <Vazio icone={Hash} titulo={t('Nenhum canal ainda')} texto={t('As conversas do servidor acontecem nos canais.')} />
       )}
@@ -153,27 +155,45 @@ interface PropsDoCanal {
   servidor: ServidorNaTela
   canal: CanalNaTela
   lidos: ReturnType<typeof useMembros>
+  aoAbrir: (canal: number) => void
   aoFalhar: (erro: string) => void
 }
 
 /** O canal aberto: as mensagens com a coluna do lado, ou a sala de voz com o chat dela. */
-function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
+function Canal({ servidor, canal, lidos, aoAbrir, aoFalhar }: PropsDoCanal) {
   const [membrosFechados, setMembrosFechados] = useGuardado('membros-fechados')
   const [lateral, setLateral] = useState<Lateral | null>(
     membrosFechados === null && cabemOsMembros() ? 'membros' : null
   )
-  const [alvo, setAlvo] = useState<{ id: number } | null>(null)
+  const [alvo, setAlvo] = useAlvo(canal.id)
+  const [emTodos, setEmTodos] = useState(false)
+  const secao = useRef<HTMLElement>(null)
+  const { comandos, dialogo } = useComandosDoCanal(servidor, canal, lidos.membros)
+  /** Com a página de um jogo por cima, ou em uma sala de voz, não há coluna para abrir. */
+  const naColuna = (qual: Lateral, todos = false) => {
+    if (!secao.current?.offsetParent) return false
+    setEmTodos(todos)
+    mudarLateral(lateral === qual && (qual !== 'busca' || emTodos === todos) ? null : qual)
+  }
+  useAtalho('fixadas', () => naColuna('fixadas'))
+  useAtalho('membros', () => naColuna('membros'))
+  useAtalho('buscar', () => naColuna('busca'))
+  useAtalho('buscar-em-todos', () => naColuna('busca', true))
   const membro = (id: string) => lidos.membros?.find((m) => m.id === id)
   const conversa = (
+    <>
     <Conversa
       lugar={mensagensDoCanal(servidor, canal)}
       novas={canal.novas}
       quem={membro}
       alvo={alvo}
       chamaveis={quemDaParaChamar(servidor, canal, lidos.membros, lidos.cargos)}
+      comandos={comandos}
       acoes={canal.tipo === 'texto' && pode(servidor, 'criar_eventos', canal) && <BotaoCriarPartida rascunho={{ canal: canal.id }} />}
       aoFalhar={aoFalhar}
     />
+    {dialogo}
+    </>
   )
   const opcoes = <OpcoesDoCanal servidor={servidor} canal={canal} />
   if (canal.tipo === 'voz') {
@@ -188,7 +208,7 @@ function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
       />
     )
   }
-  const mudarLateral = (nova: Lateral | null) => {
+  function mudarLateral(nova: Lateral | null) {
     setLateral(nova)
     // Fechar os membros vale para todos os canais. Trocar pela busca, só por agora.
     // Em uma janela estreita, eles nem abrem sozinhos.
@@ -197,7 +217,7 @@ function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
   }
   return (
     <>
-      <section aria-label={canal.nome}>
+      <section ref={secao} aria-label={canal.nome}>
         <header>
           <Hash aria-hidden size={26} />
           <h2>{canal.nome}</h2>
@@ -206,19 +226,27 @@ function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
               {canal.topico}
             </p>
           )}
-          <BotoesDoCanal canal={canal} lateral={lateral} aoMudar={mudarLateral} aoFalhar={aoFalhar} />
+          <BotoesDoCanal canal={canal} lateral={lateral} aoMudar={(nova) => {
+            setEmTodos(false)
+            mudarLateral(nova)
+          }} aoFalhar={aoFalhar} />
           {opcoes}
         </header>
         {conversa}
       </section>
       {lateral && (
         <LateralDoCanal
-          key={lateral}
+          key={`${lateral} ${emTodos}`}
           servidor={servidor}
           canal={canal}
           qual={lateral}
           membros={lidos}
+          emTodos={emTodos}
           aoIr={(id) => setAlvo({ id })}
+          aoIrPara={(outro, id) => {
+            irDepois(outro, id)
+            aoAbrir(outro)
+          }}
           aoFechar={() => mudarLateral(lateral !== 'membros' && membrosFechados === null && cabemOsMembros() ? 'membros' : null)}
           aoFalhar={aoFalhar}
         />

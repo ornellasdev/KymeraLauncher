@@ -1,8 +1,7 @@
-# 0.59.0
+# 0.60.0
 
-- Responda e edite mensagens, nas conversas e nos canais. No computador, a seta para cima no campo vazio edita a sua última mensagem.
-- Nos canais, escreva @ para mencionar uma pessoa, um cargo ou todo mundo. Quem for chamado recebe um aviso, também no celular com o Kymera fechado.
-- Muitos avisos? Nas opções do servidor, "Notificações do servidor" silencia @everyone e @here ou as menções de cargos, só para você.
-- Faça enquetes nos canais, com até 10 respostas, emojis e prazo de 1 hora a 2 semanas.
-- Quem cuida de um servidor pode apagar até 100 mensagens de uma vez.
-- Nos servidores que já existiam, só o dono pode usar @everyone e @here. Para liberar a mais gente, ligue a permissão em "Configurações do servidor", "Cargos".
+- No computador, aperte Ctrl + K para ir a qualquer canal, servidor, amigo ou jogo pelo nome. No celular, use a lupa no alto de "Servidores".
+- Atalhos de teclado como os do Discord, no computador. Ctrl + / mostra todos, e em "Configurações", "Atalhos do teclado", você troca ou desliga cada um. A busca de jogos agora abre com Ctrl + F.
+- Deixe trechos da mensagem em negrito, itálico, sublinhado ou riscado, e faça títulos, listas, citações, códigos e spoilers. Selecione um trecho para ver os botões, ou use as mesmas marcas do Discord.
+- Escreva / no campo de mensagem para ver os comandos, como /gif, /enquete, /apelido e /spoiler. Quem cuida do servidor também tem /limpar, /castigo, /expulsar e /banir.
+- A busca de mensagens agora também procura em todos os canais do servidor.

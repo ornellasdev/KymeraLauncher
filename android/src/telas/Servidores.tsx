@@ -1,7 +1,8 @@
-import { ArrowLeft, ChevronRight, Hash, Plus, Server } from 'lucide-react'
+import { ArrowLeft, ChevronRight, Hash, Plus, Search, Server } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { ApiDoGuard, CanalNaTela, ServidorNaTela } from '@app/compartilhado/api'
-import { LateralDoCanal, silenciarCanal, type Lateral } from '@app/renderer/src/componentes/Canal'
+import { irDepois, LateralDoCanal, silenciarCanal, useAlvo, type Lateral } from '@app/renderer/src/componentes/Canal'
+import { useComandosDoCanal } from '@app/renderer/src/componentes/ComandosDoCanal'
 import { CategoriaAberta, categoriasDoServidor, type CategoriaDoServidor } from '@app/renderer/src/componentes/ConfiguracoesDoServidor'
 import { Conversa } from '@app/renderer/src/componentes/Conversa'
 import { ProtejaOServidor } from '@app/renderer/src/componentes/DuasEtapas'
@@ -37,12 +38,16 @@ interface PropsLista {
   servidores: ServidorNaTela[]
   aoAbrir: (id: string) => void
   aoAdicionar: () => void
+  abrirBusca: () => void
 }
 
-export function Servidores({ servidores, aoAbrir, aoAdicionar }: PropsLista) {
+export function Servidores({ servidores, aoAbrir, aoAdicionar, abrirBusca }: PropsLista) {
   return (
     <>
       <Cabecalho titulo={t('Servidores')}>
+        <button type="button" className="icone" aria-label={t('Ir para um canal, servidor, amigo ou jogo')} onClick={abrirBusca}>
+          <Search aria-hidden size={24} />
+        </button>
         <button type="button" className="icone" data-passeio="adicionar-servidor" aria-label={t('Adicionar servidor')} onClick={aoAdicionar}>
           <Plus aria-hidden size={26} />
         </button>
@@ -105,7 +110,7 @@ function PaginaDoServidor({ guard, servidor, amigos, lugar, membros, aoAbrir, ao
   if (!servidor) return null
   if (canal) {
     const abrirMembros = () => aoAbrir('membros')
-    return <Canal servidor={servidor} canal={canal} membros={membros} abrirMembros={abrirMembros} aoVoltar={aoVoltar} aoFalhar={aoFalhar} />
+    return <Canal servidor={servidor} canal={canal} membros={membros} abrirMembros={abrirMembros} aoAbrir={aoAbrir} aoVoltar={aoVoltar} aoFalhar={aoFalhar} />
   }
   const primeiro = canaisDeTexto(servidor)[0]?.id
   if (lugar === 'eventos') {
@@ -196,25 +201,31 @@ interface PropsDoCanal {
   canal: CanalNaTela
   membros: ReturnType<typeof useMembros>
   abrirMembros: () => void
+  aoAbrir: (canal: number) => void
   aoVoltar: () => void
   aoFalhar: (erro: string) => void
 }
 
 /** Um canal de texto, com a busca e as fixadas por cima dele, ou uma sala de voz. */
-function Canal({ servidor, canal, membros, abrirMembros, aoVoltar, aoFalhar }: PropsDoCanal) {
+function Canal({ servidor, canal, membros, abrirMembros, aoAbrir, aoVoltar, aoFalhar }: PropsDoCanal) {
   const [lateral, setLateral] = useState<Lateral | null>(null)
-  const [alvo, setAlvo] = useState<{ id: number } | null>(null)
+  const [alvo, setAlvo] = useAlvo(canal.id)
+  const { comandos, dialogo } = useComandosDoCanal(servidor, canal, membros.membros)
   const membro = (id: string) => membros.membros?.find((m) => m.id === id)
   const conversa = (
+    <>
     <Conversa
       lugar={mensagensDoCanal(servidor, canal)}
       novas={canal.novas}
       quem={membro}
       alvo={alvo}
       chamaveis={quemDaParaChamar(servidor, canal, membros.membros, membros.cargos)}
+      comandos={comandos}
       acoes={canal.tipo === 'texto' && pode(servidor, 'criar_eventos', canal) && <BotaoCriarPartida rascunho={{ canal: canal.id }} />}
       aoFalhar={aoFalhar}
     />
+    {dialogo}
+    </>
   )
   if (canal.tipo === 'voz') {
     return (
@@ -265,6 +276,10 @@ function Canal({ servidor, canal, membros, abrirMembros, aoVoltar, aoFalhar }: P
           aoIr={(id) => {
             setLateral(null)
             setAlvo({ id })
+          }}
+          aoIrPara={(outro, id) => {
+            irDepois(outro, id)
+            aoAbrir(outro)
           }}
           aoFechar={() => setLateral(null)}
           aoFalhar={aoFalhar}

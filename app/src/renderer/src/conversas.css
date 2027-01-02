@@ -1824,3 +1824,166 @@ header.capa-do-servidor > h1 {
   border-radius: 5px;
   background: var(--destaque);
 }
+
+/* A formatação das mensagens */
+
+.texto :is(.titulo-da-mensagem, .letra-pequena) {
+  display: block;
+}
+
+.texto .titulo-da-mensagem {
+  margin: 6px 0 2px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.titulo-da-mensagem.nivel-1 {
+  font-size: 1.5rem;
+}
+
+.titulo-da-mensagem.nivel-2 {
+  font-size: 1.25rem;
+}
+
+.titulo-da-mensagem.nivel-3 {
+  font-size: 1.0625rem;
+}
+
+.texto .letra-pequena {
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+}
+
+.lista-da-mensagem {
+  margin: 2px 0;
+  padding: 0 0 0 6px;
+  list-style: none;
+  white-space: normal;
+}
+
+.lista-da-mensagem li {
+  display: flex;
+  gap: 8px;
+}
+
+.lista-da-mensagem li > :first-child {
+  flex: none;
+  min-width: 10px;
+  color: var(--texto-suave);
+}
+
+.lista-da-mensagem li > :last-child {
+  min-width: 0;
+}
+
+.citacao-da-mensagem {
+  margin: 2px 0;
+  padding: 0 0 0 12px;
+  border-left: 4px solid var(--linha);
+}
+
+.codigo-curto,
+.codigo-da-mensagem {
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.09);
+  font-family: ui-monospace, monospace;
+  font-size: 0.9em;
+}
+
+.codigo-curto {
+  padding: 2px 5px;
+}
+
+.codigo-da-mensagem {
+  max-width: 100%;
+  margin: 4px 0;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border: 1px solid var(--linha);
+  white-space: pre-wrap;
+}
+
+.codigo-da-mensagem code {
+  font: inherit;
+}
+
+.spoiler {
+  border-radius: 5px;
+  background: #474f5e;
+  cursor: pointer;
+}
+
+.spoiler:hover {
+  background: #566074;
+}
+
+.spoiler > [inert] {
+  opacity: 0;
+}
+
+.spoiler.aberto {
+  background: rgb(255 255 255 / 0.09);
+  cursor: auto;
+}
+
+.barra-de-formatacao {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: flex;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: var(--elevada);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+.depois-do-comando {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.07);
+  color: var(--texto-suave);
+  font-size: 0.8125rem;
+}
+
+/* A busca em um canal ou em todos */
+
+.onde-buscar {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.onde-buscar button {
+  flex: 1;
+  min-height: 34px;
+  padding: 4px 8px;
+  border: 1px solid var(--linha);
+  border-radius: 8px;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.onde-buscar button[aria-pressed='true'] {
+  border-color: var(--destaque);
+  color: var(--texto);
+}
+
+.achadas .de-onde {
+  display: block;
+  color: var(--texto-suave);
+}
+
+.lista-de-mencoes.de-comandos li {
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+@media (max-width: 720px) {
+  .lista-de-mencoes.de-comandos small {
+    flex: 1 0 100%;
+    margin-left: 0;
+    text-align: left;
+  }
+}

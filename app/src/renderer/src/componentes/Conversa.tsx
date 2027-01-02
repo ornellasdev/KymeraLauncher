@@ -1,8 +1,10 @@
 import { AtSign, Crown, Flag, ImagePlus, ListChecks, LoaderCircle, Pencil, Pin, PinOff, Plus, Reply, SendHorizontal, Smile, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 import { IMAGENS_POR_MENSAGEM, resumir } from '../../../compartilhado/anexos'
 import { APAGADAS_DE_UMA_VEZ, LETRAS_POR_MENSAGEM, type EnqueteNova, type GifNaTela, type MensagemNaTela, type Papel, type Resultado, type SituacaoNaTela } from '../../../compartilhado/api'
 import { convitesNoTexto } from '../../../compartilhado/convite'
+import { marcarSelecao, type MarcaDoEstilo } from '../../../compartilhado/formatacao'
 import { codificar, decodificar } from '../../../compartilhado/mencoes'
 import { partidasNoTexto } from '../../../compartilhado/partida'
 import { guardarImagens, prepararImagem, type ImagemPronta } from '../imagens'
@@ -23,9 +25,12 @@ import {
 import { useAnexos } from '../useAnexos'
 import { usePessoa } from '../useConta'
 import { useProtecao } from '../useProtecao'
+import { COMANDO_DO_GIF, COMANDOS_DE_TEXTO, lerComando, type Comando } from '../comandos'
+import { useAtalho } from '../atalhos'
 import { AnexosDaMensagem, ImagensEscolhidas } from './Anexos'
+import { BarraDeFormatacao, estiloDoAtalho } from './BarraDeFormatacao'
 import { BotaoDaEnquete, Enquete } from './Enquete'
-import { ListaDeMencoes, TextoDaMensagem, useMencoes } from './Mencoes'
+import { ListaDeComandos, ListaDeMencoes, TextoDaMensagem, useComandos, useMencoes } from './Mencoes'
 import { CartaoDoConvite } from './Convites'
 import { PartidaDoLink } from './Partidas'
 import { Dialogo } from './Dialogo'
@@ -53,6 +58,7 @@ interface Pendente {
 const CONVITES_POR_MENSAGEM = 3
 /** Até onde voltar no histórico para achar uma mensagem fixada ou buscada: mil mensagens. */
 const PAGINAS_ATE_A_MENSAGEM = 20
+const RECADO_MS = 6_000
 
 /** O que a pessoa escreveu e não enviou, em cada lugar. */
 const rascunhos = new Map<string, string>()
@@ -82,13 +88,15 @@ interface Props {
   alvo?: { id: number } | null
   /** Quem dá para chamar com @. */
   chamaveis?: OpcaoDeMencao[]
+  /** Os comandos deste lugar, além dos que valem em todos. */
+  comandos?: Comando[]
   /** Botões ao lado do campo de escrever. */
   acoes?: ReactNode
   aoFalhar: (erro: string) => void
 }
 
 /** Mensagens e o campo de escrever. Quem usa troca a `key` ao trocar de lugar. */
-export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, aoFalhar }: Props) {
+export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, comandos: doLugar, acoes, aoFalhar }: Props) {
   const eu = usePessoa()
   const protecao = useProtecao()
   /** Mensagens de pessoas bloqueadas que a pessoa quis ver mesmo assim. */
@@ -116,6 +124,11 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
   const [marcadas, setMarcadas] = useState<ReadonlySet<number> | null>(null)
   const [ultimaMarcada, setUltimaMarcada] = useState<number | null>(null)
   const [apagandoVarias, setApagandoVarias] = useState(false)
+  /** O que um comando acabou de fazer. */
+  const [recado, setRecado] = useState<string | null>(null)
+  const [buscaDoGif, setBuscaDoGif] = useState('')
+  /** Há um trecho selecionado no campo, para formatar. */
+  const [selecionou, setSelecionou] = useState(false)
   /** A mensagem para onde ir: a que outra parte da tela pediu, ou a original de uma resposta. */
   const [alvo, setAlvo] = useState(pedida)
   useEffect(() => void (pedida && setAlvo(pedida)), [pedida])
@@ -124,6 +137,7 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
   const lista = useRef<HTMLDivElement>(null)
   const campo = useRef<HTMLTextAreaElement>(null)
   const arquivo = useRef<HTMLInputElement>(null)
+  const formulario = useRef<HTMLFormElement>(null)
   const pedido = useRef(0)
   /** O lugar é montado de novo a cada desenho, mas leva sempre às mesmas mensagens. */
   const aqui = useRef(lugar)
@@ -205,6 +219,55 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
   /** Ao editar, o rascunho da mensagem nova fica como estava. */
   const mudarTexto = (valor: string) => (editando ? setTexto(valor) : escrever(valor))
   const mencoes = useMencoes(campo, texto, chamaveis, mudarTexto)
+  const comandos = [...(anexos.gifs ? [COMANDO_DO_GIF] : []), ...(doLugar ?? []), ...COMANDOS_DE_TEXTO]
+  const listaDeComandos = useComandos(campo, texto, editando ? [] : comandos, mudarTexto)
+  const digitado = editando ? null : lerComando(texto, comandos)
+  useEffect(() => {
+    if (recado === null) return
+    const prazo = setTimeout(() => setRecado(null), RECADO_MS)
+    return () => clearTimeout(prazo)
+  }, [recado])
+  const formatar = (estilo: MarcaDoEstilo) => {
+    const { selectionStart, selectionEnd } = campo.current!
+    const novo = marcarSelecao(texto, selectionStart, selectionEnd, estilo)
+    if (novo.texto.length > LETRAS_POR_MENSAGEM) return
+    flushSync(() => mudarTexto(novo.texto))
+    campo.current!.focus()
+    campo.current!.setSelectionRange(novo.de, novo.ate)
+    setSelecionou(novo.de < novo.ate)
+  }
+  /** Abre ou fecha um dos quadros do campo de escrever, como quem clica no botão dele. */
+  const apertar = (nome: string): boolean => {
+    const botao = formulario.current?.offsetParent ? formulario.current.querySelector<HTMLButtonElement>(`button[aria-label="${nome}"]`) : null
+    if (!botao || botao.disabled) return false
+    botao.click()
+    return true
+  }
+  const rolar = (sentido: 1 | -1): boolean => {
+    if (!lista.current?.offsetParent) return false
+    lista.current.scrollBy({ top: sentido * lista.current.clientHeight * 0.8 })
+    return true
+  }
+  useAtalho('emojis', () => apertar('Emojis'))
+  useAtalho('gifs', () => apertar('GIFs'))
+  useAtalho('imagem', () => apertar(t('Colocar imagens')))
+  useAtalho('subir', () => rolar(-1))
+  useAtalho('descer', () => rolar(1))
+  useAtalho('canal-lido', () => {
+    if (!lista.current?.offsetParent || ultima === undefined) return false
+    irAoFim()
+    if (novas > 0) void aqui.current.marcarLida(ultima)
+  })
+  useEffect(() => {
+    // Quem começa a escrever sem clicar em nada escreve no campo, como no Discord.
+    const comecar = (e: globalThis.KeyboardEvent) => {
+      if (e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.altKey || e.metaKey || e.defaultPrevented) return
+      if (document.activeElement !== document.body || !campo.current?.offsetParent || document.querySelector('dialog[open]')) return
+      campo.current.focus()
+    }
+    window.addEventListener('keydown', comecar)
+    return () => window.removeEventListener('keydown', comecar)
+  }, [])
   /** Os nomes escolhidos na lista valem antes dos outros iguais. */
   const comCodigos = (escrito: string) => (chamaveis ? codificar(escrito, [...mencoes.escolhidas.current.toReversed(), ...chamaveis.filter((o) => o.tipo !== 'todos')]) : escrito)
   const responder = (mensagem: MensagemNaTela) => {
@@ -272,10 +335,44 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
     const limpo = comCodigos(texto.trim())
     if (limpo.length > LETRAS_POR_MENSAGEM) return aoFalhar(t('A mensagem ficou comprida demais. Cada menção conta como cerca de 40 letras.'))
     if (preparando || (!limpo && imagens.length === 0)) return
+    if (digitado) return rodar(digitado.comando, comCodigos(digitado.escrito))
     escrever('')
     escolher([])
     setRespondendo(null)
     void mandar({ chave: crypto.randomUUID(), texto: limpo, imagens, erro: null, ...(respondendo && { resposta: respondendo, avisar }) })
+  }
+  const rodar = (comando: Comando, escrito: string) => {
+    if (comando.precisa && !escrito) return aoFalhar(t('Falta escrever depois do comando: {exemplo}', { exemplo: `/${comando.nome} ${comando.depois}` }))
+    if (comando.mensagem) {
+      const pronta = comando.mensagem(escrito)
+      if (pronta.length > LETRAS_POR_MENSAGEM) return aoFalhar(t('A mensagem ficou comprida demais. Cada menção conta como cerca de 40 letras.'))
+      escrever('')
+      escolher([])
+      setRespondendo(null)
+      return void mandar({ chave: crypto.randomUUID(), texto: pronta, imagens, erro: null, ...(respondendo && { resposta: respondendo, avisar }) })
+    }
+    const antes = texto
+    escrever('')
+    void comando
+      .fazer!(escrito, {
+        abrirGifs: (busca) => {
+          setBuscaDoGif(busca)
+          apertar('GIFs')
+        },
+        abrirEnquete: () => void apertar(t('Criar enquete')),
+        limpar: (quantas) => {
+          const ids = mensagens.slice(quantas === null ? mensagens.length : -Math.min(quantas, APAGADAS_DE_UMA_VEZ)).map((m) => m.id)
+          setMarcadas(new Set(ids))
+          setUltimaMarcada(null)
+          if (ids.length > 0) setApagandoVarias(true)
+        }
+      })
+      ?.then((resultado) => {
+        if (resultado.ok) return setRecado(resultado.recado ?? null)
+        aoFalhar(resultado.erro)
+        // O que a pessoa escreveu volta, se ela ainda não escreveu outra coisa.
+        if (!rascunhos.get(lugar.id)) escrever(antes)
+      })
   }
   const escolher = (novas: ImagemPronta[]) => {
     setImagens(novas)
@@ -320,7 +417,14 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
     void juntarImagens([...evento.dataTransfer.files])
   }
   const aoTeclar = (evento: KeyboardEvent) => {
-    if (mencoes.aoTeclar(evento)) return
+    if (mencoes.aoTeclar(evento) || listaDeComandos.aoTeclar(evento)) return
+    const estilo = estiloDoAtalho(evento)
+    if (estilo) {
+      // Sem nada selecionado, Ctrl + U continua mostrando os membros.
+      evento.preventDefault()
+      evento.stopPropagation()
+      return formatar(estilo)
+    }
     if (evento.key === 'Escape' && (editando || respondendo)) {
       evento.preventDefault()
       evento.stopPropagation()
@@ -328,7 +432,7 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
       return setRespondendo(null)
     }
     // Como no Discord, a seta para cima no campo vazio edita a última da própria pessoa.
-    const minha = evento.key === 'ArrowUp' && texto === '' && !editando && mensagens.findLast((m) => m.minha && !m.enquete)
+    const minha = evento.key === 'ArrowUp' && !evento.ctrlKey && !evento.altKey && texto === '' && !editando && mensagens.findLast((m) => m.minha && !m.enquete)
     if (minha) {
       evento.preventDefault()
       return editar(minha)
@@ -487,9 +591,9 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
                     )}
                     {m.enquete && lugar.enquetes && <Enquete mensagem={m} acoes={lugar.enquetes} parada={lugar.castigo === true} aoFalhar={aoFalhar} />}
                     {(m.texto || m.fixada || m.editadaEm) && (
-                      <p className="texto">
+                      <div className="texto">
                         {!novoBloco && <span className="so-leitor">{autor.nome}: </span>}
-                        {!(m.enquete && lugar.enquetes) && (lugar.tipo === 'canal' ? <TextoDaMensagem texto={m.texto} citados={m.citados} aTodos={m.aTodos} /> : m.texto)}
+                        {!(m.enquete && lugar.enquetes) && <TextoDaMensagem texto={m.texto} citados={m.citados} aTodos={m.aTodos} />}
                         {m.editadaEm && (
                           <small className="editada" title={t('Editada {quando}', { quando: formatarMomento(m.editadaEm) })}>
                             {' '}
@@ -497,7 +601,7 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
                           </small>
                         )}
                         {m.fixada && <Pin role="img" aria-label={t('Fixada')} size={14} />}
-                      </p>
+                      </div>
                     )}
                     <AnexosDaMensagem mensagem={m} autor={autor.nome} aoRecarregar={() => void carregar()} />
                     {convitesNoTexto(m.texto).slice(0, CONVITES_POR_MENSAGEM).map((codigo) => (
@@ -603,7 +707,7 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
                     </strong>
                   </p>
                 )}
-                {p.texto && <p className="texto">{lugar.tipo === 'canal' ? <TextoDaMensagem texto={p.texto} citados={citadosEm(chamaveis ?? [])} aTodos /> : p.texto}</p>}
+                {p.texto && <div className="texto"><TextoDaMensagem texto={p.texto} citados={citadosEm(chamaveis ?? [])} aTodos={chamaveis !== undefined} /></div>}
                 <AnexosDaMensagem mensagem={{ imagens: p.imagens.map((i) => i.tela), gif: p.gif }} autor={eu.nome} />
                 {p.imagens.length > 0 && !p.erro && (
                   <p className="enviando" role="status">
@@ -651,8 +755,12 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
       )}
       {lugar.mudo && <p className="aviso-do-canal">{lugar.mudo}</p>}
       {lugar.nota && !lugar.mudo && <p className="aviso-do-canal">{lugar.nota}</p>}
-      {!lugar.mudo && <form onSubmit={enviar} hidden={marcadas !== null}>
+      {recado && <p className="aviso-do-canal" role="status">{recado}</p>}
+      {digitado?.comando.depois && !digitado.escrito && <p className="aviso-do-canal">{`/${digitado.comando.nome} ${digitado.comando.depois}: ${digitado.comando.descricao}`}</p>}
+      {!lugar.mudo && <form ref={formulario} onSubmit={enviar} hidden={marcadas !== null}>
         <ListaDeMencoes {...mencoes} />
+        <ListaDeComandos {...listaDeComandos} />
+        {selecionou && mencoes.achadas.length === 0 && <BarraDeFormatacao aoFormatar={formatar} />}
         {(respondendo || editando) && (
           <div className="em-cima-do-campo">
             <span>
@@ -727,8 +835,16 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
           placeholder={lugar.convite}
           aria-label={lugar.campo}
           onChange={(e) => mudarTexto(e.target.value)}
-          onSelect={mencoes.aoMoverCursor}
-          onBlur={mencoes.fechar}
+          onSelect={(e) => {
+            mencoes.aoMoverCursor()
+            listaDeComandos.aoMoverCursor()
+            setSelecionou(/\S/.test(e.currentTarget.value.slice(e.currentTarget.selectionStart, e.currentTarget.selectionEnd)))
+          }}
+          onBlur={() => {
+            mencoes.fechar()
+            listaDeComandos.fechar()
+            setSelecionou(false)
+          }}
           onKeyDown={aoTeclar}
           onPaste={aoColar}
         />
@@ -736,7 +852,8 @@ export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, a
         {!editando && lugar.enquetes?.cria && <BotaoDaEnquete aoCriar={publicarEnquete} />}
         {anexos.gifs && !editando && (
           <Menu nome="GIFs" paraCima icone={<span className="selo-gif">GIF</span>}>
-            <EscolherGif aoEscolher={(gif) => {
+            <EscolherGif inicial={buscaDoGif} aoEscolher={(gif) => {
+              setBuscaDoGif('')
               setRespondendo(null)
               void mandar({ chave: crypto.randomUUID(), texto: '', imagens: [], gif, erro: null, ...(respondendo && { resposta: respondendo, avisar }) })
             }} />

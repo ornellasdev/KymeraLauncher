@@ -57,6 +57,7 @@ import { Saves } from './telas/Saves'
 import { Janelinha, janelinhaDoAndroid } from './Janelinha'
 import { useTelaInteira } from './telaInteira'
 import { TransmitirTela } from './TransmitirTela'
+import { BuscaRapida } from '@app/renderer/src/componentes/BuscaRapida'
 import { Servidor, Servidores } from './telas/Servidores'
 import { t } from '@app/compartilhado/idioma'
 
@@ -115,6 +116,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
   const [novidades, setNovidades] = useState<NovidadesNaTela | null>(null)
   const [emTeatro, setEmTeatro] = useState(false)
   useTelaInteira(emTeatro)
+  const [buscando, setBuscando] = useState(false)
   const [juntando, setJuntando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const loginsAEspera = useGuard(motor.guard)?.pedidos.length ?? 0
@@ -262,7 +264,8 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
       case 'atividade':
         return abrirConfiguracoes(destino)
       case 'overlay':
-        // Só existe no computador.
+      case 'atalhos':
+        // Só existem no computador.
         return
     }
   }
@@ -291,7 +294,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
         {tela === 'inicio' && <Inicio {...comum} motor={motor} aoAbrirDaLoja={abrirDaLoja} aoAtualizar={atualizar} abrirBiblioteca={() => irPara('biblioteca')} />}
         {tela === 'biblioteca' && <Biblioteca {...comum} motor={motor} aoAbrirDaLoja={abrirDaLoja} aoAtualizar={atualizar} />}
         {tela === 'conquistas' && <Conquistas {...comum} retro={retro ?? []} colecao={colecao} aoVoltar={voltar} />}
-        {tela === 'servidores' && <Servidores servidores={servidores} aoAbrir={abrirServidor} aoAdicionar={() => setAdicionando({ convite: null })} />}
+        {tela === 'servidores' && <Servidores servidores={servidores} aoAbrir={abrirServidor} aoAdicionar={() => setAdicionando({ convite: null })} abrirBusca={() => setBuscando(true)} />}
         {tela === 'guard' && <Guard guard={motor.guard} aoResponder={(pedido) => setLoginsDeixados(loginsDeixados.filter((id) => id !== pedido))} />}
         {tela === 'amigos' && <Amigos conversas={conversas} aoConversar={abrirConversa} abrirPartidas={abrirPartidas} abrirComuns={abrirComuns} aoFalhar={setErro} />}
         {tela === 'perfil' && (
@@ -394,6 +397,19 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
             aoFalhar={setErro}
           />
         </main>
+      )}
+      {buscando && (
+        <BuscaRapida
+          servidores={servidores}
+          amigos={amigos?.amigos ?? []}
+          conversas={conversas}
+          jogos={jogos}
+          abrirCanal={abrirServidor}
+          abrirServidor={abrirServidor}
+          conversar={abrirConversa}
+          abrirJogo={abrir}
+          aoFechar={() => setBuscando(false)}
+        />
       )}
       <VozNoCelular atendendo={atendendo} aoTerminar={() => setAtendendo(null)} aoAbrir={abrirSala} aoFalhar={setErro} />
       <ChamadaRecebida aoAtender={abrirConversa} silencioso={async () => (await celular.verSilencioso()).silencioso} />
