@@ -369,7 +369,7 @@ export function criarServidor({
   app.route('/eu', rotasDeAmigos({ banco, perfil, segredo, campainha, despertador }))
   app.route('/eu', rotasDeConversas({ banco, segredo, campainha, despertador, album, gifs }))
   app.route('/eu', album.rotas)
-  app.route('/eu', rotasDeServidores({ banco, segredo, enderecoPublico, campainha, voz, album }))
+  app.route('/eu', rotasDeServidores({ banco, segredo, enderecoPublico, campainha, despertador, voz, album }))
   app.route('/eu', voz.rotas)
   app.route('/eu', rotasDePartidas(banco, segredo, campainha, despertador))
   app.route('/eu', rotasDeAdministracao(banco, segredo, campainha, voz.faxina, album))

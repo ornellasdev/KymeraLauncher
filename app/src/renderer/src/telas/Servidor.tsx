@@ -22,7 +22,7 @@ import {
 } from '../componentes/Servidores'
 import { Vazio } from '../componentes/Vazio'
 import { PainelDeVoz } from '../componentes/Voz'
-import { mensagensDoCanal } from '../mensagens'
+import { mensagensDoCanal, quemDaParaChamar } from '../mensagens'
 import { ContextoDosMembros } from '../miniPerfil'
 import { useVoltar } from '../useVoltar'
 import { useGuardado } from '../useGuardado'
@@ -170,6 +170,7 @@ function Canal({ servidor, canal, lidos, aoFalhar }: PropsDoCanal) {
       novas={canal.novas}
       quem={membro}
       alvo={alvo}
+      chamaveis={quemDaParaChamar(servidor, canal, lidos.membros, lidos.cargos)}
       acoes={canal.tipo === 'texto' && pode(servidor, 'criar_eventos', canal) && <BotaoCriarPartida rascunho={{ canal: canal.id }} />}
       aoFalhar={aoFalhar}
     />

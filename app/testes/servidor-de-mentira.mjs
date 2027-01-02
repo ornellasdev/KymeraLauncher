@@ -7,7 +7,7 @@ import { criarPartidas } from './partidas-de-mentira.mjs'
 import { criarPaginas, responderDaLoja } from './paginas-de-mentira.mjs'
 import { criarPerfis } from './perfis-de-mentira.mjs'
 import { criarProtecao } from './protecao-de-mentira.mjs'
-import { criarServidores, reagir } from './servidores-de-mentira.mjs'
+import { criarServidores, reagir, resumir } from './servidores-de-mentira.mjs'
 import { PAGINA_HUMANA } from './verificacao-de-mentira.mjs'
 import { escutar } from './porta-livre.mjs'
 
@@ -234,16 +234,18 @@ export async function criarServidor() {
       return json({ ok: true })
     }
     if (url.pathname === `${PREFIXO}/eu/conversas/bia`) {
-      if (pedido.method === 'GET') return json({ mensagens })
-      const { texto, ...resto } = JSON.parse(corpo)
+      if (pedido.method === 'GET') return json({ mensagens: mensagens.map(({ responde, ...m }) => ({ ...m, ...(responde && { resposta: resumir(mensagens, responde) }) })) })
+      const { texto, resposta, ...resto } = JSON.parse(corpo)
       if (texto === 'falhe') return json({ erro: 'Não deu.' }, 400)
-      mensagens.push({ id: mensagens.at(-1).id + 1, minha: true, texto, em: new Date().toISOString(), reacoes: [], ...anexos.ler(resto) })
+      mensagens.push({ id: mensagens.at(-1).id + 1, minha: true, texto, em: new Date().toISOString(), reacoes: [], ...(resposta && { responde: resposta }), ...anexos.ler(resto) })
       return json({ id: mensagens.at(-1).id })
     }
     if (url.pathname.startsWith(`${PREFIXO}/eu/conversas/`)) return json({ mensagens: [] })
     if (url.pathname.startsWith(`${PREFIXO}/eu/mensagens/`)) {
       if (pedido.method === 'PUT') {
-        reagir(mensagens.find((m) => url.pathname.endsWith(`/${m.id}/reacao`)), JSON.parse(corpo))
+        const mudada = mensagens.find((m) => url.pathname.endsWith(`/mensagens/${m.id}`))
+        if (mudada) Object.assign(mudada, { texto: JSON.parse(corpo).texto, editadaEm: new Date().toISOString() })
+        else reagir(mensagens.find((m) => url.pathname.endsWith(`/${m.id}/reacao`)), JSON.parse(corpo))
         return json({ ok: true })
       }
       mensagens = mensagens.filter((m) => !url.pathname.endsWith(`/${m.id}`))

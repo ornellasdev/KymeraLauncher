@@ -23,4 +23,5 @@
     <string name="entrada">Alguém quer entrar na sua conta. Toque para responder.</string>
     <string name="entrada_do_computador">Um computador quer entrar na sua conta. Toque para responder.</string>
     <string name="entrada_do_celular">Outro celular quer entrar na sua conta. Toque para responder.</string>
+    <string name="mencao">%1$s em #%2$s</string>
 </resources>

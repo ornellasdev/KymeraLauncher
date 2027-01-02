@@ -7,6 +7,7 @@ import { corDoNome, formatarDia, formatarHora } from '../mensagens'
 import { Miniaturas } from './Anexos'
 import { Foto } from './ListaAmigos'
 import { BotaoConvidar, MembrosDoServidor, type Membros } from './Servidores'
+import { TextoDaMensagem } from './Mencoes'
 import { NomeDaPessoa } from './Verificado'
 import { t } from '../../../compartilhado/idioma'
 
@@ -164,7 +165,7 @@ function Busca({ canal, aoIr }: { canal: CanalNaTela; aoIr: (mensagem: number) =
 function Achadas({ mensagens, aoIr }: { mensagens: MensagemNaTela[]; aoIr: (mensagem: number) => void }) {
   return (
     <ul className="achadas">
-      {mensagens.map(({ id, autor, em, texto, imagens, gif }) => (
+      {mensagens.map(({ id, autor, em, texto, imagens, gif, citados, aTodos }) => (
         <li key={id}>
           <button type="button" title={t('Ir para a mensagem')} onClick={() => aoIr(id)}>
             {autor && <Foto key={autor.avatar} pessoa={autor} />}
@@ -175,7 +176,7 @@ function Achadas({ mensagens, aoIr }: { mensagens: MensagemNaTela[]; aoIr: (mens
                   {formatarDia(em)}, {formatarHora(em)}
                 </time>
               </span>
-              {texto && <span>{texto}</span>}
+              {texto && <span><TextoDaMensagem texto={texto} citados={citados} aTodos={aTodos} parado /></span>}
               <Miniaturas mensagem={{ imagens, gif }} />
             </span>
           </button>

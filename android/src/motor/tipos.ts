@@ -74,6 +74,7 @@ export type ApiDoCelular = Pick<
   | 'aoMudarAnexos'
   | 'marcarLida'
   | 'apagarMensagem'
+  | 'editarMensagem'
   | 'reagirNaConversa'
   | 'servidores'
   | 'administracao'

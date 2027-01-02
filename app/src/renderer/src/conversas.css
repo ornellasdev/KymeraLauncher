@@ -844,6 +844,386 @@ dialog .resumo-do-convite {
   color: var(--sobre-destaque);
 }
 
+/* Responder, editar e mencionar */
+
+.mencao {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: rgb(123 243 187 / 0.14);
+  color: var(--destaque);
+  font-weight: 600;
+}
+
+.mensagem.me-chama {
+  background: rgb(255 191 63 / 0.09);
+  box-shadow: inset 3px 0 #ffbf3f;
+}
+
+.editada {
+  color: var(--texto-suave);
+  font-size: 0.75rem;
+}
+
+/* A linha da mensagem respondida fica em cima, na coluna do texto. */
+.original {
+  position: relative;
+  display: flex;
+  grid-column: 2;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 2px 0;
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+  text-align: left;
+}
+
+.original::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 6px);
+  width: 28px;
+  height: 12px;
+  border: 2px solid var(--linha);
+  border-width: 2px 0 0 2px;
+  border-top-left-radius: 8px;
+}
+
+.original strong {
+  flex: none;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.original > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.original:hover {
+  color: var(--texto);
+}
+
+.original.sumiu {
+  font-style: italic;
+}
+
+.conversa form[hidden] {
+  display: none;
+}
+
+.em-cima-do-campo {
+  display: flex;
+  flex: 1 0 100%;
+  order: -3;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 4px 2px 14px;
+  border-bottom: 1px solid var(--linha);
+  color: var(--texto-suave);
+  font-size: 0.875rem;
+}
+
+.em-cima-do-campo > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.avisar {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 8px;
+  font-weight: 650;
+}
+
+.avisar.ligado {
+  color: var(--destaque);
+}
+
+.lista-de-mencoes {
+  position: absolute;
+  z-index: 4;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  max-height: min(320px, 40vh);
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--elevada);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  list-style: none;
+}
+
+.lista-de-mencoes li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.lista-de-mencoes li[aria-selected='true'] {
+  background: rgb(255 255 255 / 0.07);
+}
+
+.lista-de-mencoes li > svg {
+  flex: none;
+  width: 28px;
+}
+
+.lista-de-mencoes strong {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lista-de-mencoes small {
+  min-width: 0;
+  margin-left: auto;
+  color: var(--texto-suave);
+  text-align: right;
+}
+
+:is(.lista-de-mencoes, .quem-votou) .foto,
+:is(.lista-de-mencoes, .quem-votou) .foto .avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 0.75rem;
+}
+
+/* Marcar várias para apagar */
+
+.mensagem.de-marcar {
+  padding-left: 46px;
+  cursor: pointer;
+}
+
+.mensagem.de-marcar:has(> .marcar:checked) {
+  background: rgb(123 243 187 / 0.1);
+}
+
+.mensagem.de-marcar > .acoes-da-mensagem {
+  display: none;
+}
+
+.marcar {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--destaque);
+  translate: 0 -50%;
+}
+
+.barra-de-marcadas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--linha);
+  border-radius: 14px;
+  background: var(--elevada);
+}
+
+.barra-de-marcadas > strong {
+  flex: 1 1 auto;
+}
+
+.barra-de-marcadas > button {
+  padding: 8px 14px;
+}
+
+.barra-de-marcadas > button:disabled {
+  opacity: 0.55;
+}
+
+/* Enquetes */
+
+.enquete {
+  display: grid;
+  gap: 8px;
+  max-width: 460px;
+  margin-top: 4px;
+  padding: 14px;
+  border: 1px solid var(--linha);
+  border-radius: 12px;
+  background: var(--superficie);
+}
+
+.enquete > strong {
+  font-size: 1.0625rem;
+  overflow-wrap: anywhere;
+}
+
+.enquete small,
+.enquete footer {
+  color: var(--texto-suave);
+}
+
+.enquete ul {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.enquete .resposta {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 12px;
+  overflow: hidden;
+  border: 1px solid var(--linha);
+  border-radius: 10px;
+  background: var(--elevada);
+  text-align: left;
+  cursor: pointer;
+}
+
+.enquete .resposta:hover {
+  border-color: var(--texto-suave);
+}
+
+.enquete .resposta > :not(.barra-de-votos) {
+  position: relative;
+  overflow-wrap: anywhere;
+}
+
+.enquete .resposta > :is(small, input) {
+  flex: none;
+  margin-left: auto;
+}
+
+.enquete .resposta > input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--destaque);
+}
+
+.enquete .resposta > svg {
+  flex: none;
+  color: var(--destaque);
+}
+
+.enquete .resposta:is(.minha, .venceu) {
+  border-color: var(--destaque);
+}
+
+.barra-de-votos {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgb(255 255 255 / 0.08);
+  transition: width 0.2s;
+}
+
+.enquete .resposta:is(.minha, .venceu) > .barra-de-votos {
+  background: rgb(123 243 187 / 0.16);
+}
+
+.enquete footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 0.875rem;
+}
+
+.enquete footer > span {
+  flex: 1 1 auto;
+}
+
+.enquete footer > button {
+  min-height: 36px;
+  padding: 0 4px;
+  color: var(--texto);
+  font-weight: 650;
+}
+
+.enquete footer > .votar {
+  margin-left: auto;
+  padding: 0 18px;
+  border-radius: 8px;
+  background: var(--destaque);
+  color: var(--sobre-destaque);
+}
+
+.enquete footer > button:disabled {
+  opacity: 0.55;
+}
+
+.quem-votou {
+  display: grid;
+  gap: 8px;
+  max-height: 50vh;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.quem-votou li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.opcoes-da-enquete {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.opcoes-da-enquete legend {
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.opcoes-da-enquete > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.opcoes-da-enquete > div > input {
+  flex: 1;
+  min-width: 0;
+  background: var(--fundo);
+}
+
+.emoji-da-opcao {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.varias-respostas {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 /* Servidores */
 
 .simbolo {

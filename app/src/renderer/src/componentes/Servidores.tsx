@@ -44,6 +44,7 @@ import { pode } from '../../../compartilhado/permissoes'
 import { contar, normalizar } from '../formato'
 import { categoriasDoServidor, DialogoApagarServidor } from './ConfiguracoesDoServidor'
 import { DialogoConvites } from './Convites'
+import { Chave } from './CargosDoServidor'
 import { Dialogo } from './Dialogo'
 import { DialogoCriarCanal, DialogoMudarCanal } from './DialogoDoCanal'
 import { CapaPequena, descreverAmigo, Foto, Novas } from './ListaAmigos'
@@ -115,6 +116,8 @@ export function CapaDoServidor({ servidor, children }: { servidor: ServidorNaTel
   )
 }
 
+/** Um canal silenciado ainda conta as menções, como no Discord. */
+export const mencoesDoServidor = ({ canais }: ServidorNaTela) => canais.reduce((soma, c) => soma + (c.mencoes ?? 0), 0)
 /** Os canais silenciados não contam. */
 export const novasDoServidor = ({ canais }: ServidorNaTela) => canais.reduce((soma, c) => soma + (c.silenciado ? 0 : c.novas), 0)
 
@@ -180,7 +183,7 @@ function CampoNome({ nome, semFoco = false, aoMudar, children }: { nome: string;
 
 /** Tudo o que a pessoa pode fazer com o servidor, conforme as permissões dela. */
 export function OpcoesDoServidor({ servidor, aoAbrir }: { servidor: ServidorNaTela; aoAbrir: (lugar: LugarNoServidor) => void }) {
-  const [aberto, setAberto] = useState<'convite' | 'canal' | 'apagar' | 'sair' | null>(null)
+  const [aberto, setAberto] = useState<'convite' | 'canal' | 'notificacoes' | 'apagar' | 'sair' | null>(null)
   const protecao = useProtecao()
   const fechar = () => setAberto(null)
   const dono = servidor.papel === 'dono'
@@ -202,6 +205,11 @@ export function OpcoesDoServidor({ servidor, aoAbrir }: { servidor: ServidorNaTe
             {t('Configurações do servidor')}
           </button>
         )}
+        {servidor.semTodos !== undefined && (
+          <button type="button" onClick={() => setAberto('notificacoes')}>
+            {t('Notificações do servidor')}
+          </button>
+        )}
         {dono && (
           <button type="button" onClick={() => setAberto('apagar')}>
             {t('Apagar servidor')}
@@ -220,6 +228,7 @@ export function OpcoesDoServidor({ servidor, aoAbrir }: { servidor: ServidorNaTe
       </Menu>
       {aberto === 'convite' && <DialogoConvites servidor={servidor} aoFechar={fechar} />}
       {aberto === 'canal' && <DialogoCriarCanal servidor={servidor} aoCriar={aoAbrir} aoFechar={fechar} />}
+      {aberto === 'notificacoes' && <DialogoDasNotificacoes servidor={servidor} aoFechar={fechar} />}
       {aberto === 'apagar' && <DialogoApagarServidor servidor={servidor} aoFechar={fechar} />}
       {aberto === 'sair' && (
         <Dialogo
@@ -233,6 +242,25 @@ export function OpcoesDoServidor({ servidor, aoAbrir }: { servidor: ServidorNaTe
         </Dialogo>
       )}
     </>
+  )
+}
+
+/** Quais menções chamam a própria pessoa neste servidor. */
+function DialogoDasNotificacoes({ servidor, aoFechar }: { servidor: ServidorNaTela; aoFechar: () => void }) {
+  const [semTodos, setSemTodos] = useState(servidor.semTodos === true)
+  const [semCargos, setSemCargos] = useState(servidor.semCargos === true)
+  return (
+    <Dialogo
+      titulo={t('Notificações do servidor')}
+      subtitulo={servidor.nome}
+      confirmar={t('Salvar')}
+      aoConfirmar={() => acoes().silenciarMencoes(servidor.id, semTodos, semCargos)}
+      aoFechar={aoFechar}
+    >
+      <Chave titulo={t('Silenciar @everyone e @here')} texto={t('Quem chamar todo mundo não avisa você.')} ligada={semTodos} aoMudar={setSemTodos} />
+      <Chave titulo={t('Silenciar menções de cargos')} texto={t('Quem chamar um cargo que você tem não avisa você.')} ligada={semCargos} aoMudar={setSemCargos} />
+      <p>{t('Quem escrever o seu nome ou responder a você continua avisando. Vale só para você, em todos os seus aparelhos.')}</p>
+    </Dialogo>
   )
 }
 
@@ -355,7 +383,8 @@ function GrupoDeCanais({ servidor, aberto, aoAbrir, tipo, titulo }: PropsCanais 
               <Icone aria-hidden size={20} />
               <span>{canal.nome}</span>
               {canal.privado && <Lock role="img" aria-label={t('Canal privado')} size={14} />}
-              {canal.silenciado ? <BellOff role="img" aria-label={t('Silenciado')} size={16} /> : <Novas quantas={canal.novas} />}
+              {canal.silenciado && <BellOff role="img" aria-label={t('Silenciado')} size={16} />}
+              <Novas quantas={canal.silenciado ? 0 : canal.novas} mencoes={canal.mencoes} />
             </button>
             {tipo === 'voz' && (
               <PessoasNaSala

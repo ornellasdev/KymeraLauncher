@@ -35,7 +35,7 @@ import { BotaoDosCodigos, PedidosDoGuard, useGuard } from '@app/renderer/src/com
 import { Entrada } from '@app/renderer/src/telas/Entrada'
 import { Novas } from '@app/renderer/src/componentes/ListaAmigos'
 import { DialogoAdicionarServidor } from '@app/renderer/src/componentes/AdicionarServidor'
-import { novasDoServidor } from '@app/renderer/src/componentes/Servidores'
+import { mencoesDoServidor, novasDoServidor } from '@app/renderer/src/componentes/Servidores'
 import { Cabecalho } from './Cabecalho'
 import { celular } from './motor/celular'
 import type { Motor } from './motor/motor'
@@ -85,11 +85,13 @@ interface Props {
   aoOuvirJuntar: (ouvir: () => void) => () => void
   /** A pessoa tocou na notificação de uma mensagem ou de uma ligação. */
   aoOuvirConversa: (ouvir: (amigo: string, atender: boolean) => void) => () => void
+  /** A pessoa tocou na notificação de uma menção. */
+  aoOuvirCanal: (ouvir: (servidor: string, canal: number) => void) => () => void
   /** A pessoa tocou na notificação de um pedido de amizade. */
   aoOuvirAmigos: (ouvir: () => void) => () => void
 }
 
-export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOuvirAmigos }: Props) {
+export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOuvirCanal, aoOuvirAmigos }: Props) {
   const conta = useConta()
   const passeio = usePasseio(conta)
   useEffect(() => {
@@ -133,6 +135,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
       }),
     [aoOuvirConversa, abrirConversa]
   )
+  useEffect(() => aoOuvirCanal(abrirServidor), [aoOuvirCanal, abrirServidor])
   useEffect(() => aoOuvirAmigos(() => irPara('amigos')), [aoOuvirAmigos])
   useEffect(
     () =>
@@ -407,7 +410,7 @@ export function App({ motor, aoOuvirFalhas, aoOuvirJuntar, aoOuvirConversa, aoOu
           >
             <span>
               <Icone aria-hidden size={24} strokeWidth={aba === id ? 2.4 : 1.9} />
-              <Novas quantas={novas[id] ?? 0} pedidos={id === 'amigos' ? amigos?.recebidos.length : 0} />
+              <Novas quantas={novas[id] ?? 0} mencoes={id === 'servidores' ? servidores.reduce((soma, s) => soma + mencoesDoServidor(s), 0) : 0} pedidos={id === 'amigos' ? amigos?.recebidos.length : 0} />
               {id === 'guard' && loginsAEspera > 0 && (
                 <span className="novas">
                   <span aria-hidden>{loginsAEspera}</span>

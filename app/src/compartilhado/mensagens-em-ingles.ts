@@ -287,5 +287,9 @@ export const MENSAGENS = {
   'O Kymera Guard não está neste celular.': 'Kymera Guard isn\'t on this phone.',
   'Não foi possível ler o Kymera Guard.': 'Couldn\'t read Kymera Guard.',
   'Faltam as chaves do Kymera Guard.': 'The Kymera Guard keys are missing.',
-  'Não foi possível guardar as chaves do Kymera Guard.': 'Couldn\'t save the Kymera Guard keys.'
+  'Não foi possível guardar as chaves do Kymera Guard.': 'Couldn\'t save the Kymera Guard keys.',
+  'Uma enquete não pode ser editada. Apague e faça outra.': 'A poll can\'t be edited. Delete it and create another.',
+  'Essa enquete já acabou.': 'That poll has already ended.',
+  'Você não tem permissão para fazer enquetes nesse canal.': 'You don\'t have permission to create polls in that channel.',
+  'Confira a pergunta e as respostas da enquete.': 'Check the poll question and answers.'
 } as const

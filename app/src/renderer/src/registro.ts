@@ -1,6 +1,6 @@
 import type { AcaoRegistrada } from '../../compartilhado/api'
 import { NOMES_DAS_PERMISSOES, PERMISSOES, tem } from '../../compartilhado/permissoes'
-import { descreverMinutos } from './formato'
+import { contar, descreverMinutos } from './formato'
 import { t } from '../../compartilhado/idioma'
 
 /** O nome de cada ação, no filtro. */
@@ -27,6 +27,7 @@ export const NOMES_DAS_ACOES: Record<string, string> = {
   convite_criado: t('Criou um convite'),
   convite_cancelado: t('Cancelou um convite'),
   mensagem_apagada: t('Apagou uma mensagem'),
+  mensagens_apagadas: t('Apagou várias mensagens'),
   mensagem_fixada: t('Fixou uma mensagem'),
   mensagem_solta: t('Soltou uma mensagem')
 }
@@ -38,6 +39,7 @@ const CAMPOS: Record<string, string> = {
   topico: t('Tópico'),
   lento: t('Modo lento'),
   separado: t('Grupo separado'),
+  mencionavel: t('Qualquer pessoa pode mencionar'),
   apelido: t('Apelido')
 }
 
@@ -91,6 +93,8 @@ export function descreverAcao({ acao, pessoa, dados }: AcaoRegistrada): string {
       return t('cancelou um convite')
     case 'mensagem_apagada':
       return t('apagou uma mensagem de {quem} no canal {canal}', { quem, canal })
+    case 'mensagens_apagadas':
+      return t('apagou {quantas} no canal {canal}', { quantas: contar(dados.quantas ?? 0, t('mensagem'), t('mensagens')), canal })
     case 'mensagem_fixada':
       return t('fixou uma mensagem de {quem} no canal {canal}', { quem, canal })
     case 'mensagem_solta':

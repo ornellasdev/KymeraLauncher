@@ -300,7 +300,58 @@ export interface MensagemNaTela {
   bloqueada?: boolean
   imagens?: ImagemNaTela[]
   gif?: GifNaTela
+  /** Quando o texto mudou, em ISO 8601. */
+  editadaEm?: string
+  resposta?: RespostaNaTela
+  /** Só nos canais dos servidores, como os outros três. */
+  citados?: Citados
+  /** O @everyone ou o @here do texto chamou mesmo as pessoas. */
+  aTodos?: boolean
+  /** A mensagem chamou a própria pessoa. */
+  mencionado?: boolean
+  enquete?: EnqueteNaTela
 }
+
+/** Os nomes de quem o texto cita, por id. Quem não está mais no servidor falta. */
+export interface Citados {
+  pessoas: Record<string, string>
+  cargos: Record<string, { nome: string; cor: string | null }>
+}
+
+/** A mensagem que outra respondeu. Só com o id, ela foi apagada ou a pessoa não pode lê-la. */
+export interface RespostaNaTela {
+  id: number
+  minha?: boolean
+  /** O começo do texto. */
+  texto?: string
+  autor?: PessoaNaTela
+  anexo?: 'imagem' | 'gif'
+  bloqueada?: boolean
+}
+
+/** A pergunta é o texto da mensagem. */
+export interface EnqueteNaTela {
+  /** Aceita mais de uma resposta por pessoa. */
+  varias: boolean
+  /** Em ISO 8601. */
+  acabaEm: string
+  acabou: boolean
+  /** Quantas pessoas votaram. */
+  pessoas: number
+  opcoes: { texto: string; emoji: string | null; votos: number; minha: boolean }[]
+}
+
+/** O que a pessoa escolhe ao fazer uma enquete. */
+export interface EnqueteNova {
+  opcoes: { texto: string; emoji: string | null }[]
+  varias: boolean
+  horas: number
+}
+/** Os mesmos limites do Discord. */
+export const OPCOES_NA_ENQUETE = 10
+export const LETRAS_NA_OPCAO = 55
+export const LETRAS_NA_PERGUNTA = 300
+export const APAGADAS_DE_UMA_VEZ = 100
 
 /** Os endereços abrem a imagem por alguns dias, sem a sessão. São nulos quando o servidor não os consegue agora. */
 export interface ImagemNaTela {
@@ -332,6 +383,12 @@ export interface MensagemNova {
   /** Ids que `guardarImagem` devolveu, na ordem em que aparecem. */
   imagens?: string[]
   gif?: GifNaTela
+  /** O id da mensagem respondida. */
+  resposta?: number
+  /** Falso para responder sem chamar quem escreveu. Só nos canais. */
+  avisar?: boolean
+  /** O texto é a pergunta. Só nos canais. */
+  enquete?: EnqueteNova
 }
 
 /** WebP ou GIF em base64. */
@@ -426,10 +483,12 @@ export interface CargoNaTela {
   permissoes: number
   /** Aparece em um grupo próprio na lista de membros. */
   separado: boolean
+  /** Qualquer pessoa pode chamar o cargo em uma mensagem. Falta nos servidores mais antigos. */
+  mencionavel?: boolean
   /** Vale para todo mundo, sem precisar dar. */
   todos: boolean
 }
-export type CargoEscrito = Pick<CargoNaTela, 'nome' | 'cor' | 'permissoes' | 'separado'>
+export type CargoEscrito = Pick<CargoNaTela, 'nome' | 'cor' | 'permissoes' | 'separado' | 'mencionavel'>
 
 /** O que um canal muda para um cargo ou uma pessoa. O que não está em nenhum dos dois segue o servidor. */
 export interface RegraDoCanal {
@@ -469,6 +528,7 @@ export interface AcaoRegistrada {
     nega?: [number, number]
     horas?: number
     minutos?: number
+    quantas?: number
   }
 }
 /** Quantas linhas do registro chegam de uma vez. */
@@ -482,6 +542,8 @@ export interface CanalNaTela {
   nome: string
   /** Mensagens que a pessoa ainda não leu, até 100. */
   novas: number
+  /** Quantas delas chamaram a pessoa, até 100. Falta nos servidores mais antigos. */
+  mencoes?: number
   /** A pessoa não quer saber das mensagens novas deste canal. */
   silenciado?: boolean
   /** Id da última mensagem, ou zero. */
@@ -510,6 +572,10 @@ export interface ServidorNaTela extends CaraDoServidor, ImagensDoServidor {
   altura?: number
   /** Até quando ela só pode ler, em ISO 8601. */
   castigoAte?: string | null
+  /** @everyone e @here não chamam a própria pessoa. Este e o de baixo faltam nos servidores mais antigos. */
+  semTodos?: boolean
+  /** As menções aos cargos dela também não. */
+  semCargos?: boolean
   canais: CanalNaTela[]
   /** Muda quando as pessoas do servidor podem ter mudado, para a tela buscar de novo. */
   vez: number
@@ -906,6 +972,15 @@ export interface ApiDosServidores {
   enviarNoCanal(canal: number, mensagem: MensagemNova, chave: string): Promise<ResultadoEnvio>
   marcarCanalLido(canal: number, ate: number): Promise<Resultado>
   apagarDoCanal(canal: number, mensagem: number): Promise<Resultado>
+  /** Só para quem pode apagar as dos outros. Até 100 de uma vez. */
+  apagarVarias(canal: number, mensagens: number[]): Promise<Resultado>
+  /** Muda o texto de uma mensagem da própria pessoa. */
+  editarNoCanal(canal: number, mensagem: number, texto: string): Promise<Resultado>
+  /** Recebe todas as opções em que a pessoa vota. Sem nenhuma, tira o voto. */
+  votar(canal: number, mensagem: number, opcoes: number[]): Promise<Resultado>
+  verVotos(canal: number, mensagem: number, opcao: number): Promise<ResultadoCom<{ pessoas: PessoaNaTela[] }>>
+  /** Acaba com uma enquete da própria pessoa antes da hora. */
+  encerrarEnquete(canal: number, mensagem: number): Promise<Resultado>
   /** Põe ou tira a própria reação. */
   reagirNoCanal(canal: number, mensagem: number, emoji: string, por: boolean): Promise<Resultado>
   /** O dono e os moderadores fixam uma mensagem para todos, ou a soltam. */
@@ -916,6 +991,8 @@ export interface ApiDosServidores {
   buscarNoCanal(canal: number, texto: string): Promise<ResultadoMensagens>
   /** Vale só para a própria pessoa. */
   silenciarCanal(canal: number, silenciado: boolean): Promise<Resultado>
+  /** Vale só para a própria pessoa, em todos os aparelhos dela. */
+  silenciarMencoes(servidor: string, semTodos: boolean, semCargos: boolean): Promise<Resultado>
 }
 
 export interface PessoaNaVoz extends PessoaNaTela {
@@ -1066,11 +1143,17 @@ export const ACOES_DOS_SERVIDORES = [
   'enviarNoCanal',
   'marcarCanalLido',
   'apagarDoCanal',
+  'apagarVarias',
+  'editarNoCanal',
+  'votar',
+  'verVotos',
+  'encerrarEnquete',
   'reagirNoCanal',
   'fixarNoCanal',
   'verFixadas',
   'buscarNoCanal',
-  'silenciarCanal'
+  'silenciarCanal',
+  'silenciarMencoes'
 ] as const satisfies (keyof ApiDosServidores)[]
 
 export interface ResumoDaPlataforma {
@@ -1846,6 +1929,7 @@ export interface ApiKymera {
   marcarLida(amigo: string, ate: number): Promise<Resultado>
   /** Apaga para os dois. */
   apagarMensagem(id: number): Promise<Resultado>
+  editarMensagem(id: number, texto: string): Promise<Resultado>
   /** Põe ou tira a própria reação em uma mensagem de um amigo. */
   reagirNaConversa(mensagem: number, emoji: string, por: boolean): Promise<Resultado>
   anexos: ApiDosAnexos
@@ -1892,6 +1976,8 @@ export interface ApiKymera {
   aoMudarSaves(avisar: (saves: SavesNaTela) => void): () => void
   /** Só no computador: a pessoa clicou no aviso de uma mensagem. */
   aoAbrirConversa(avisar: (amigo: string) => void): () => void
+  /** A pessoa clicou na notificação de uma menção. */
+  aoAbrirCanal(avisar: (lugar: { servidor: string; canal: number }) => void): () => void
   /** Só no computador: a pessoa clicou no aviso de um pedido de amizade. */
   aoAbrirAmigos(avisar: () => void): () => void
   /** A pessoa clicou no aviso de um save que não foi guardado. */
@@ -1968,8 +2054,10 @@ export const CANAIS = {
   enviarMensagem: 'conversas:enviar',
   marcarLida: 'conversas:lida',
   apagarMensagem: 'conversas:apagar',
+  editarMensagem: 'conversas:editar',
   reagirNaConversa: 'conversas:reagir',
   abrirConversa: 'conversas:abrir',
+  abrirCanal: 'servidores:abrir-canal',
   abrirSaves: 'saves:abrir',
   anexos: 'anexos:pedir',
   anexosMudaram: 'anexos:mudaram',

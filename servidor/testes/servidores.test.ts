@@ -79,7 +79,7 @@ describe('servidores', () => {
     const [servidor] = await ana.servidores()
     assert.deepEqual(
       { ...servidor, avisos: '', canais: servidor.canais.map((c: any) => [c.tipo, c.nome, c.novas]) },
-      { id, ...CARA, oficial: false, selo: null, icone: null, banner: null, papel: 'dono', permissoes: 2 ** 21 - 1, altura: 2 ** 31 - 1, castigoAte: null, avisos: '', canais: [['texto', 'geral', 0], ['voz', 'Sala da galera', 0]] }
+      { id, ...CARA, oficial: false, selo: null, icone: null, banner: null, papel: 'dono', permissoes: 2 ** 23 - 1, altura: 2 ** 31 - 1, castigoAte: null, semTodos: false, semCargos: false, avisos: '', canais: [['texto', 'geral', 0], ['voz', 'Sala da galera', 0]] }
     )
     assert.deepEqual(await bia.servidores(), [])
     assert.equal((await bia.pedir('GET', `/servidores/${id}/membros`)).status, 404)

@@ -366,6 +366,7 @@ export class Motor implements ApiDoCelular {
   enviarMensagem = (amigo: string, mensagem: MensagemNova, chave: string) => this.conversas.enviar(amigo, mensagem, chave)
   marcarLida = (amigo: string, ate: number) => this.conversas.marcarLida(amigo, ate)
   apagarMensagem = (id: number) => this.conversas.apagar(id)
+  editarMensagem = (id: number, texto: string) => this.conversas.editar(id, texto)
   reagirNaConversa = (mensagem: number, emoji: string, por: boolean) => this.conversas.reagir(mensagem, emoji, por)
 
   // O que só existe no celular

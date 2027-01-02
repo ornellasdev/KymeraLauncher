@@ -16,12 +16,14 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.FirebaseOptions;
 import com.google.firebase.messaging.FirebaseMessaging;
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * Notificação de mensagem nova, ligação, pedido de amizade ou login à espera do Kymera Guard com o Kymera fechado. O Firebase só acorda o aplicativo. O texto vem
+ * Notificação de mensagem nova, menção, ligação, pedido de amizade ou login à espera do Kymera Guard com o Kymera fechado. O Firebase só acorda o aplicativo. O texto vem
  * do servidor do Kymera, com a sessão, e não passa pelo Google.
  */
 final class Avisos {
@@ -35,6 +37,8 @@ final class Avisos {
     private static final String[] FIREBASE = { "projeto", "remetente", "app", "chave" };
     /** Antes do número da última mensagem já mostrada de cada conversa. */
     private static final String MOSTRADA = "mostrada:";
+    /** Antes do número da última menção já mostrada de cada canal. */
+    private static final String MENCIONADA = "mencao:";
     /** Antes da hora do último aviso de cada pessoa que pediu amizade. */
     private static final String PEDIDO = "pedido:";
     /** Um pedido sem resposta não toca de novo no mesmo dia, nem se a pessoa cancelar e pedir outra vez. */
@@ -43,6 +47,7 @@ final class Avisos {
     private static final int LIGACAO = 4;
     private static final int AMIZADE = 7;
     private static final int ENTRADA = 8;
+    private static final int MENCAO = 9;
     /** Depois disso, o login não espera mais. */
     private static final long ENTRADA_MS = 10 * 60_000;
     /** Quem liga desiste depois de 45 segundos. */
@@ -108,7 +113,7 @@ final class Avisos {
         NotificationManager notificacoes = contexto.getSystemService(NotificationManager.class);
         for (var notificacao : notificacoes.getActiveNotifications()) {
             int id = notificacao.getId();
-            if (id == NOTIFICACAO || id == LIGACAO || id == AMIZADE || id == ENTRADA) notificacoes.cancel(notificacao.getTag(), id);
+            if (id == NOTIFICACAO || id == LIGACAO || id == AMIZADE || id == ENTRADA || id == MENCAO) notificacoes.cancel(notificacao.getTag(), id);
         }
     }
 
@@ -129,6 +134,17 @@ final class Avisos {
         } catch (IOException | JSONException erro) {
             // A mensagem continua no servidor e aparece quando a pessoa abrir o Kymera.
             Log.w("Kymera", "Mensagem nova", erro);
+        }
+    }
+
+    /** Alguém chamou a pessoa em um canal. */
+    void buscarMencoes() {
+        try {
+            JSONObject resposta = pedir("GET", "/eu/mencoes", null);
+            if (resposta != null) mostrarMencoes(resposta.getJSONArray("mencoes"));
+        } catch (IOException | JSONException erro) {
+            // A menção continua no canal e aparece quando a pessoa abrir o Kymera.
+            Log.w("Kymera", "Menção", erro);
         }
     }
 
@@ -296,6 +312,56 @@ final class Avisos {
             notificacoes.notify(amigo, NOTIFICACAO, notificacao(conversa, amigo, resumir(contexto, ultima)));
         }
         mostradas.apply();
+    }
+
+    /** Uma notificação por canal, com a menção mais nova. Elas vêm da mais antiga para a mais nova. */
+    void mostrarMencoes(JSONArray mencoes) throws JSONException {
+        if (!permitidos()) return;
+        NotificationManager notificacoes = contexto.getSystemService(NotificationManager.class);
+        Map<String, JSONObject> ultimas = new HashMap<>();
+        Map<String, Integer> quantas = new HashMap<>();
+        for (int i = 0; i < mencoes.length(); i++) {
+            JSONObject mencao = mencoes.getJSONObject(i);
+            String canal = mencao.getString("canal");
+            ultimas.put(canal, mencao);
+            quantas.merge(canal, 1, Integer::sum);
+        }
+        // Lidas em outro aparelho.
+        for (var aberta : notificacoes.getActiveNotifications()) {
+            if (aberta.getId() == MENCAO && !ultimas.containsKey(aberta.getTag())) notificacoes.cancel(aberta.getTag(), MENCAO);
+        }
+        SharedPreferences.Editor mostradas = preferencias.edit();
+        for (var entrada : ultimas.entrySet()) {
+            String canal = entrada.getKey();
+            JSONObject mencao = entrada.getValue();
+            long id = mencao.getLong("id");
+            if (id <= preferencias.getLong(MENCIONADA + canal, 0)) continue;
+            mostradas.putLong(MENCIONADA + canal, id);
+            notificacoes.notify(canal, MENCAO, mencao(mencao, canal, quantas.get(canal)));
+        }
+        mostradas.apply();
+    }
+
+    private android.app.Notification mencao(JSONObject mencao, String canal, int quantas) throws JSONException {
+        String texto = resumir(contexto, mencao);
+        Uri lugar = Uri.parse("br.com.ornsoft.kymera:/canal")
+            .buildUpon()
+            .appendQueryParameter("servidor", mencao.getString("servidor"))
+            .appendQueryParameter("canal", canal)
+            .build();
+        Intent abrir = new Intent(Intent.ACTION_VIEW, lugar, contexto, MainActivity.class);
+        return new NotificationCompat.Builder(contexto, CANAL)
+            .setSmallIcon(R.drawable.logo)
+            .setContentTitle(Idioma.texto(contexto, R.string.mencao, mencao.getString("nome"), mencao.getString("nomeDoCanal")))
+            .setContentText(texto)
+            .setSubText(mencao.getString("nomeDoServidor"))
+            .setStyle(new NotificationCompat.BigTextStyle().bigText(texto))
+            .setNumber(quantas)
+            .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(PendingIntent.getActivity(contexto, 0, abrir, PendingIntent.FLAG_IMMUTABLE))
+            .setAutoCancel(true)
+            .build();
     }
 
     void mostrarPedidos(JSONArray recebidos) throws JSONException {

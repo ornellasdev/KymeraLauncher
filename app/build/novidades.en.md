@@ -1,7 +1,8 @@
-# 0.58.0
+# 0.59.0
 
-- Servers now have roles, like on Discord. Each role has a name, a color and permissions, a person can have several, and a role can be shown as a separate group in the member list.
-- Upload an icon and a banner for your server, in "Server settings", "Overview".
-- Each channel can be private, have a topic and slow mode, and have its own permissions for a role or a person.
-- To look after the server, you can change nicknames, time people out, kick and ban. The audit log shows who changed what in the last 45 days.
-- Whoever was a moderator got the "Moderador" role, with what they could already do.
+- Reply to and edit messages, in chats and channels. On the computer, the up arrow in the empty box edits your last message.
+- In channels, type @ to mention a person, a role or everyone. Whoever you mention gets a notification, also on the phone with Kymera closed.
+- Too many notifications? In the server options, "Server notifications" mutes @everyone and @here or role mentions, only for you.
+- Create polls in channels, with up to 10 answers, emojis and a deadline from 1 hour to 2 weeks.
+- Whoever runs a server can delete up to 100 messages at once.
+- In servers that already existed, only the owner can use @everyone and @here. To allow more people, turn on the permission in "Server settings", "Roles".

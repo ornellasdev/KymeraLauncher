@@ -53,6 +53,9 @@ aplicarFundo()
 let falhar: ((erro: string) => void) | null = null
 let pedirParaJuntar: (() => void) | null = null
 let abrirConversa: ((amigo: string, atender: boolean) => void) | null = null
+/** O canal da notificação de uma menção, que espera a tela abrir. */
+let abrirCanal: ((servidor: string, canal: number) => void) | null = null
+let canalPendente: [string, number] | null = null
 let abrirAmigos: (() => void) | null = null
 let falhaPendente: string | null = null
 let juntarPendente = false
@@ -96,6 +99,15 @@ const receberEndereco = (url: string) => {
   if (url === 'br.com.ornsoft.kymera:/amigos') {
     if (abrirAmigos) abrirAmigos()
     else amigosPendente = true
+    return
+  }
+  if (url.startsWith('br.com.ornsoft.kymera:/canal?')) {
+    const lugar = new URL(url).searchParams
+    const servidor = lugar.get('servidor')
+    const canal = Number(lugar.get('canal'))
+    if (!servidor || !canal) return
+    if (abrirCanal) abrirCanal(servidor, canal)
+    else canalPendente = [servidor, canal]
     return
   }
   const dados = url.startsWith('br.com.ornsoft.kymera:/conversa?') ? new URL(url).searchParams : null
@@ -144,6 +156,17 @@ createRoot(document.getElementById('raiz')!).render(
         }
         return () => {
           if (abrirConversa === ouvir) abrirConversa = null
+        }
+      }}
+      aoOuvirCanal={(ouvir) => {
+        abrirCanal = ouvir
+        if (canalPendente !== null) {
+          const [servidor, canal] = canalPendente
+          canalPendente = null
+          ouvir(servidor, canal)
+        }
+        return () => {
+          if (abrirCanal === ouvir) abrirCanal = null
         }
       }}
       aoOuvirAmigos={(ouvir) => {

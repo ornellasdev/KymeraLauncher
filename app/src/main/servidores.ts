@@ -15,6 +15,7 @@ import type {
   MensagemNaTela,
   MensagemNova,
   Papel,
+  PessoaNaTela,
   PessoaNaVoz,
   RegraDoCanal,
   Resultado,
@@ -48,10 +49,25 @@ type Servidor = Omit<ServidorNaTela, 'vez' | 'canais'> & {
 
 type Membro = Omit<MembroNaTela, 'eu' | 'jogo' | 'cargos'> & { jogo?: JogoAberto | null; cargos?: number[] }
 
+/** Uma mensagem não lida que chamou a pessoa, com o texto pronto para uma notificação. */
+export interface Mencao {
+  id: number
+  canal: number
+  nomeDoCanal: string
+  servidor: string
+  nomeDoServidor: string
+  /** Quem escreveu. */
+  nome: string
+  texto: string
+  anexo?: 'imagem' | 'gif'
+}
+
 interface Opcoes {
   pedir<T>(metodo: string, caminho: string, corpo?: unknown): Promise<Resposta<T>>
   aoMudar(servidores: ServidorNaTela[]): void
   aoMudarCanal(canal: number): void
+  /** Uma mensagem chamou a pessoa, em um canal que ela não silenciou. */
+  aoMencionar?(mencao: Mencao): void
   /** Recebe o que a lista traz sobre as chamadas, ou `null` ao sair da conta. */
   voz?: { receber(dados: VozNoServidor | null): void; naSala(pessoas: PessoaNoServidor[]): PessoaNaVoz[] }
   /** Passa a ouvir os avisos destes canais. */
@@ -119,7 +135,7 @@ export class Servidores implements ApiDosServidores {
     for (const { canais } of this.lista) for (const { id } of canais) this.opcoes.aoMudarCanal(id)
   }
 
-  ouvir({ tipo, canal, id, de, ate, pessoas, quando }: Aviso): void {
+  ouvir({ tipo, canal, id, de, ate, pessoas, quando, mencoes }: Aviso): void {
     if (tipo === 'servidor' || tipo === 'servidores') {
       this.mudancas++
       return void this.buscar()
@@ -141,11 +157,15 @@ export class Servidores implements ApiDosServidores {
     if (tipo === 'mensagem' && typeof id === 'number') {
       if (id <= (this.ultimas.get(canal) ?? 0)) return
       this.ultimas.set(canal, id)
-      if (de !== this.eu && !this.bloqueadas.has(String(de))) this.contar(canal, (novas) => Math.min(novas + 1, NOVAS_MAXIMO))
+      if (de !== this.eu && !this.bloqueadas.has(String(de))) {
+        const chamou = Array.isArray(mencoes) && mencoes.includes(this.eu)
+        this.contar(canal, (antes) => Math.min(antes + 1, NOVAS_MAXIMO), (antes) => Math.min(antes + Number(chamou), NOVAS_MAXIMO))
+        if (chamou) void this.avisarMencao(canal, id)
+      }
       return this.opcoes.aoMudarCanal(canal)
     }
     if (tipo === 'lida' && typeof ate === 'number') {
-      if (ate >= (this.ultimas.get(canal) ?? 0)) this.contar(canal, () => 0)
+      if (ate >= (this.ultimas.get(canal) ?? 0)) this.contar(canal, () => 0, () => 0)
       else void this.buscar()
     }
   }
@@ -265,8 +285,8 @@ export class Servidores implements ApiDosServidores {
     return this.mudarLista(await this.opcoes.pedir<{ id: number }>('POST', `/servidores/${parte(servidor)}/cargos`, { nome }))
   }
 
-  async mudarCargo(servidor: string, cargo: number, { nome, cor, permissoes, separado }: CargoEscrito) {
-    const escrito = { nome, cor, permissoes, separado }
+  async mudarCargo(servidor: string, cargo: number, { nome, cor, permissoes, separado, mencionavel }: CargoEscrito) {
+    const escrito = { nome, cor, permissoes, separado, mencionavel }
     return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/cargos/${parte(cargo)}`, escrito))
   }
 
@@ -327,13 +347,17 @@ export class Servidores implements ApiDosServidores {
   private async lerMensagens(canal: number, quais: string): Promise<ResultadoMensagens> {
     const caminho = `/canais/${parte(canal)}/${quais}`
     return comDados(await this.opcoes.pedir<{ mensagens: MensagemNaTela[] }>('GET', caminho), ({ mensagens }) => ({
-      mensagens: mensagens.map((m) => ({ ...m, ...(m.autor && { autor: this.comFoto(m.autor) }) }))
+      mensagens: mensagens.map((m) => ({
+        ...m,
+        ...(m.autor && { autor: this.comFoto(m.autor) }),
+        ...(m.resposta?.autor && { resposta: { ...m.resposta, autor: this.comFoto(m.resposta.autor) } })
+      }))
     }))
   }
 
   async enviarNoCanal(canal: number, mensagem: MensagemNova, chave: string): Promise<ResultadoEnvio> {
     const resposta = await this.opcoes.pedir<{ id: number }>('POST', `/canais/${parte(canal)}/mensagens`, { ...mensagem, chave })
-    if (resposta.ok) this.contar(canal, () => 0)
+    if (resposta.ok) this.contar(canal, () => 0, () => 0)
     return comDados(resposta, ({ id }) => ({ id }))
   }
 
@@ -349,12 +373,41 @@ export class Servidores implements ApiDosServidores {
     return semDados(resposta)
   }
 
+  async apagarVarias(canal: number, mensagens: number[]) {
+    const resposta = await this.opcoes.pedir('POST', `/canais/${parte(canal)}/mensagens/apagar`, { ids: mensagens })
+    if (resposta.ok) this.opcoes.aoMudarCanal(canal)
+    return semDados(resposta)
+  }
+
+  async editarNoCanal(canal: number, mensagem: number, texto: string) {
+    const resposta = await this.opcoes.pedir('PUT', `/canais/${parte(canal)}/mensagens/${parte(mensagem)}`, { texto })
+    if (resposta.ok) this.opcoes.aoMudarCanal(canal)
+    return semDados(resposta)
+  }
+
+  async votar(canal: number, mensagem: number, opcoes: number[]) {
+    return this.mudarMensagem(canal, mensagem, 'voto', { opcoes })
+  }
+
+  async verVotos(canal: number, mensagem: number, opcao: number) {
+    const caminho = `/canais/${parte(canal)}/mensagens/${parte(mensagem)}/votos/${parte(opcao)}`
+    return comDados(await this.opcoes.pedir<{ pessoas: PessoaNaTela[] }>('GET', caminho), ({ pessoas }) => ({ pessoas: pessoas.map((p) => this.comFoto(p)) }))
+  }
+
+  async encerrarEnquete(canal: number, mensagem: number) {
+    return this.mudarMensagem(canal, mensagem, 'encerrada', {})
+  }
+
   async reagirNoCanal(canal: number, mensagem: number, emoji: string, por: boolean) {
     return this.mudarMensagem(canal, mensagem, 'reacao', { emoji, por })
   }
 
   async fixarNoCanal(canal: number, mensagem: number, fixada: boolean) {
     return this.mudarMensagem(canal, mensagem, 'fixada', { fixada })
+  }
+
+  async silenciarMencoes(servidor: string, semTodos: boolean, semCargos: boolean) {
+    return semDados(await this.eBuscar('PUT', `/servidores/${parte(servidor)}/avisos`, { semTodos, semCargos }))
   }
 
   async silenciarCanal(canal: number, silenciado: boolean) {
@@ -406,10 +459,21 @@ export class Servidores implements ApiDosServidores {
     return this.lista.flatMap((s) => s.canais).find((c) => c.id === id)
   }
 
-  private contar(id: number, mudar: (novas: number) => number): void {
-    const novas = this.acharCanal(id)?.novas
-    if (novas === undefined || mudar(novas) === novas) return
-    this.atualizarCanal(id, { novas: mudar(novas) })
+  private contar(id: number, mudarNovas: (antes: number) => number, mudarMencoes: (antes: number) => number): void {
+    const canal = this.acharCanal(id)
+    if (!canal) return
+    const novas = mudarNovas(canal.novas)
+    const mencoes = mudarMencoes(canal.mencoes ?? 0)
+    if (novas !== canal.novas || mencoes !== (canal.mencoes ?? 0)) this.atualizarCanal(id, { novas, mencoes })
+  }
+
+  /** O aviso só diz que houve uma menção. Quem escreveu e o texto vêm do servidor. */
+  private async avisarMencao(canal: number, id: number): Promise<void> {
+    if (!this.opcoes.aoMencionar || this.acharCanal(canal)?.silenciado) return
+    const { vez } = this
+    const resposta = await this.opcoes.pedir<{ mencoes: Mencao[] }>('GET', '/mencoes')
+    const mencao = resposta.ok && vez === this.vez && resposta.dados.mencoes.find((m) => m.id === id)
+    if (mencao) this.opcoes.aoMencionar(mencao)
   }
 
   private atualizarCanal(id: number, mudanca: Partial<Canal>): void {

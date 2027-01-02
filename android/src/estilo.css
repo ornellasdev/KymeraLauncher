@@ -1661,6 +1661,51 @@ dialog select {
   font-size: 1rem;
 }
 
+/* Em cima da mensagem, sem cobrir o que está escrito nela. Com muitas opções, elas passam para uma segunda linha. */
+:is(.mensagem, .dia + .mensagem):is(.mensagem, :not(.bloco):first-child) > .acoes-da-mensagem {
+  top: auto;
+  bottom: calc(100% - 8px);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: calc(100% - 12px);
+}
+
+.original {
+  min-height: 32px;
+  align-items: center;
+}
+
+.original::before {
+  width: 20px;
+}
+
+.original::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
+}
+
+.em-cima-do-campo {
+  padding-right: 0;
+}
+
+.avisar,
+.lista-de-mencoes li,
+.enquete .resposta,
+.enquete footer > button,
+.barra-de-marcadas > button,
+.varias-respostas {
+  min-height: 48px;
+}
+
+.barra-de-marcadas > strong {
+  flex-basis: 100%;
+}
+
+.barra-de-marcadas > button {
+  flex: 1 1 auto;
+}
+
 /* O toque vale um pouco além da borda, e o botão continua pequeno. */
 .reacoes button {
   position: relative;

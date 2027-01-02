@@ -141,6 +141,11 @@ export class Conversas {
     return resposta.ok ? { ok: true } : resposta
   }
 
+  async editar(id: number, texto: string): Promise<Resultado> {
+    const resposta = await this.mudar('PUT', `/mensagens/${id}`, { texto })
+    return resposta.ok ? { ok: true } : resposta
+  }
+
   async reagir(id: number, emoji: string, por: boolean): Promise<Resultado> {
     const resposta = await this.mudar('PUT', `/mensagens/${id}/reacao`, { emoji, por })
     return resposta.ok ? { ok: true } : resposta

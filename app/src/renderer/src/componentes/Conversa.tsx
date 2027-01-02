@@ -1,11 +1,14 @@
-import { Crown, Flag, ImagePlus, LoaderCircle, Pin, PinOff, Plus, SendHorizontal, Smile, SmilePlus, Trash2 } from 'lucide-react'
+import { AtSign, Crown, Flag, ImagePlus, ListChecks, LoaderCircle, Pencil, Pin, PinOff, Plus, Reply, SendHorizontal, Smile, SmilePlus, Trash2, X } from 'lucide-react'
 import { Fragment, useCallback, useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, type ReactNode } from 'react'
-import { IMAGENS_POR_MENSAGEM } from '../../../compartilhado/anexos'
-import { LETRAS_POR_MENSAGEM, type GifNaTela, type MensagemNaTela, type Papel, type Resultado, type SituacaoNaTela } from '../../../compartilhado/api'
+import { IMAGENS_POR_MENSAGEM, resumir } from '../../../compartilhado/anexos'
+import { APAGADAS_DE_UMA_VEZ, LETRAS_POR_MENSAGEM, type EnqueteNova, type GifNaTela, type MensagemNaTela, type Papel, type Resultado, type SituacaoNaTela } from '../../../compartilhado/api'
 import { convitesNoTexto } from '../../../compartilhado/convite'
+import { codificar, decodificar } from '../../../compartilhado/mencoes'
 import { partidasNoTexto } from '../../../compartilhado/partida'
 import { guardarImagens, prepararImagem, type ImagemPronta } from '../imagens'
+import { contar, formatarMomento } from '../formato'
 import {
+  citadosEm,
   corDoNome,
   formatarDia,
   formatarHora,
@@ -14,12 +17,15 @@ import {
   receberNovas,
   separar,
   type Historico,
-  type Lugar
+  type Lugar,
+  type OpcaoDeMencao
 } from '../mensagens'
 import { useAnexos } from '../useAnexos'
 import { usePessoa } from '../useConta'
 import { useProtecao } from '../useProtecao'
 import { AnexosDaMensagem, ImagensEscolhidas } from './Anexos'
+import { BotaoDaEnquete, Enquete } from './Enquete'
+import { ListaDeMencoes, TextoDaMensagem, useMencoes } from './Mencoes'
 import { CartaoDoConvite } from './Convites'
 import { PartidaDoLink } from './Partidas'
 import { Dialogo } from './Dialogo'
@@ -36,6 +42,10 @@ interface Pendente {
   texto: string
   imagens: ImagemPronta[]
   gif?: GifNaTela
+  /** A mensagem respondida. */
+  resposta?: MensagemNaTela
+  /** Chama quem escreveu a mensagem respondida. */
+  avisar?: boolean
   erro: string | null
 }
 
@@ -70,13 +80,15 @@ interface Props {
   quem?: (id: string) => QuemEscreveu | undefined
   /** Leva a esta mensagem. Um objeto novo leva de novo. */
   alvo?: { id: number } | null
+  /** Quem dá para chamar com @. */
+  chamaveis?: OpcaoDeMencao[]
   /** Botões ao lado do campo de escrever. */
   acoes?: ReactNode
   aoFalhar: (erro: string) => void
 }
 
 /** Mensagens e o campo de escrever. Quem usa troca a `key` ao trocar de lugar. */
-export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
+export function Conversa({ lugar, novas, quem, alvo: pedida, chamaveis, acoes, aoFalhar }: Props) {
   const eu = usePessoa()
   const protecao = useProtecao()
   /** Mensagens de pessoas bloqueadas que a pessoa quis ver mesmo assim. */
@@ -95,6 +107,18 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
   const [soltando, setSoltando] = useState(false)
   const [subindo, setSubindo] = useState(false)
   const [apagando, setApagando] = useState<MensagemNaTela | null>(null)
+  const [respondendo, setRespondendo] = useState<MensagemNaTela | null>(null)
+  const [avisar, setAvisar] = useState(true)
+  /** A mensagem que está no campo, e o rascunho que estava nele antes. */
+  const [editando, setEditando] = useState<{ mensagem: MensagemNaTela; antes: string } | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  /** As marcadas para apagar de uma vez. Nulo fora desse modo. */
+  const [marcadas, setMarcadas] = useState<ReadonlySet<number> | null>(null)
+  const [ultimaMarcada, setUltimaMarcada] = useState<number | null>(null)
+  const [apagandoVarias, setApagandoVarias] = useState(false)
+  /** A mensagem para onde ir: a que outra parte da tela pediu, ou a original de uma resposta. */
+  const [alvo, setAlvo] = useState(pedida)
+  useEffect(() => void (pedida && setAlvo(pedida)), [pedida])
   /** Mensagem a que a pessoa acabou de ir. */
   const [achada, setAchada] = useState<number | null>(null)
   const lista = useRef<HTMLDivElement>(null)
@@ -131,15 +155,24 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
     return () => window.removeEventListener('focus', marcar)
   }, [novas, ultima])
 
+  const mensagens = historico?.mensagens ?? []
   const irAoFim = () => lista.current?.scrollTo({ top: 0 })
 
   const mandar = async (pendente: Pendente) => {
-    const { chave, texto, imagens, gif } = pendente
+    const { chave, texto, imagens, gif, resposta, avisar } = pendente
     setPendentes((p) => [...p.filter((x) => x.chave !== chave), { ...pendente, erro: null }])
     irAoFim()
     const guardadas = await guardarImagens(imagens)
     const resultado = guardadas.ok
-      ? await lugar.enviar({ texto, ...(imagens.length > 0 && { imagens: guardadas.ids }), ...(gif && { gif }) }, chave)
+      ? await lugar.enviar(
+          {
+            texto,
+            ...(imagens.length > 0 && { imagens: guardadas.ids }),
+            ...(gif && { gif }),
+            ...(resposta && { resposta: resposta.id, avisar })
+          },
+          chave
+        )
       : guardadas
     if (!resultado.ok) {
       return setPendentes((p) => p.map((x) => (x.chave === chave ? { ...x, erro: resultado.erro } : x)))
@@ -155,6 +188,8 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
         em: new Date().toISOString(),
         ...(imagens.length > 0 && { imagens: imagens.map((i) => i.tela) }),
         ...(gif && { gif }),
+        ...(chamaveis && { citados: citadosEm(chamaveis) }),
+        ...(resposta && { resposta: resumirResposta(resposta) }),
         // Dá para reagir e fixar logo, onde as outras também deixam.
         ...(anterior?.reacoes && { reacoes: [] }),
         ...(anterior?.fixada !== undefined && { fixada: false })
@@ -167,13 +202,80 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
     setTexto(valor)
     rascunhos.set(lugar.id, valor)
   }
+  /** Ao editar, o rascunho da mensagem nova fica como estava. */
+  const mudarTexto = (valor: string) => (editando ? setTexto(valor) : escrever(valor))
+  const mencoes = useMencoes(campo, texto, chamaveis, mudarTexto)
+  /** Os nomes escolhidos na lista valem antes dos outros iguais. */
+  const comCodigos = (escrito: string) => (chamaveis ? codificar(escrito, [...mencoes.escolhidas.current.toReversed(), ...chamaveis.filter((o) => o.tipo !== 'todos')]) : escrito)
+  const responder = (mensagem: MensagemNaTela) => {
+    pararDeEditar()
+    setRespondendo(mensagem)
+    setAvisar(true)
+    campo.current?.focus()
+  }
+  const editar = (mensagem: MensagemNaTela) => {
+    const { texto: escrito, citaveis } = lugar.tipo === 'canal' ? decodificar(mensagem.texto, mensagem.citados) : { texto: mensagem.texto, citaveis: [] }
+    mencoes.escolhidas.current.push(...citaveis.map((c) => ({ ...c, tipo: 'pessoa' as const })))
+    setRespondendo(null)
+    setEditando({ mensagem, antes: editando?.antes ?? texto })
+    // O rascunho guardado continua sendo o da mensagem nova.
+    setTexto(escrito)
+    campo.current?.focus()
+    requestAnimationFrame(() => campo.current?.setSelectionRange(escrito.length, escrito.length))
+  }
+  const pararDeEditar = () => {
+    if (!editando) return
+    setEditando(null)
+    setTexto(editando.antes)
+  }
+  const salvarEdicao = async () => {
+    const { mensagem } = editando!
+    const novo = comCodigos(texto.trim())
+    if (novo.length > LETRAS_POR_MENSAGEM) return aoFalhar(t('A mensagem ficou comprida demais. Cada menção conta como cerca de 40 letras.'))
+    if (!novo && !mensagem.imagens && !mensagem.gif) return setApagando(mensagem)
+    if (novo === mensagem.texto) return pararDeEditar()
+    setSalvando(true)
+    const resultado = await lugar.editar(mensagem.id, novo)
+    setSalvando(false)
+    if (!resultado.ok) return aoFalhar(resultado.erro)
+    setHistorico((h) => h && { ...h, mensagens: h.mensagens.map((m) => (m.id === mensagem.id ? { ...m, texto: novo, editadaEm: new Date().toISOString(), ...(chamaveis && { citados: citadosEm(chamaveis) }) } : m)) })
+    pararDeEditar()
+    void carregar()
+  }
+  const publicarEnquete = async (pergunta: string, enquete: EnqueteNova): Promise<Resultado> => {
+    const resultado = await lugar.enviar({ texto: pergunta, enquete }, crypto.randomUUID())
+    if (!resultado.ok) return resultado
+    await carregar()
+    irAoFim()
+    return { ok: true }
+  }
+  const marcar = (id: number, ate: boolean) => {
+    const novas = new Set(marcadas)
+    const ids = mensagens.map((m) => m.id)
+    const [de, a] = [ids.indexOf(ultimaMarcada ?? id), ids.indexOf(id)].sort((x, y) => x - y) as [number, number]
+    // Com Shift, todas desde a última marcada.
+    if (ate && de >= 0) for (const outro of ids.slice(de, a + 1)) novas.add(outro)
+    else if (!novas.delete(id)) novas.add(id)
+    if (novas.size > APAGADAS_DE_UMA_VEZ) return aoFalhar(t('Dá para apagar até {maximo} mensagens de uma vez.', { maximo: APAGADAS_DE_UMA_VEZ }))
+    setUltimaMarcada(id)
+    setMarcadas(novas)
+  }
+  const marcarParaBaixo = () => {
+    const primeira = Math.min(...marcadas!)
+    setMarcadas(new Set(mensagens.map((m) => m.id).filter((id) => id >= primeira).slice(0, APAGADAS_DE_UMA_VEZ)))
+  }
   const enviar = (evento?: FormEvent) => {
     evento?.preventDefault()
-    const limpo = texto.trim()
+    // O formulário de um diálogo aberto daqui também chega a este.
+    if (salvando || (evento && evento.target !== evento.currentTarget)) return
+    if (editando) return void salvarEdicao()
+    const limpo = comCodigos(texto.trim())
+    if (limpo.length > LETRAS_POR_MENSAGEM) return aoFalhar(t('A mensagem ficou comprida demais. Cada menção conta como cerca de 40 letras.'))
     if (preparando || (!limpo && imagens.length === 0)) return
     escrever('')
     escolher([])
-    void mandar({ chave: crypto.randomUUID(), texto: limpo, imagens, erro: null })
+    setRespondendo(null)
+    void mandar({ chave: crypto.randomUUID(), texto: limpo, imagens, erro: null, ...(respondendo && { resposta: respondendo, avisar }) })
   }
   const escolher = (novas: ImagemPronta[]) => {
     setImagens(novas)
@@ -201,11 +303,11 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
   const aoColar = (evento: ClipboardEvent) => {
     const { files, types } = evento.clipboardData
     // Um trecho copiado de uma página ou planilha leva o texto e uma imagem dele. Vale o texto.
-    if (!anexos.imagens || files.length === 0 || types.includes('text/plain')) return
+    if (!anexos.imagens || editando || files.length === 0 || types.includes('text/plain')) return
     evento.preventDefault()
     void juntarImagens([...files])
   }
-  const temArquivo = (evento: DragEvent) => anexos.imagens && evento.dataTransfer.types.includes('Files')
+  const temArquivo = (evento: DragEvent) => anexos.imagens && !editando && evento.dataTransfer.types.includes('Files')
   const aoArrastar = (evento: DragEvent) => {
     if (!temArquivo(evento)) return
     evento.preventDefault()
@@ -218,6 +320,19 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
     void juntarImagens([...evento.dataTransfer.files])
   }
   const aoTeclar = (evento: KeyboardEvent) => {
+    if (mencoes.aoTeclar(evento)) return
+    if (evento.key === 'Escape' && (editando || respondendo)) {
+      evento.preventDefault()
+      evento.stopPropagation()
+      pararDeEditar()
+      return setRespondendo(null)
+    }
+    // Como no Discord, a seta para cima no campo vazio edita a última da própria pessoa.
+    const minha = evento.key === 'ArrowUp' && texto === '' && !editando && mensagens.findLast((m) => m.minha && !m.enquete)
+    if (minha) {
+      evento.preventDefault()
+      return editar(minha)
+    }
     // No teclado do celular, Enter pula a linha, como nos outros aplicativos de conversa.
     if (evento.key !== 'Enter' || evento.shiftKey || evento.nativeEvent.isComposing) return
     if (!window.matchMedia('(pointer: fine)').matches) return
@@ -229,7 +344,7 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
     const { selectionStart, selectionEnd } = campo.current!
     const novo = texto.slice(0, selectionStart) + emoji + texto.slice(selectionEnd)
     if (novo.length > LETRAS_POR_MENSAGEM) return
-    escrever(novo)
+    mudarTexto(novo)
     campo.current!.focus()
     requestAnimationFrame(() => campo.current?.setSelectionRange(selectionStart + emoji.length, selectionStart + emoji.length))
   }
@@ -279,7 +394,6 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
     void fazer(lugar.reagir(m.id, emoji, por))
   }
 
-  const mensagens = historico?.mensagens ?? []
   const ultimaMinha = mensagens.at(-1)?.minha === true
   return (
     <div
@@ -339,9 +453,23 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
                 )}
                 <li
                   data-mensagem={m.id}
-                  className={`mensagem${novoBloco ? ' bloco' : ''}${m.id === achada ? ' achada' : ''}`}
+                  className={`mensagem${novoBloco ? ' bloco' : ''}${m.id === achada ? ' achada' : ''}${m.mencionado ? ' me-chama' : ''}${marcadas ? ' de-marcar' : ''}`}
                   tabIndex={0}
+                  onClickCapture={
+                    marcadas
+                      ? (e) => {
+                          // A caixa já muda sozinha.
+                          if (!(e.target instanceof HTMLInputElement)) e.preventDefault()
+                          e.stopPropagation()
+                          marcar(m.id, e.shiftKey)
+                        }
+                      : undefined
+                  }
                 >
+                  {marcadas && (
+                    <input type="checkbox" className="marcar" readOnly checked={marcadas.has(m.id)} aria-label={t('Marcar a mensagem de {nome}', { nome: autor.nome })} />
+                  )}
+                  {m.resposta && <Original mensagem={m} lugar={lugar} eu={eu.nome} aoIr={(id) => setAlvo({ id })} />}
                   {novoBloco ? (
                     <Foto key={autor.avatar} pessoa={autor} estado={estado} />
                   ) : (
@@ -357,10 +485,17 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
                         <time dateTime={m.em}>{formatarHora(m.em)}</time>
                       </p>
                     )}
-                    {(m.texto || m.fixada) && (
+                    {m.enquete && lugar.enquetes && <Enquete mensagem={m} acoes={lugar.enquetes} parada={lugar.castigo === true} aoFalhar={aoFalhar} />}
+                    {(m.texto || m.fixada || m.editadaEm) && (
                       <p className="texto">
                         {!novoBloco && <span className="so-leitor">{autor.nome}: </span>}
-                        {m.texto}
+                        {!(m.enquete && lugar.enquetes) && (lugar.tipo === 'canal' ? <TextoDaMensagem texto={m.texto} citados={m.citados} aTodos={m.aTodos} /> : m.texto)}
+                        {m.editadaEm && (
+                          <small className="editada" title={t('Editada {quando}', { quando: formatarMomento(m.editadaEm) })}>
+                            {' '}
+                            {t('(editada)')}
+                          </small>
+                        )}
                         {m.fixada && <Pin role="img" aria-label={t('Fixada')} size={14} />}
                       </p>
                     )}
@@ -401,6 +536,16 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
                         <EscolherEmoji aoEscolher={(emoji) => reagir(m, emoji)} />
                       </Menu>
                     )}
+                    {!lugar.mudo && (
+                      <button type="button" className="icone" aria-label={t('Responder mensagem')} title={t('Responder|mensagem')} onClick={() => responder(m)}>
+                        <Reply aria-hidden size={18} />
+                      </button>
+                    )}
+                    {!lugar.mudo && m.minha && !m.enquete && (
+                      <button type="button" className="icone" aria-label={t('Editar mensagem')} title={t('Editar')} onClick={() => editar(m)}>
+                        <Pencil aria-hidden size={18} />
+                      </button>
+                    )}
                     {lugar.fixar && m.fixada !== undefined && (
                       <button
                         type="button"
@@ -421,6 +566,20 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
                         onClick={() => protecao.denunciar({ tipo: lugar.tipo, id: String(m.id), pessoa: autor })}
                       >
                         <Flag aria-hidden size={18} />
+                      </button>
+                    )}
+                    {lugar.apagarVarias && (
+                      <button
+                        type="button"
+                        className="icone"
+                        aria-label={t('Marcar para apagar várias')}
+                        title={t('Marcar para apagar várias')}
+                        onClick={() => {
+                          setMarcadas(new Set([m.id]))
+                          setUltimaMarcada(m.id)
+                        }}
+                      >
+                        <ListChecks aria-hidden size={18} />
                       </button>
                     )}
                     {(m.minha || lugar.apagaTodas) && (
@@ -444,7 +603,7 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
                     </strong>
                   </p>
                 )}
-                {p.texto && <p className="texto">{p.texto}</p>}
+                {p.texto && <p className="texto">{lugar.tipo === 'canal' ? <TextoDaMensagem texto={p.texto} citados={citadosEm(chamaveis ?? [])} aTodos /> : p.texto}</p>}
                 <AnexosDaMensagem mensagem={{ imagens: p.imagens.map((i) => i.tela), gif: p.gif }} autor={eu.nome} />
                 {p.imagens.length > 0 && !p.erro && (
                   <p className="enviando" role="status">
@@ -476,9 +635,56 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
           )}
         </ol>
       </div>
+      {marcadas && (
+        <div className="barra-de-marcadas" role="toolbar" aria-label={t('Apagar várias mensagens')}>
+          <strong role="status">{contar(marcadas.size, t('mensagem marcada'), t('mensagens marcadas'))}</strong>
+          <button type="button" className="secundario" disabled={marcadas.size === 0} onClick={marcarParaBaixo}>
+            {t('Marcar daqui para baixo')}
+          </button>
+          <button type="button" className="secundario" onClick={() => setMarcadas(null)}>
+            {t('Cancelar')}
+          </button>
+          <button type="button" className="perigo" disabled={marcadas.size === 0} onClick={() => setApagandoVarias(true)}>
+            {t('Apagar')}
+          </button>
+        </div>
+      )}
       {lugar.mudo && <p className="aviso-do-canal">{lugar.mudo}</p>}
       {lugar.nota && !lugar.mudo && <p className="aviso-do-canal">{lugar.nota}</p>}
-      {!lugar.mudo && <form onSubmit={enviar}>
+      {!lugar.mudo && <form onSubmit={enviar} hidden={marcadas !== null}>
+        <ListaDeMencoes {...mencoes} />
+        {(respondendo || editando) && (
+          <div className="em-cima-do-campo">
+            <span>
+              {editando ? t('Editando a mensagem') : t('Respondendo a {nome}', { nome: respondendo!.minha ? t('você') : (respondendo!.autor ?? lugar.outro).nome })}
+            </span>
+            {respondendo && lugar.tipo === 'canal' && !respondendo.minha && (
+              <button
+                type="button"
+                className={`avisar${avisar ? ' ligado' : ''}`}
+                aria-pressed={avisar}
+                title={avisar ? t('A pessoa recebe um aviso. Clique para não avisar.') : t('A pessoa não recebe aviso. Clique para avisar.')}
+                onClick={() => setAvisar(!avisar)}
+              >
+                <AtSign aria-hidden size={16} />
+                {avisar ? t('Avisar') : t('Não avisar')}
+              </button>
+            )}
+            <button
+              type="button"
+              className="icone"
+              data-volta
+              aria-label={editando ? t('Cancelar a edição') : t('Cancelar a resposta')}
+              title={t('Cancelar')}
+              onClick={() => {
+                pararDeEditar()
+                setRespondendo(null)
+              }}
+            >
+              <X aria-hidden size={18} />
+            </button>
+          </div>
+        )}
         {(imagens.length > 0 || preparando || recusa) && (
           <div className="para-enviar">
             {recusa && <p role="alert">{recusa}</p>}
@@ -486,7 +692,7 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
             {preparando && <LoaderCircle role="status" aria-label={t('Preparando a imagem')} size={24} className="roda" />}
           </div>
         )}
-        {anexos.imagens && (
+        {anexos.imagens && !editando && (
           <>
             <button
               type="button"
@@ -520,14 +726,20 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
           maxLength={LETRAS_POR_MENSAGEM}
           placeholder={lugar.convite}
           aria-label={lugar.campo}
-          onChange={(e) => escrever(e.target.value)}
+          onChange={(e) => mudarTexto(e.target.value)}
+          onSelect={mencoes.aoMoverCursor}
+          onBlur={mencoes.fechar}
           onKeyDown={aoTeclar}
           onPaste={aoColar}
         />
-        {acoes}
-        {anexos.gifs && (
+        {!editando && acoes}
+        {!editando && lugar.enquetes?.cria && <BotaoDaEnquete aoCriar={publicarEnquete} />}
+        {anexos.gifs && !editando && (
           <Menu nome="GIFs" paraCima icone={<span className="selo-gif">GIF</span>}>
-            <EscolherGif aoEscolher={(gif) => void mandar({ chave: crypto.randomUUID(), texto: '', imagens: [], gif, erro: null })} />
+            <EscolherGif aoEscolher={(gif) => {
+              setRespondendo(null)
+              void mandar({ chave: crypto.randomUUID(), texto: '', imagens: [], gif, erro: null, ...(respondendo && { resposta: respondendo, avisar }) })
+            }} />
           </Menu>
         )}
         <Menu nome="Emojis" paraCima icone={<Smile aria-hidden size={24} />}>
@@ -537,8 +749,8 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
         <button
           type="submit"
           className="enviar"
-          aria-label={t('Enviar')}
-          disabled={preparando || (!texto.trim() && imagens.length === 0)}
+          aria-label={editando ? t('Salvar') : t('Enviar')}
+          disabled={preparando || salvando || (!editando && !texto.trim() && imagens.length === 0)}
           onPointerDown={(e) => e.preventDefault()}
         >
           <SendHorizontal aria-hidden size={20} />
@@ -555,13 +767,57 @@ export function Conversa({ lugar, novas, quem, alvo, acoes, aoFalhar }: Props) {
           titulo={t('Apagar esta mensagem?')}
           confirmar={t('Apagar')}
           perigo
-          aoConfirmar={() => lugar.apagar(apagando.id)}
+          aoConfirmar={async () => {
+            const resultado = await lugar.apagar(apagando.id)
+            if (resultado.ok && editando?.mensagem.id === apagando.id) pararDeEditar()
+            if (resultado.ok && respondendo?.id === apagando.id) setRespondendo(null)
+            return resultado
+          }}
           aoFechar={() => setApagando(null)}
         >
           <p>{lugar.aoApagar}</p>
         </Dialogo>
       )}
+      {apagandoVarias && marcadas && (
+        <Dialogo
+          titulo={t('Apagar {quantas}?', { quantas: contar(marcadas.size, t('mensagem'), t('mensagens')) })}
+          confirmar={t('Apagar')}
+          perigo
+          aoConfirmar={async () => {
+            const resultado = await lugar.apagarVarias!([...marcadas])
+            if (resultado.ok) setMarcadas(null)
+            return resultado
+          }}
+          aoFechar={() => setApagandoVarias(false)}
+        >
+          <p>{t('Elas somem para todos do servidor, e não dá para desfazer.')}</p>
+        </Dialogo>
+      )}
     </div>
+  )
+}
+
+/** O que a tela mostra da mensagem respondida até o servidor mandar a dele. */
+const resumirResposta = ({ id, minha, texto, autor, gif, imagens }: MensagemNaTela): MensagemNaTela['resposta'] => ({
+  id,
+  minha,
+  texto,
+  autor,
+  ...(gif ? { anexo: 'gif' as const } : imagens?.length ? { anexo: 'imagem' as const } : {})
+})
+
+/** A linha com a mensagem respondida, que leva até ela. */
+function Original({ mensagem, lugar, eu, aoIr }: { mensagem: MensagemNaTela; lugar: Lugar; eu: string; aoIr: (id: number) => void }) {
+  const { id, minha, texto, autor, anexo, bloqueada } = mensagem.resposta!
+  if (texto === undefined) return <p className="original sumiu">{t('A mensagem original foi apagada.')}</p>
+  if (bloqueada) return <p className="original sumiu">{t('Mensagem de uma pessoa bloqueada.')}</p>
+  const nome = autor?.nome ?? (minha ? eu : lugar.outro.nome)
+  return (
+    <button type="button" className="original" title={t('Ir para a mensagem')} onClick={() => aoIr(id)}>
+      <span className="so-leitor">{t('Em resposta a')} </span>
+      <strong>{nome}</strong>
+      <span>{texto ? <TextoDaMensagem texto={texto} citados={mensagem.citados} parado /> : resumir({ texto, anexo })}</span>
+    </button>
   )
 }
 

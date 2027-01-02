@@ -17,6 +17,7 @@ import {
   CapaDoServidor,
   type LugarNoServidor,
   MembrosDoServidor,
+  mencoesDoServidor,
   novasDoServidor,
   OpcoesDoCanal,
   OpcoesDoServidor,
@@ -26,7 +27,7 @@ import {
 } from '@app/renderer/src/componentes/Servidores'
 import { Vazio } from '@app/renderer/src/componentes/Vazio'
 import { NomeDoServidor } from '@app/renderer/src/componentes/Verificado'
-import { mensagensDoCanal } from '@app/renderer/src/mensagens'
+import { mensagensDoCanal, quemDaParaChamar } from '@app/renderer/src/mensagens'
 import { ContextoDosMembros } from '@app/renderer/src/miniPerfil'
 import { Cabecalho } from '../Cabecalho'
 import { pode } from '@app/compartilhado/permissoes'
@@ -64,7 +65,7 @@ export function Servidores({ servidores, aoAbrir, aoAdicionar }: PropsLista) {
                 <strong>
                   <NomeDoServidor servidor={s} />
                 </strong>
-                <Novas quantas={novasDoServidor(s)} />
+                <Novas quantas={novasDoServidor(s)} mencoes={mencoesDoServidor(s)} />
               </button>
             </li>
           ))}
@@ -210,6 +211,7 @@ function Canal({ servidor, canal, membros, abrirMembros, aoVoltar, aoFalhar }: P
       novas={canal.novas}
       quem={membro}
       alvo={alvo}
+      chamaveis={quemDaParaChamar(servidor, canal, membros.membros, membros.cargos)}
       acoes={canal.tipo === 'texto' && pode(servidor, 'criar_eventos', canal) && <BotaoCriarPartida rascunho={{ canal: canal.id }} />}
       aoFalhar={aoFalhar}
     />

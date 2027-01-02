@@ -13,6 +13,7 @@ const TEXTO_MAXIMO = 2000
 /** Um emoji inteiro, com o tom de pele ou as pessoas que ele juntar. */
 const EMOJI = new RegExp('^\\p{RGI_Emoji}$', 'v')
 const ESPERA_MS = 5_000
+export const MENSAGEM_VAZIA = `A mensagem precisa ter de 1 a ${TEXTO_MAXIMO} letras.`
 
 /** Quem demora mais de uma hora para enviar perde a imagem guardada. */
 export const IMAGEM_PERDIDA = 'Uma das imagens não está mais guardada. Coloque de novo e envie.'
@@ -25,7 +26,8 @@ const RECUSAS: Record<string, string> = {
   ...RECUSAS_DAS_REACOES,
   amigos: 'Vocês não são mais amigos, então não dá para enviar mensagens.',
   limite: 'Você enviou mensagens demais. Espere um minuto.',
-  imagem: IMAGEM_PERDIDA
+  imagem: IMAGEM_PERDIDA,
+  vazia: MENSAGEM_VAZIA
 }
 
 export interface Aviso {
@@ -72,6 +74,15 @@ function lerTexto(valor: unknown): string | null {
   return texto && [...texto].length <= TEXTO_MAXIMO ? texto : null
 }
 
+/** O texto novo de uma mensagem. Vazio só serve para uma que tenha imagem ou GIF, e isso o banco confere. */
+export function lerEdicao(corpo: any): string | null {
+  const texto = corpo?.texto
+  return typeof texto === 'string' && texto.trim() === '' ? '' : lerTexto(texto)
+}
+
+/** O número da mensagem respondida. Nulo também para um número inválido, e a mensagem vai sem a resposta. */
+export const lerResposta = (corpo: any): number | null => (Number.isSafeInteger(corpo?.resposta) && corpo.resposta > 0 ? corpo.resposta : null)
+
 /** O que vai em uma mensagem, já com os nomes que o banco usa, ou o motivo de ela não servir. */
 export function lerMensagem(corpo: any): { erro: string } | { p_texto: string; p_chave: string; p_imagens: string[]; p_gif: Gif | null } {
   const { texto = '', chave, imagens = [], gif = null } = corpo ?? {}
@@ -79,7 +90,7 @@ export function lerMensagem(corpo: any): { erro: string } | { p_texto: string; p
   const lido = vazio ? '' : lerTexto(texto)
   const comImagens = Array.isArray(imagens) && imagens.length > 0
   if (lido === null || (vazio && !comImagens && gif === null) || typeof chave !== 'string' || !UUID.test(chave)) {
-    return { erro: `A mensagem precisa ter de 1 a ${TEXTO_MAXIMO} letras.` }
+    return { erro: MENSAGEM_VAZIA }
   }
   const diferentes = Array.isArray(imagens) && new Set(imagens).size === imagens.length
   if (!diferentes || imagens.length > IMAGENS_POR_MENSAGEM || !imagens.every((id) => typeof id === 'string' && UUID.test(id))) {
@@ -152,11 +163,12 @@ export function rotasDeConversas({ banco, segredo, campainha, despertador, album
   })
 
   app.post('/conversas/:amigo', async (c) => {
-    const mensagem = lerMensagem(await c.req.json().catch(() => null))
+    const corpo = await c.req.json().catch(() => null)
+    const mensagem = lerMensagem(corpo)
     if ('erro' in mensagem) return c.json(mensagem, 400)
     const eu = (await c.get('conta')()).id
     const amigo = c.req.param('amigo')
-    const { id, recusa } = await banco('enviar_mensagem', { p_eu: eu, p_para: amigo, ...mensagem })
+    const { id, recusa } = await banco('enviar_mensagem', { p_eu: eu, p_para: amigo, ...mensagem, p_resposta: lerResposta(corpo) })
     if (recusa) return c.json({ erro: RECUSAS[recusa] }, 400)
     // A própria pessoa também, por causa dos outros aparelhos dela.
     await Promise.all([avisar(eu, amigo), acordarPessoa(banco, despertador, amigo, 'mensagem')])
@@ -178,6 +190,17 @@ export function rotasDeConversas({ banco, segredo, campainha, despertador, album
     if (!reacao || !NUMERO.test(id)) return c.json({ erro: 'Pedido inválido.' }, 400)
     const eu = (await c.get('conta')()).id
     const { amigo, recusa } = await banco('reagir_na_conversa', { p_eu: eu, p_id: id, ...reacao })
+    if (recusa) return c.json({ erro: RECUSAS[recusa] }, 400)
+    await avisar(eu, amigo)
+    return c.json({ ok: true })
+  })
+
+  app.put('/mensagens/:id', async (c) => {
+    const texto = lerEdicao(await c.req.json().catch(() => null))
+    const id = c.req.param('id')
+    if (texto === null || !NUMERO.test(id)) return c.json({ erro: MENSAGEM_VAZIA }, 400)
+    const eu = (await c.get('conta')()).id
+    const { amigo, recusa } = await banco('editar_mensagem', { p_eu: eu, p_id: id, p_texto: texto })
     if (recusa) return c.json({ erro: RECUSAS[recusa] }, 400)
     await avisar(eu, amigo)
     return c.json({ ok: true })

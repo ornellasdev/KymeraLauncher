@@ -210,11 +210,14 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
     setServidor(id)
     irPara('servidores')
   }
+  const abrirCanal = (servidor: string, canal: number) => {
+    setLugares((l) => ({ ...l, [servidor]: canal }))
+    abrirServidor(servidor)
+  }
   const abrirSala = ({ onde, servidor }: SalaAberta) => {
     if ('amigo' in onde) return conversar(onde.amigo)
     if (!servidor) return
-    setLugares((l) => ({ ...l, [servidor]: onde.canal }))
-    abrirServidor(servidor)
+    abrirCanal(servidor, onde.canal)
   }
   /** Sem conta, a tela dos servidores explica que é preciso entrar. */
   const adicionarServidor = () => {
@@ -257,6 +260,9 @@ function Aplicativo({ conta, passeio, versoes }: PropsDoAplicativo) {
   const aoAbrirConversa = useRef(conversar)
   aoAbrirConversa.current = conversar
   useEffect(() => window.kymera.aoAbrirConversa((amigo) => aoAbrirConversa.current(amigo)), [])
+  const aoAbrirCanal = useRef(abrirCanal)
+  aoAbrirCanal.current = abrirCanal
+  useEffect(() => window.kymera.aoAbrirCanal(({ servidor, canal }) => aoAbrirCanal.current(servidor, canal)), [])
   const aoAbrirSaves = useRef(irPara)
   aoAbrirSaves.current = irPara
   useEffect(() => window.kymera.aoAbrirSaves(() => aoAbrirSaves.current('saves')), [])

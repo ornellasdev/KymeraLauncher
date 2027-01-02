@@ -3,6 +3,7 @@ import { mostraDaSteam } from '../../../compartilhado/progresso'
 import { resumir } from '../../../compartilhado/anexos'
 import type { ConversaNaTela, JogoNaTela, MensagemNaTela, PessoaNaTela, ServidorNaTela } from '../../../compartilhado/api'
 import type { CenaDoOverlay, ListaNoOverlay, PedidoAoKymera, VezDoOverlay } from '../../../compartilhado/overlay'
+import { textoCorrido } from '../../../compartilhado/mencoes'
 import { acompanhar } from '../acompanhar'
 import { maisNovas, type ConquistaComJogo } from '../colecao'
 import { canaisDeTexto } from '../componentes/Servidores'
@@ -98,7 +99,7 @@ function Contando({ eu, jogos, colecao, conversas, servidores, aberto }: Props &
       mensagens: mensagens.filter((m) => !m.bloqueada).map((m) => ({
         id: m.id,
         minha: m.minha,
-        texto: resumir(m),
+        texto: textoCorrido(resumir(m), m.citados),
         em: m.em,
         autor: m.minha ? eu : (m.autor ?? { ...chat!.lugar.outro, avatar: fotoDe(chat!.lugar.id) })
       })),

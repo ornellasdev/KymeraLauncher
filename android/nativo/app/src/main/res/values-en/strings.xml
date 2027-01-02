@@ -23,4 +23,5 @@
     <string name="entrada">Someone wants to sign in to your account. Tap to answer.</string>
     <string name="entrada_do_computador">A computer wants to sign in to your account. Tap to answer.</string>
     <string name="entrada_do_celular">Another phone wants to sign in to your account. Tap to answer.</string>
+    <string name="mencao">%1$s in #%2$s</string>
 </resources>

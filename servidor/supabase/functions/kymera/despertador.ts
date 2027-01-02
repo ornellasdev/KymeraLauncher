@@ -6,7 +6,7 @@ const ESPERA_MS = 5_000
 const PACOTE = 'br.com.ornsoft.kymera'
 const ESCOPO = 'https://www.googleapis.com/auth/firebase.messaging'
 /** Uma mensagem de ontem ainda interessa, mas uma chamada só enquanto toca, e um login só enquanto espera. */
-const VALIDADES = { mensagem: '86400s', chamada: '45s', amizade: '86400s', entrada: '600s' }
+const VALIDADES = { mensagem: '86400s', chamada: '45s', amizade: '86400s', entrada: '600s', mencao: '86400s' }
 
 export type MotivoDeAcordar = keyof typeof VALIDADES
 
@@ -26,10 +26,18 @@ export interface Despertador {
 }
 
 /** Acorda os celulares da pessoa, para ela saber com o aplicativo fechado. */
-export async function acordarPessoa(banco: Banco, despertador: Despertador | null, pessoa: string, tipo: MotivoDeAcordar) {
+export const acordarPessoa = (banco: Banco, despertador: Despertador | null, pessoa: string, tipo: MotivoDeAcordar) =>
+  acordar(banco, despertador, () => banco('listar_aparelhos', { p_pessoa: pessoa }), tipo)
+
+/** O mesmo, para todas as pessoas que uma mensagem chamou. */
+export async function acordarPessoas(banco: Banco, despertador: Despertador | null, pessoas: string[], tipo: MotivoDeAcordar) {
+  if (pessoas.length > 0) await acordar(banco, despertador, () => banco('aparelhos_das_pessoas', { p_pessoas: pessoas }), tipo)
+}
+
+async function acordar(banco: Banco, despertador: Despertador | null, listar: () => Promise<string[]>, tipo: MotivoDeAcordar) {
   if (!despertador) return
   try {
-    const fids: string[] = await banco('listar_aparelhos', { p_pessoa: pessoa })
+    const fids = await listar()
     await Promise.all(
       fids.map(async (fid) => {
         if (!(await despertador.acordar(fid, tipo))) await banco('esquecer_aparelho', { p_fid: fid })
