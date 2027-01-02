@@ -1216,6 +1216,8 @@ try {
   await doCanal.getByLabel('Tópico').fill('Regras e avisos')
   await doCanal.getByLabel('Modo lento').selectOption('10')
   await doCanal.getByLabel('Canal privado').check()
+  // A chave termina de deslizar.
+  await pagina.waitForTimeout(200)
   await foto('configurar-canal')
   await doCanal.getByText('Permissões', { exact: true }).click()
   await doCanal.getByLabel('Ver canais').selectOption({ label: 'Permitir' })
@@ -1244,6 +1246,8 @@ try {
   await pagina.getByTitle('#e67e22').click()
   await pagina.getByLabel('Mostrar em um grupo separado').check()
   await pagina.getByLabel('Expulsar membros').check()
+  // A chave termina de deslizar.
+  await pagina.waitForTimeout(200)
   await foto('editar-cargo')
   await botao(pagina, 'Salvar').click()
   await pagina.getByText('Salvo.').waitFor()

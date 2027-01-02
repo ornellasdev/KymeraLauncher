@@ -425,12 +425,9 @@ dialog .campo > select {
   }
 
   .regras label {
-    grid-template-columns: minmax(0, 1fr) 172px;
-    padding-block: 4px;
-  }
-
-  .regras select {
-    font-size: 0.875rem;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding-block: 6px;
   }
 }
 
