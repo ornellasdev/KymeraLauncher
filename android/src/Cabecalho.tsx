@@ -8,12 +8,14 @@ interface Props {
   titulo: string
   detalhe?: string
   aoVoltar?: () => void
+  /** O gesto de voltar do celular usa este botão, em uma página aberta dentro de outra. */
+  volta?: boolean
   aoAtualizar?: () => Promise<void>
   children?: ReactNode
 }
 
 /** Título grande no alto, como nos aplicativos da Samsung, que rola junto com a tela. */
-export function Cabecalho({ titulo, detalhe, aoVoltar, aoAtualizar, children }: Props) {
+export function Cabecalho({ titulo, detalhe, aoVoltar, volta, aoAtualizar, children }: Props) {
   const [atualizando, setAtualizando] = useState(false)
   const atualizar = async () => {
     setAtualizando(true)
@@ -26,7 +28,7 @@ export function Cabecalho({ titulo, detalhe, aoVoltar, aoAtualizar, children }: 
     {!aoVoltar && <BotaoDeAtualizar />}
     <header className="cabecalho">
       {aoVoltar && (
-        <button type="button" className="icone" aria-label={t('Voltar')} onClick={aoVoltar}>
+        <button type="button" className="icone" data-volta={volta || undefined} aria-label={t('Voltar')} onClick={aoVoltar}>
           <ArrowLeft aria-hidden size={24} />
         </button>
       )}

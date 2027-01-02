@@ -82,6 +82,18 @@ export function tutoriais(celular: boolean): Tutorial[] {
       ]
     },
     {
+      id: 'cargos',
+      titulo: t('Montar os cargos do servidor'),
+      destino: 'novo-servidor',
+      passos: [
+        t('Abra as opções ao lado do nome do servidor e escolha **Configurações do servidor**.'),
+        t('Em **Visão geral**, envie o ícone e o banner.'),
+        t('Em **Cargos**, use **Criar cargo**. Dê um nome e uma cor, e ligue o que esse cargo pode fazer.'),
+        t('Na mesma tela, em **Quem tem este cargo**, marque as pessoas. Quem tem um cargo mais alto manda em quem tem os de baixo.'),
+        t('Para um canal só de alguns cargos, abra as opções do canal, **Configurar canal**, e ligue **Canal privado**. Em **Permissões**, escolha quem vê.')
+      ]
+    },
+    {
       id: 'partida',
       titulo: t('Marcar uma partida'),
       destino: 'partidas',
@@ -302,6 +314,14 @@ export function perguntas(celular: boolean): GrupoDePerguntas[] {
         {
           pergunta: t('O convite do servidor não funciona. Por quê?'),
           resposta: t('Ele pode ter vencido, sido cancelado ou ser só para outra pessoa. Peça um novo a quem cuida do servidor.')
+        },
+        {
+          pergunta: t('Como tiro alguém que atrapalha o servidor?'),
+          resposta: t('Nas opções da pessoa, na lista de membros, escolha **Pôr de castigo** para ela só ler por um tempo, **Expulsar** para ela sair ou **Banir** para ela não voltar. Só aparece o que o seu cargo permite.')
+        },
+        {
+          pergunta: t('Quem mudou isto no servidor?'),
+          resposta: t('Em **Configurações do servidor**, o **Registro de auditoria** mostra quem fez cada mudança nos últimos 45 dias. Só o vê quem tem um cargo com essa permissão.')
         }
       ]
     },

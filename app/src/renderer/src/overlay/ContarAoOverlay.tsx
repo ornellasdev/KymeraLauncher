@@ -42,7 +42,7 @@ function Contando({ eu, jogos, colecao, conversas, servidores, aberto }: Props &
 
   const servidor = servidores.find((s) => s.id === sala?.servidor)
   const lugares: { lugar: Lugar; novas: number }[] = [
-    ...(servidor ? canaisDeTexto(servidor).map((c) => ({ lugar: mensagensDoCanal(c, false), novas: c.novas })) : []),
+    ...(servidor ? canaisDeTexto(servidor).map((c) => ({ lugar: mensagensDoCanal(servidor, c), novas: c.novas })) : []),
     ...conversas.map((c) => ({ lugar: conversaCom({ id: c.amigo, nome: c.nome, avatar: null }), novas: c.novas }))
   ]
   const comAmigo = sala && 'amigo' in sala.onde ? sala.onde.amigo : null

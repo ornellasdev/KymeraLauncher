@@ -259,6 +259,7 @@ function Imagens({ denuncia: { copia }, inteira }: { denuncia: DenunciaAdministr
   const [mostrando, setMostrando] = useState(false)
   const imagens = [
     ...(inteira?.foto ? [{ id: 'foto', endereco: inteira.foto }] : []),
+    ...(inteira?.banner ? [{ id: 'banner', endereco: inteira.banner }] : []),
     ...(copia.gif ? [{ id: 'gif', endereco: copia.gif.endereco }] : []),
     ...(inteira?.imagens.filter((i) => i.endereco) ?? [])
   ]

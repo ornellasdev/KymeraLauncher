@@ -11,6 +11,7 @@ import {
   type ServidorNaTela
 } from '../../../compartilhado/api'
 import { linkDoConvite, separarCodigo } from '../../../compartilhado/convite'
+import { pode } from '../../../compartilhado/permissoes'
 import { contar } from '../formato'
 import { useMeusServidores } from '../useServidores'
 import { Dialogo } from './Dialogo'
@@ -103,8 +104,8 @@ export function CartaoDoConvite({ codigo, aoFalhar }: { codigo: string; aoFalhar
   )
 }
 
-/** Cria convites, com ou sem prazo, e mostra os que ainda valem. */
-export function DialogoConvites({ servidor, aoFechar }: { servidor: ServidorNaTela; aoFechar: () => void }) {
+/** Os convites que valem em um servidor, com o que dá para fazer com eles. */
+function useConvitesDoServidor(servidor: ServidorNaTela) {
   /** Nulo enquanto o servidor não responde. */
   const [valendo, setValendo] = useState<{ convite: string | null; links: LinkDeConvite[] } | null>(null)
   /** Zero é sem prazo. */
@@ -140,34 +141,14 @@ export function DialogoConvites({ servidor, aoFechar }: { servidor: ServidorNaTe
 
   const linhas = valendo && [
     ...(valendo.convite ? [{ codigo: valendo.convite, detalhe: t('Sem prazo'), comPrazo: false }] : []),
-    ...valendo.links.map(({ codigo, venceEm, para }) => ({
+    ...valendo.links.map(({ codigo, venceEm, para, de }) => ({
       codigo,
-      detalhe: `${para ? t('Só para {para}. ', { para }) : ''}${descreverPrazo(venceEm)}`,
+      detalhe: `${para ? t('Só para {para}. ', { para }) : ''}${descreverPrazo(venceEm)}${de ? t('. Criado por {de}', { de }) : ''}`,
       comPrazo: true
     }))
   ]
-  return (
-    <Dialogo
-      titulo={t('Convidar para {nome}', { nome: servidor.nome })}
-      confirmar={t('Criar convite')}
-      cancelar={t('Fechar')}
-      ocupado={!valendo}
-      fecharAoConfirmar={false}
-      aoConfirmar={criar}
-      aoFechar={aoFechar}
-    >
-      <label className="campo">
-        {t('O convite vale por')}
-        <select value={horas} onChange={(e) => setHoras(Number(e.target.value) as HorasDoLink | 0)}>
-          {HORAS_DOS_LINKS.map((h) => (
-            <option key={h} value={h}>
-              {PRAZOS[h]}
-            </option>
-          ))}
-          <option value={0}>{t('Sem prazo, até você cancelar')}</option>
-        </select>
-      </label>
-      {horas === 0 && valendo?.convite && <p>{t('Só existe um convite sem prazo por vez. O atual deixa de valer.')}</p>}
+  const lista = (
+    <>
       {linhas && linhas.length > 0 && (
         <ul className="convites" aria-label={t('Convites valendo')}>
           {linhas.map(({ codigo, detalhe, comPrazo }) => (
@@ -204,13 +185,74 @@ export function DialogoConvites({ servidor, aoFechar }: { servidor: ServidorNaTe
       )}
       {linhas?.length === 0 && !aviso && <p>{t('Nenhum convite valendo. Quem estiver com o link ou o código entra no servidor.')}</p>}
       <p role="status">{aviso}</p>
+    </>
+  )
+  return { valendo, horas, setHoras, criar, lista }
+}
+
+/** Cria convites, com ou sem prazo, e mostra os que ainda valem. */
+export function DialogoConvites({ servidor, aoFechar }: { servidor: ServidorNaTela; aoFechar: () => void }) {
+  const { valendo, horas, setHoras, criar, lista } = useConvitesDoServidor(servidor)
+  return (
+    <Dialogo
+      titulo={t('Convidar para {nome}', { nome: servidor.nome })}
+      confirmar={t('Criar convite')}
+      cancelar={t('Fechar')}
+      ocupado={!valendo}
+      fecharAoConfirmar={false}
+      aoConfirmar={criar}
+      aoFechar={aoFechar}
+    >
+      <label className="campo">
+        {t('O convite vale por')}
+        <select value={horas} onChange={(e) => setHoras(Number(e.target.value) as HorasDoLink | 0)}>
+          {HORAS_DOS_LINKS.map((h) => (
+            <option key={h} value={h}>
+              {PRAZOS[h]}
+            </option>
+          ))}
+          <option value={0}>{t('Sem prazo, até você cancelar')}</option>
+        </select>
+      </label>
+      {horas === 0 && valendo?.convite && <p>{t('Só existe um convite sem prazo por vez. O atual deixa de valer.')}</p>}
+      {lista}
     </Dialogo>
   )
 }
 
+/** Os mesmos convites, nas configurações do servidor. */
+export function ConvitesDoServidor({ servidor }: { servidor: ServidorNaTela }) {
+  const [criando, setCriando] = useState(0)
+  const [aberto, setAberto] = useState(false)
+  return (
+    <>
+      <p className="nota">{t('Quem estiver com o link ou o código entra no servidor.')}</p>
+      {pode(servidor, 'criar_convite') && (
+        <button type="button" className="principal" onClick={() => setAberto(true)}>
+          <Link aria-hidden size={18} />
+          {t('Criar convite')}
+        </button>
+      )}
+      <ListaDeConvites key={criando} servidor={servidor} />
+      {aberto && (
+        <DialogoConvites
+          servidor={servidor}
+          aoFechar={() => {
+            setAberto(false)
+            // A lista de trás busca de novo.
+            setCriando(criando + 1)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
+const ListaDeConvites = ({ servidor }: { servidor: ServidorNaTela }) => useConvitesDoServidor(servidor).lista
+
 interface PropsConvidar {
   amigo: Pick<AmigoNaTela, 'id' | 'nome'>
-  /** Os servidores de que a pessoa é dona. */
+  /** Os servidores em que a pessoa pode convidar. */
   servidores: ServidorNaTela[]
   aoConvidar: () => void
   aoFechar: () => void

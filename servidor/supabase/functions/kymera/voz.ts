@@ -5,7 +5,7 @@ import type { Variaveis } from './contas.ts'
 import { canalDaPessoa, NUMERO, UUID, type Aviso, type Campainha } from './conversas.ts'
 import { acordarPessoa, type Despertador } from './despertador.ts'
 import type { Rele } from './rele.ts'
-import { canalDoServidor } from './servidores.ts'
+import { avisosDoCanal } from './servidores.ts'
 
 /** Só texto no formato de UUID; uma lista com um UUID dentro também passaria no `test`. */
 const uuid = (valor: unknown): valor is string => typeof valor === 'string' && UUID.test(valor)
@@ -15,6 +15,7 @@ const SINAIS = ['oferta', 'resposta']
 
 const RECUSAS: Record<string, string> = {
   canal: 'Essa sala não existe mais.',
+  permissao: 'Você não tem permissão para entrar nessa sala.',
   amigo: 'Vocês não são mais amigos.',
   lotada: 'A sala já tem 8 pessoas, que é o limite.',
   fora: 'Você não está mais nessa chamada.',
@@ -56,8 +57,8 @@ export function criarVoz(
         avisos.push({ canal: canalDaPessoa(segredo, pessoa), dados: { tipo: 'voz', amigo, ...agora } })
       }
     } else if (ouvintes) {
-      const { canal, servidor, giro } = ouvintes
-      avisos.push({ canal: canalDoServidor(segredo, servidor, giro), dados: { tipo: 'voz', canal, ...agora } })
+      const { canal } = ouvintes
+      avisos.push({ canal: avisosDoCanal(segredo, ouvintes), dados: { tipo: 'voz', canal, ...agora } })
       for (const { id } of cadaUm ? agora.pessoas : []) {
         avisos.push({ canal: canalDaPessoa(segredo, id), dados: { tipo: 'voz', canal, ...agora } })
       }

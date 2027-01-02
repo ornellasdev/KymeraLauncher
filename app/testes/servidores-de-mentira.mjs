@@ -1,4 +1,8 @@
-const pessoa = (id, nome, papel) => ({ id, nome, avatar: null, papel })
+const TODAS = 2 ** 21 - 1
+/** Ver, convidar, mudar o apelido, enviar, anexar, reagir, ler o que passou, entrar na voz e criar eventos. */
+const DE_TODOS = [1, 6, 7, 12, 13, 14, 17, 19, 20].reduce((soma, bit) => soma + 2 ** bit, 0)
+const VER_CANAIS = 2
+const pessoa = (id, nome, papel, cargos = []) => ({ id, nome, conta: nome, apelido: null, avatar: null, papel, cargos, entrouEm: '2026-01-01T00:00:00.000Z', castigoAte: null })
 
 /** A Ana põe ou tira uma reação de uma mensagem. */
 export function reagir(mensagem, { emoji, por }) {
@@ -25,7 +29,11 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
   let minha = null
   const servidores = []
   let proximo = 1
-  const novoCanal = (nome, mensagens = []) => ({ id: proximo++, tipo: 'texto', nome, mensagens, lida: 0 })
+  const novoCanal = (nome, mensagens = []) => ({ id: proximo++, tipo: 'texto', nome, mensagens, lida: 0, topico: '', lento: 0, regras: [] })
+  const deTodos = (permissoes = DE_TODOS) => ({ id: 900 + proximo++ * 100, nome: 'todos', cor: null, permissoes, separado: false, todos: true })
+  /** As imagens enviadas, pelo id do endereço. */
+  const imagens = new Map()
+  const registrar = (servidor, acao, mais = {}) => servidor.registro.unshift({ id: proximo++, acao, em: new Date().toISOString(), motivo: '', quem: { id: ana, nome: 'Ana', avatar: null }, pessoa: null, dados: {}, ...mais })
   const mensagem = (autor, texto) => ({
     id: proximo++,
     minha: autor.id === ana,
@@ -38,7 +46,7 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
   const eu = pessoa(ana, 'Ana', 'dono')
   const bia = { ...pessoa('bia', 'Bia', 'dono'), verificacao: 'criador' }
   const caio = pessoa('caio', 'Caio', 'membro')
-  const duda = { ...pessoa('duda', 'Duda', 'moderador'), verificacao: 'personalidade' }
+  const duda = { ...pessoa('duda', 'Duda', 'membro', [901, 902]), verificacao: 'personalidade' }
   /** O que cada um faz agora. O Davi não está. */
   const AGORA = {
     [ana]: { estado: 'online', jogo: null },
@@ -61,29 +69,46 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
       cor: 'roxo',
       convite: 'TAVE2345',
       links: [],
+      cargos: [
+        { id: 901, nome: 'Faroleiros', cor: '#e67e22', permissoes: DE_TODOS, separado: true, todos: false },
+        { id: 902, nome: 'Veteranos', cor: '#3498db', permissoes: DE_TODOS, separado: false, todos: false },
+        // Como em um servidor de antes dos cargos, em que os membros não convidam.
+        deTodos(DE_TODOS - 2 ** 6)
+      ],
+      registro: [],
+      banidos: [],
       membros: [bia, { ...eu, papel: 'membro' }, caio, duda, pessoa('davi', 'Davi', 'membro')],
       canais: [
-        novoCanal('geral', mensagens),
+        { ...novoCanal('geral', mensagens), topico: 'Combinados da semana e avisos do farol' },
         novoCanal('dicas'),
         { ...novoCanal('Sala da galera', [mensagem(caio, 'Abri a transmissão!')]), tipo: 'voz', lida: proximo }
       ]
     })
     return { id: 'taverna' }
   }
-  const naLista = ({ id, nome, selo = null, simbolo, cor, membros, canais }) => ({
+  const posicoes = ({ cargos }) => cargos.map((c, i) => ({ ...c, posicao: cargos.length - 1 - i }))
+  const podeNo = (servidor) => (servidor.membros.find((m) => m.id === ana).papel === 'dono' ? TODAS : servidor.cargos.at(-1).permissoes)
+  const naLista = (servidor) => (({ id, nome, selo = null, simbolo, cor, icone = null, banner = null, membros, canais }) => ({
     id,
     nome,
     selo,
     simbolo,
     cor,
+    icone,
+    banner,
     papel: membros.find((m) => m.id === ana).papel,
-    canais: canais.map(({ mensagens, lida, ...canal }) => ({
+    permissoes: podeNo(servidor),
+    altura: membros.find((m) => m.id === ana).papel === 'dono' ? 2 ** 31 - 1 : 0,
+    castigoAte: null,
+    canais: canais.map(({ mensagens, lida, regras, ...canal }) => ({
       ...canal,
+      permissoes: podeNo(servidor),
+      privado: regras.some((r) => r.cargo === servidor.cargos.at(-1).id && r.nega & VER_CANAIS),
       ...(canal.tipo === 'voz' && { pessoas: sala, quando }),
       novas: mensagens.filter((m) => !m.minha && m.id > lida).length,
       ultima: mensagens.at(-1)?.id ?? 0
     }))
-  })
+  }))(servidor)
 
   const naSala = () => ({ pessoas: minha ? [...(minha.amigo ? [naVoz('bia', 'Bia', { tela: true })] : sala), minha.pessoa] : sala, quando: ++quando })
   const voz = async (metodo, acao, corpo) => {
@@ -110,9 +135,9 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
   const espiar = (codigo) => {
     const dentro = servidores.find((s) => s.convite === codigo || s.links.some((l) => l.codigo === codigo))
     if (!dentro && codigo !== 'TAVE2345') return SEM_CONVITE
-    const { id, nome, selo = null, simbolo, cor, membros } = dentro ?? { id: 'taverna', nome: 'Taverna do Farol', selo: 'oficial', simbolo: 'gato', cor: 'roxo', membros: [bia, caio] }
+    const { id, nome, selo = null, simbolo, cor, icone = null, banner = null, membros } = dentro ?? { id: 'taverna', nome: 'Taverna do Farol', selo: 'oficial', simbolo: 'gato', cor: 'roxo', membros: [bia, caio] }
     const venceEm = dentro?.links.find((l) => l.codigo === codigo)?.venceEm ?? null
-    return { convite: { id, nome, selo, simbolo, cor, pessoas: membros.length, venceEm, dentro: dentro !== undefined } }
+    return { convite: { id, nome, selo, simbolo, cor, icone, banner, pessoas: membros.length, venceEm, dentro: dentro !== undefined } }
   }
 
   /** Devolve a resposta, ou nada se o caminho não for dos servidores. */
@@ -123,13 +148,50 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
     if (area === 'convites') return corpo.convite === 'TAVE2345' ? entrar() : SEM_CONVITE
     if (area === 'servidores' && !id) {
       if (metodo === 'GET') return { eu: ana, voz: estudio !== null, chamadas: [], servidores: servidores.map((s) => ({ ...naLista(s), avisos: `avisos-${s.id}` })) }
-      const novo = { id: `s${proximo++}`, ...corpo, convite: null, links: [], membros: [eu, caio], canais: [novoCanal('geral')] }
+      const novo = { id: `s${proximo++}`, ...corpo, convite: null, links: [], cargos: [deTodos()], registro: [], banidos: [], membros: [eu, caio], canais: [novoCanal('geral')] }
       servidores.push(novo)
       return { id: novo.id }
     }
     if (area === 'servidores') {
       const servidor = servidores.find((s) => s.id === id)
-      if (!parte && metodo === 'PUT') Object.assign(servidor, corpo)
+      if (!parte && metodo === 'PUT') {
+        registrar(servidor, 'servidor_mudou', { dados: { mudou: { nome: [servidor.nome, corpo.nome] } } })
+        Object.assign(servidor, corpo)
+      }
+      if (parte === 'icone' || parte === 'banner') {
+        const imagem = `${id}-${parte}-${proximo++}`
+        if (corpo.imagem) imagens.set(imagem, Buffer.from(corpo.imagem, 'base64'))
+        servidor[parte] = corpo.imagem && `https://kymera.ornsoft.com.br/api/foto/${imagem}`
+        registrar(servidor, corpo.imagem ? 'imagem_trocada' : 'imagem_tirada', { dados: { qual: parte } })
+      }
+      if (parte === 'registro') return { registro: servidor.registro }
+      if (parte === 'banidos') {
+        if (metodo === 'GET') return { banidos: servidor.banidos }
+        const alvo = servidor.membros.find((m) => m.id === item)
+        if (metodo === 'DELETE') servidor.banidos = servidor.banidos.filter((b) => b.id !== item)
+        else {
+          servidor.banidos.push({ id: item, nome: alvo.nome, avatar: null, motivo: corpo.motivo, em: new Date().toISOString(), por: 'Ana' })
+          servidor.membros = servidor.membros.filter((m) => m !== alvo)
+          registrar(servidor, 'membro_banido', { pessoa: { id: item, nome: alvo.nome, avatar: null }, motivo: corpo.motivo, dados: { horas: corpo.horas } })
+        }
+        return { ok: true }
+      }
+      if (parte === 'cargos') {
+        const cargo = servidor.cargos.find((c) => c.id === Number(item))
+        if (metodo === 'POST') {
+          const novo = { id: proximo++, nome: corpo.nome, cor: null, permissoes: 0, separado: false, todos: false }
+          servidor.cargos.splice(-1, 0, novo)
+          registrar(servidor, 'cargo_criado', { dados: { cargo: corpo.nome } })
+          return { id: novo.id }
+        }
+        if (item === 'ordem') servidor.cargos = [...corpo.cargos.map((n) => servidor.cargos.find((c) => c.id === n)), servidor.cargos.at(-1)]
+        else if (metodo === 'DELETE') servidor.cargos = servidor.cargos.filter((c) => c !== cargo)
+        else {
+          registrar(servidor, 'cargo_mudou', { dados: { cargo: corpo.nome, mudou: { nome: [cargo.nome, corpo.nome], permissoes: [cargo.permissoes, corpo.permissoes] } } })
+          Object.assign(cargo, corpo)
+        }
+        return { ok: true }
+      }
       if (metodo === 'DELETE' && (!parte || item === 'eu')) servidores.splice(servidores.indexOf(servidor), 1)
       if (parte === 'convite') {
         if (metodo !== 'GET') servidor.convite = metodo === 'POST' ? 'NOVO2345' : null
@@ -139,7 +201,7 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
         if (metodo === 'DELETE') servidor.links = servidor.links.filter((l) => l.codigo !== item)
         else {
           const venceEm = new Date(Date.now() + corpo.horas * 3_600_000).toISOString()
-          servidor.links.push({ codigo: `NOVO234${servidor.links.length + 5}`, venceEm, para: corpo.para ? 'Bia' : null })
+          servidor.links.push({ codigo: `NOVO234${servidor.links.length + 5}`, venceEm, para: corpo.para ? 'Bia' : null, de: 'Ana' })
         }
         return servidor.links.at(-1) ?? { ok: true }
       }
@@ -147,7 +209,14 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
         servidor.canais.push({ ...novoCanal(corpo.nome), tipo: corpo.tipo })
         return { id: servidor.canais.at(-1).id }
       }
-      if (parte === 'membros' && metodo === 'GET') return { membros: servidor.membros.map((m) => ({ ...m, ...AGORA[m.id], ...(bloqueou(m.id) && { bloqueada: true }) })) }
+      if (parte === 'membros' && metodo === 'GET') return { membros: servidor.membros.map((m) => ({ ...m, nome: m.apelido ?? m.nome, ...AGORA[m.id], ...(bloqueou(m.id) && { bloqueada: true }) })), cargos: posicoes(servidor) }
+      if (parte === 'membros' && mudanca) {
+        const alvo = servidor.membros.find((m) => m.id === item)
+        if (mudanca === 'cargos') alvo.cargos = corpo.cargos
+        if (mudanca === 'apelido') alvo.apelido = corpo.apelido || null
+        if (mudanca === 'castigo') alvo.castigoAte = corpo.minutos ? new Date(Date.now() + corpo.minutos * 60_000).toISOString() : null
+        return { ok: true }
+      }
       if (parte === 'membros') {
         servidor.membros = servidor.membros
           .filter((m) => metodo !== 'DELETE' || m.id !== item)
@@ -161,7 +230,10 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
     const daLista = canal.mensagens.find((m) => m.id === Number(item))
     if (parte === 'lida') canal.lida = corpo.ate
     else if (parte === 'silenciado') canal.silenciado = corpo.silenciado
-    else if (parte === 'fixadas') return { mensagens: canal.mensagens.filter((m) => m.fixada) }
+    else if (parte === 'permissoes') {
+      if (metodo === 'GET') return { permissoes: canal.regras }
+      canal.regras = [...canal.regras.filter((r) => r.cargo !== corpo.cargo || r.pessoa !== corpo.pessoa), ...(corpo.permite + corpo.nega > 0 ? [corpo] : [])]
+    } else if (parte === 'fixadas') return { mensagens: canal.mensagens.filter((m) => m.fixada) }
     else if (parte === 'busca') return { mensagens: canal.mensagens.filter((m) => m.texto.toLowerCase().includes(texto.toLowerCase())) }
     else if (mudanca === 'fixada') daLista.fixada = corpo.fixada
     else if (mudanca === 'reacao') reagir(daLista, corpo)
@@ -174,7 +246,7 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
         canal.mensagens.push({ ...mensagem(eu, corpo.texto), ...anexos?.ler(corpo) })
         return { id: canal.mensagens.at(-1).id }
       }
-    } else if (metodo === 'PUT') canal.nome = corpo.nome
+    } else if (metodo === 'PUT') Object.assign(canal, corpo)
     else servidor.canais = servidor.canais.filter((c) => c !== canal)
     return { ok: true }
   }
@@ -185,5 +257,5 @@ export function criarServidores(ana, anexos, bloqueou = () => false) {
     const { pessoas, quando } = naSala()
     avisar({ tipo: 'sala', sala: { canal }, pessoas: pessoas.map((p) => ({ ...p, eu: p.id === ana })), quando })
   }
-  return Object.assign(responder, { mudarTela, ligarVoz: (novo, aoAvisar) => void ([estudio, avisar] = [novo, aoAvisar]) })
+  return Object.assign(responder, { foto: (id) => imagens.get(id), mudarTela, ligarVoz: (novo, aoAvisar) => void ([estudio, avisar] = [novo, aoAvisar]) })
 }

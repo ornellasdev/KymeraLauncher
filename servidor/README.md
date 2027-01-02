@@ -206,7 +206,7 @@ A resposta de `/saude` tem `"firebase":true` quando os dois estão certos.
 
 ## Servidores
 
-Cada pessoa entra em um servidor com um convite, que o dono ou um moderador cria e cancela. Não há busca pública. Cabem 250 pessoas em cada um. O dono muda e apaga o servidor, cuida dos canais e escolhe os moderadores. Os moderadores cuidam dos convites e das pessoas, e apagam mensagens de qualquer um.
+Cada pessoa entra em um servidor com um convite, criado por quem tem a permissão. Não há busca pública. Cabem 250 pessoas em cada um. O dono pode tudo, e só ele apaga o servidor ou o passa para outra pessoa. O que os outros podem depende dos cargos.
 
 Um convite é um código de oito letras e números, que também vira um link para `/convite/CÓDIGO` no site. Há três tipos:
 
@@ -214,15 +214,31 @@ Um convite é um código de oito letras e números, que também vira um link par
 - **Para um amigo:** vale por sete dias, uma vez só, e apenas para a pessoa convidada. O aplicativo o manda pela conversa.
 - **Sem prazo:** um por servidor, até alguém cancelar ou criar outro.
 
-Antes de aceitar, a pessoa vê o nome, o símbolo e quantas pessoas há no servidor. Remover alguém cancela todos os convites.
+Antes de aceitar, a pessoa vê o nome, o símbolo e quantas pessoas há no servidor. Expulsar alguém pelos aplicativos até a 0.57.0 cancela todos os convites. Nos mais novos, quem não deve voltar é banido.
 
 Toda sala de voz também tem um chat, com as mesmas regras dos canais de texto. Quem está no servidor pode:
 
 - **Buscar:** `GET /eu/canais/:id/busca?texto=` acha as mensagens de um canal, sem diferenciar acentos nem maiúsculas.
-- **Fixar:** só o dono e os moderadores, até 50 mensagens por canal. Todos veem as fixadas.
+- **Fixar:** só quem tem a permissão, até 50 mensagens por canal. Todos veem as fixadas.
 - **Silenciar:** só para si. As mensagens continuam chegando, sem contar como novas.
 
-`GET /eu/servidores/:id/membros` mostra o papel, a situação e o jogo de cada membro, pelas mesmas regras dos amigos: quem está invisível aparece offline, e quem esconde o jogo não o mostra.
+`GET /eu/servidores/:id/membros` mostra os cargos, o apelido, a situação e o jogo de cada membro, pelas mesmas regras dos amigos: quem está invisível aparece offline, e quem esconde o jogo não o mostra.
+
+### Cargos e permissões
+
+As regras são as do Discord, e ficam nas funções do banco (`permissoes_no_servidor` e `permissoes_no_canal`), para valerem em todo caminho:
+
+- Cada pessoa pode ter vários cargos, e vale a soma deles com o cargo **Todos**, que é de todo mundo. `administrador` liga tudo.
+- Em um canal, primeiro vale o que foi mudado para Todos, depois para os cargos da pessoa e por último para a própria pessoa. Dentro de cada passo, permitir ganha de negar. Sem `ver_canais`, nada mais vale ali.
+- Ninguém mexe em um cargo ou em uma pessoa da própria altura ou acima, nem dá uma permissão que não tem.
+- De castigo, a pessoa só vê os canais e lê, por até 28 dias.
+
+As permissões viajam em um número, com um bit para cada, na ordem da função `permissoes` do banco e de `app/src/compartilhado/permissoes.ts`. Uma nova entra sempre no fim. Um teste do aplicativo confere as duas listas.
+
+- **Ícone e banner:** `PUT /eu/servidores/:id/icone` e `/banner`, com um JPEG em base64 de até 80 KB e 200 KB. Ficam na tabela `imagens_de_servidor` e saem por `/foto/:id`, sem login, como as fotos do perfil.
+- **Canais:** tópico, modo lento de até 6 horas e regras por cargo ou por pessoa. Um canal que Todos não veem tem um nome de avisos só dele, para quem não o vê não saber que alguém escreveu.
+- **Registro de auditoria:** `GET /eu/servidores/:id/registro` mostra quem mudou o quê, por 45 dias. Nunca guarda o texto das mensagens.
+- **Banimentos:** quem foi banido não entra com nenhum convite, até alguém tirar o banimento.
 
 Os avisos na hora usam um canal secreto por servidor. Quando alguém sai ou é removido, o nome desse canal muda, para a pessoa não ouvir mais nada.
 

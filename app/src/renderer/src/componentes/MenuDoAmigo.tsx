@@ -1,6 +1,7 @@
 import { Ellipsis } from 'lucide-react'
 import { useContext, useState, type ReactNode } from 'react'
 import type { AmigoNaTela } from '../../../compartilhado/api'
+import { pode } from '../../../compartilhado/permissoes'
 import { ContextoDoPerfilDoAmigo } from '../perfilDoAmigo'
 import { usePartidas } from '../usePartidas'
 import { useMeusServidores } from '../useServidores'
@@ -31,7 +32,7 @@ export function MenuDoAmigo({ amigo, aoConversar, naLinha, semBotao, noPerfil, c
   const { jogos, criar } = usePartidas()
   // O jogo que o amigo está jogando só serve se a pessoa também o tiver.
   const jogo = jogos.find((j) => j.nome === amigo.jogo?.nome)?.nome
-  const meus = servidores.filter((s) => s.papel === 'dono')
+  const meus = servidores.filter((s) => pode(s, 'criar_convite'))
   const fechar = () => setAberto(null)
   return (
     <>

@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest'
-import { centralizar, ladoDoRecorte, limitar, ZOOM_MAXIMO } from '../src/renderer/src/foto'
+import { centralizar, limitar, medirRecorte, ZOOM_MAXIMO } from '../src/renderer/src/foto'
 
 const DEITADA = { width: 800, height: 400 }
 
 it('começa no meio, com o maior quadrado que cabe', () => {
   const recorte = centralizar(DEITADA)
   expect(recorte).toEqual({ x: 400, y: 200, zoom: 1 })
-  expect(ladoDoRecorte(DEITADA, recorte.zoom)).toBe(400)
+  expect(medirRecorte(DEITADA, recorte.zoom)).toEqual({ largura: 400, altura: 400 })
+  expect(medirRecorte(DEITADA, 2, { largura: 200, altura: 50, bytes: 0 })).toEqual({ largura: 400, altura: 100 })
 })
 
 it('não deixa o recorte sair da imagem, nem quando o zoom diminui', () => {

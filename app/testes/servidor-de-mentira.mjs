@@ -113,6 +113,8 @@ export async function criarServidor() {
   const presos = new Map()
   const servidor = createServer(async (pedido, resposta) => {
     const url = new URL(pedido.url, 'http://127.0.0.1')
+    const enviada = servidores.foto(url.pathname.split('/').at(-1))
+    if (url.pathname.startsWith(`${PREFIXO}/foto/`) && enviada) return resposta.writeHead(200, { 'Content-Type': 'image/jpeg' }).end(enviada)
     const json = (dados, status = 200) =>
       resposta.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(dados))
 

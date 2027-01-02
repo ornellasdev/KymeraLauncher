@@ -117,3 +117,10 @@ export function matiz(id: string): number {
   for (const letra of id) soma = (soma * 31 + letra.charCodeAt(0)) % 360
   return soma
 }
+
+/** Com a maior unidade inteira: “10 minutos”, “7 dias”. */
+export function descreverMinutos(minutos: number): string {
+  if (minutos % (24 * 60) === 0) return contar(minutos / (24 * 60), t('dia'), t('dias'))
+  if (minutos % 60 === 0) return contar(minutos / 60, t('hora'), t('horas'))
+  return contar(minutos, t('minuto'), t('minutos'))
+}

@@ -4,7 +4,7 @@ import { limpar, sortearCodigo, type Variaveis } from './contas.ts'
 import { canalDaPessoa, NUMERO, UUID, type Aviso, type Campainha } from './conversas.ts'
 import { acordarPessoa, type Despertador } from './despertador.ts'
 import { idiomaDe } from './idioma.ts'
-import { canalDoServidor } from './servidores.ts'
+import { avisosDoCanal, canalDoServidor } from './servidores.ts'
 
 const CODIGO = /^[A-Z0-9]{8}$/
 const APP_ID = /^\d{1,10}$/
@@ -26,7 +26,11 @@ const RECUSAS: Record<string, string> = {
   limite: 'Você enviou mensagens demais. Espere um minuto.',
   sumiu: 'Essa partida foi cancelada, já passou ou não é para você.',
   dono: 'Quem criou a partida não sai dela. Dá para cancelar.',
-  lotada: 'Todas as vagas já foram ocupadas.'
+  lotada: 'Todas as vagas já foram ocupadas.',
+  permissao: 'Você não tem permissão para marcar partidas nesse canal.',
+  castigo: 'Você está de castigo nesse servidor e, por enquanto, só pode ler.',
+  nao_envia: 'Você não tem permissão para enviar mensagens nesse canal.',
+  lento: 'Esse canal está no modo lento. Espere um pouco para enviar outra mensagem.'
 }
 
 /** O mesmo jogo tem a mesma chave em qualquer loja: `Pokémon™ Go` e `pokemon go`. */
@@ -102,7 +106,7 @@ export function rotasDePartidas(banco: Banco, segredo: string, campainha: Campai
     }
     const eu = (await c.get('conta')()).id
     const codigo = sortearCodigo()
-    const { mensagem, recusa } = await banco('criar_partida', {
+    const { mensagem, privado, recusa } = await banco('criar_partida', {
       p_eu: eu,
       p_codigo: codigo,
       p_nome: nome,
@@ -126,7 +130,7 @@ export function rotasDePartidas(banco: Banco, segredo: string, campainha: Campai
         ...(canal !== null && quem?.servidor
           ? [
               {
-                canal: canalDoServidor(segredo, quem.servidor, quem.giro!),
+                canal: avisosDoCanal(segredo, { canal: Number(canal), servidor: quem.servidor, giro: quem.giro!, privado }),
                 dados: { servidor: quem.servidor, tipo: 'mensagem', canal: Number(canal), id: mensagem, de: eu }
               }
             ]

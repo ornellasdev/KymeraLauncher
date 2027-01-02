@@ -95,6 +95,23 @@ describe('servidores', () => {
     expect(resultado).toMatchObject({ membros: [{ eu: true, avatar: null }, { eu: false, avatar: 'capa://bia' }] })
   })
 
+  it('dá a cada membro os cargos dele, com a cor do mais alto que tem uma', async () => {
+    const servidores = await criar()
+    const cargo = (id: number, posicao: number, cor: string | null) => ({ id, nome: `c${id}`, cor, posicao, permissoes: 0, separado: false, todos: posicao === 0 })
+    const cargos = [cargo(3, 2, null), cargo(2, 1, '#aabbcc'), cargo(1, 0, null)]
+    pedir.mockResolvedValueOnce({ ok: true, dados: { cargos, membros: [{ id: 'bia', nome: 'Bia', avatar: null, papel: 'membro', cargos: [2, 3] }] } })
+    expect(await servidores.verMembros('galera')).toMatchObject({ cargos, membros: [{ cargos: [{ id: 3 }, { id: 2 }], cor: '#aabbcc' }] })
+  })
+
+  it('segue também os avisos dos canais privados, sem contá-los à interface', async () => {
+    lista = [{ ...galera(), icone: 'https://x/foto/1', canais: [{ id: 1, tipo: 'texto', nome: 'geral', novas: 0, ultima: 1, privado: true, avisos: 'so-dele' }] }]
+    await criar()
+    expect(seguir).toHaveBeenLastCalledWith(['galera-1', 'so-dele'])
+    const [naTela] = aoMudar.mock.lastCall![0]
+    expect(naTela.canais[0]).not.toHaveProperty('avisos')
+    expect(naTela.icone).toBe('capa://galera-icone')
+  })
+
   it('lê o canal de novo quando alguém reage, fixa ou apaga', async () => {
     const servidores = await criar()
     servidores.ouvir({ tipo: 'mudou', canal: 1 })
