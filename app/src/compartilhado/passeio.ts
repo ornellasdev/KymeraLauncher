@@ -72,6 +72,11 @@ const noComputador = (): PassoDoPasseio[] => [
     texto: t('O Kymera ocupa o monitor inteiro. Clique de novo, ou aperte F11, para voltar ao normal.')
   },
   {
+    alvo: 'relatar-bug',
+    titulo: t('Relatar bug'),
+    texto: t('Algo não funcionou? Conte aqui, de qualquer tela. A administração recebe e resolve primeiro o que é mais grave e afeta mais gente.')
+  },
+  {
     alvo: 'avisos',
     titulo: t('Avisos'),
     texto: t('O sino avisa quando chega um pedido de amizade, um jogo no preço que você quer ou uma versão nova do Kymera.')
@@ -132,6 +137,12 @@ const noCelular = (): PassoDoPasseio[] => [
     tela: 'inicio',
     titulo: t('Atualizar'),
     texto: t('Busca de novo os seus jogos e as horas jogadas na Steam.')
+  },
+  {
+    alvo: 'relatar-bug',
+    tela: 'inicio',
+    titulo: t('Relatar bug'),
+    texto: t('Algo não funcionou? Conte aqui, de qualquer tela. A administração recebe e resolve primeiro o que é mais grave e afeta mais gente.')
   },
   {
     alvo: 'biblioteca',

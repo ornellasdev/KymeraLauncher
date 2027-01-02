@@ -130,6 +130,19 @@ Dá para denunciar uma mensagem de conversa ou de canal, uma análise, um perfil
 - **Contestação:** uma por decisão, de quem denunciou se o conteúdo foi mantido, ou do autor se foi removido. Ela volta à fila. O que já foi removido não volta sozinho.
 - **Prazo:** a cópia sai 180 dias depois da decisão. As do motivo `menor` não saem sozinhas. Apagar uma conta não apaga as denúncias: só tira o vínculo com ela.
 
+## Relatos de bugs
+
+`POST /eu/relatos` recebe a tela, o texto, a versão do Kymera e o sistema, até 10 por pessoa por dia. Depois de responder, o servidor pede a uma IA da [Workers AI](https://developers.cloudflare.com/workers-ai/), do Cloudflare, um título, a criticidade e o número do problema aberto que o relato repete, se houver um. Ela recebe só o texto e a tela, nunca quem escreveu. **A IA não valida, não fecha e não apaga nada:** quem confirma, corrige ou descarta é uma pessoa, no painel, em `/eu/admin/bugs`.
+
+- **Prioridade:** o peso da criticidade (crítica 8, alta 4, média 2, baixa 1) vezes a quantidade de relatos. Com 8 ou mais, é urgente; com 4, alta; com 2, média.
+- **Criticidade:** um relato igual e mais grave sobe a do problema, e nenhum a desce. A que a administração escolhe não muda mais.
+- **Limites:** um relato por vez e até 150 leituras por dia. O plano grátis dá 10.000 neurônios por dia, e cada relato gasta de 6 a 80. Sem cota, o relato espera e é lido depois, quando chega outro ou alguém abre a lista.
+- **Modelo:** fica em uma linha, em `site/worker.js`.
+- **Acesso:** a IA é chamada pelo Worker do site, em `/ia`, e não precisa de token. O servidor assina cada pedido com uma chave que nasce do segredo dele, e o Worker confere com a parte pública, que busca em `/chave-da-ia`. Nenhum outro pedido chega à IA.
+- **Prazo:** um problema corrigido ou descartado sai 180 dias depois, com os relatos dele. Apagar uma conta tira o nome dos relatos dela.
+
+Em `/saude`, `"triagem":true` diz que o servidor já pede a leitura dos relatos. Publique o site antes da função: sem o `/ia`, os relatos esperam.
+
 ## Bloqueios
 
 `PUT /eu/bloqueios/:id` desfaz a amizade e o pedido, encerra a ligação entre os dois, esconde a conversa e tira cada um das partidas do outro. A outra pessoa não é avisada, e o código de amigo de quem a bloqueou passa a não existir para ela. Nos servidores em comum, as mensagens dela chegam marcadas com `bloqueada`, para o aplicativo as esconder, e não contam como novas. Nenhum dos dois vê se o outro está online. O bloqueio não impede os dois de estarem na mesma sala de voz de um servidor.

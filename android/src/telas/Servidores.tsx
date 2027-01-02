@@ -7,6 +7,7 @@ import { ProtejaOServidor } from '@app/renderer/src/componentes/DuasEtapas'
 import { Novas } from '@app/renderer/src/componentes/ListaAmigos'
 import { JogosEmComum } from '@app/renderer/src/componentes/JogosEmComum'
 import { BotaoCriarPartida, ListaDePartidas } from '@app/renderer/src/componentes/Partidas'
+import { BotaoRelatar, OpcaoRelatar } from '@app/renderer/src/componentes/Relatar'
 import { Sala } from '@app/renderer/src/componentes/Sala'
 import {
   BotaoConvidar,
@@ -134,6 +135,7 @@ function PaginaDoServidor({ guard, servidor, amigos, lugar, membros, aoAbrir, ao
     <>
       <CapaDoServidor servidor={servidor}>
         <BotaoVoltar aoVoltar={aoVoltar} />
+        <BotaoRelatar />
         <OpcoesDoServidor servidor={servidor} aoCriarCanal={aoAbrir} />
       </CapaDoServidor>
       <ProtejaOServidor dono={servidor.papel === 'dono'} celular guard={guard} />
@@ -179,7 +181,7 @@ function Canal({ servidor, canal, membros, abrirMembros, aoVoltar, aoFalhar }: P
         pessoas={canal.pessoas ?? []}
         jogoDe={(id) => membro(id)?.jogo?.nome}
         antes={<BotaoVoltar aoVoltar={aoVoltar} />}
-        opcoes={<OpcoesDoCanal servidor={servidor} canal={canal} />}
+        opcoes={<OpcoesDoCanal servidor={servidor} canal={canal}><OpcaoRelatar /></OpcoesDoCanal>}
         chat={conversa}
         novas={canal.silenciado ? 0 : canal.novas}
       />
@@ -207,6 +209,7 @@ function Canal({ servidor, canal, membros, abrirMembros, aoVoltar, aoFalhar }: P
           <button type="button" onClick={abrirMembros}>
             {t('Membros')}
           </button>
+          <OpcaoRelatar />
         </OpcoesDoCanal>
       </header>
       {conversa}

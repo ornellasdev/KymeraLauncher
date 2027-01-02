@@ -22,12 +22,14 @@ import { Memoria } from './memoria.ts'
 import type { Precos } from './precos.ts'
 import type { Provedor } from './provedores.ts'
 import type { Rele } from './rele.ts'
+import { rotasDeRelatos } from './relatos.ts'
 import { rotasDoResumo } from './resumo.ts'
 import { rotasDoRetro } from './retro.ts'
 import { Selo } from './selo.ts'
 import { rotasDeProtecao } from './protecao.ts'
 import { rotasDePartidas } from './partidas.ts'
 import { rotasDeServidores } from './servidores.ts'
+import type { Triagem } from './triagem.ts'
 import { criarVoz } from './voz.ts'
 import {
   ApiSteam,
@@ -82,6 +84,12 @@ export interface Configuracao {
   deposito?: Deposito | null
   /** Chave do KLIPY. Sem ela, não dá para procurar GIFs. */
   gifs?: string | null
+  /** Sem ela, os relatos de bugs chegam sem criticidade e sem juntar os repetidos. */
+  triagem?: Triagem | null
+  /** A parte pública da chave que assina os pedidos à IA. O Worker do site a busca em `/chave-da-ia`. */
+  chaveDaIA?: () => Promise<string>
+  /** Segura a função no ar até o trabalho acabar, depois de a resposta já ter saído. */
+  depois?: (trabalho: Promise<void>) => void
   buscar?: typeof fetch
 }
 
@@ -121,6 +129,9 @@ export function criarServidor({
   precos = null,
   deposito = null,
   gifs = null,
+  triagem = null,
+  chaveDaIA,
+  depois = () => {},
   buscar = fetch
 }: Configuracao) {
   const selo = new Selo(segredo, segredoAnterior)
@@ -193,11 +204,13 @@ export function criarServidor({
         rele: rele !== null,
         precos: precos !== null,
         imagens: deposito !== null,
-        gifs: gifs !== null
+        gifs: gifs !== null,
+        triagem: triagem !== null
       },
       chaveSteam ? 200 : 503
     )
   )
+  if (chaveDaIA) app.get('/chave-da-ia', async (c) => c.json({ chave: await chaveDaIA() }))
 
   /*
    * Login. O aplicativo abre /entrar no navegador e espera em 127.0.0.1:porta. O código que volta
@@ -357,6 +370,7 @@ export function criarServidor({
   app.route('/eu', voz.rotas)
   app.route('/eu', rotasDePartidas(banco, segredo, campainha, despertador))
   app.route('/eu', rotasDeAdministracao(banco, segredo, campainha, voz.faxina, album))
+  app.route('/eu', rotasDeRelatos(banco, triagem, depois))
   app.route('/eu', rotasDeProtecao(banco, segredo, campainha, voz.faxina, album))
   app.route('/eu', rotasDeJogos(banco, steam, precos))
   app.route('/eu', rotasDoRetro(banco, segredo))

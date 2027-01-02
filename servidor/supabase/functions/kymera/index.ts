@@ -1,3 +1,4 @@
+import { criarAssinatura } from './assinatura.ts'
 import { criarBanco } from './banco.ts'
 import { criarCampainha } from './conversas.ts'
 import { criarDespertador } from './despertador.ts'
@@ -9,6 +10,10 @@ import { criarEpic, criarGoogle, type Chaves } from './provedores.ts'
 import { criarPrecos } from './precos.ts'
 import { lerRele } from './rele.ts'
 import { criarServidor } from './servidor.ts'
+import { criarTriagem } from './triagem.ts'
+
+/** Do Supabase, e fora dos tipos do Deno. */
+declare const EdgeRuntime: { waitUntil(trabalho: Promise<unknown>): void }
 
 const variavel = (nome: string): string => {
   const valor = Deno.env.get(nome)
@@ -35,6 +40,8 @@ const { default: segredo } = JSON.parse(variavel('SUPABASE_SECRET_KEYS')) as Rec
 /** Chave feita para ficar nos aplicativos: sozinha, não lê nada do banco. */
 const { default: chavePublica } = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}') as Record<string, string>
 
+const assinaturaDaIA = criarAssinatura(segredo ?? '', 'ia')
+
 const app = criarServidor({
   chaveSteam: Deno.env.get('STEAM_KEY') ?? '',
   segredo: segredo ?? '',
@@ -58,7 +65,10 @@ const app = criarServidor({
   rele: lerRele((nome) => Deno.env.get(nome)),
   precos: chaveDosPrecos ? criarPrecos(chaveDosPrecos) : null,
   deposito: criarDeposito({ endereco: variavel('SUPABASE_URL'), segredo: segredo ?? '' }),
-  gifs: Deno.env.get('KLIPY_KEY') || null
+  gifs: Deno.env.get('KLIPY_KEY') || null,
+  triagem: criarTriagem(new URL('/ia', enderecoPublico).href, assinaturaDaIA),
+  chaveDaIA: assinaturaDaIA.publica,
+  depois: (trabalho) => EdgeRuntime.waitUntil(trabalho)
 })
 
 Deno.serve((pedido) => app.fetch(pedido))

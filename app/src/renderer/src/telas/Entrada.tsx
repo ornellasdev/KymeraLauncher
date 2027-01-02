@@ -4,6 +4,7 @@ import type { ContaNaTela } from '../../../compartilhado/api'
 import { SeloAlpha } from '../componentes/Alpha'
 import { DialogoDaEtapa } from '../componentes/DuasEtapas'
 import { BotoesDeLogin } from '../componentes/Entrar'
+import { RelatarNaEntrada } from '../componentes/Relatar'
 import { IdiomaNaEntrada } from '../componentes/EscolherIdioma'
 import desenho from '../logo.svg?raw'
 import { t } from '../../../compartilhado/idioma'
@@ -74,6 +75,7 @@ export function Entrada({ conta, erro = null, children }: Props) {
                 </p>
               )}
               {children}
+              <RelatarNaEntrada aoFalhar={setFalha} />
             </div>
           )}
           {conta.etapa && <DialogoDaEtapa etapa={conta.etapa} />}

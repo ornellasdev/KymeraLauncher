@@ -1252,6 +1252,10 @@ dialog :is(input, textarea, .secundario) {
   background: #2a2f39;
 }
 
+dialog select {
+  background-color: #2a2f39;
+}
+
 .campo textarea {
   padding: 12px 16px;
   border: 0;

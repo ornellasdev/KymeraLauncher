@@ -22,6 +22,7 @@ import { Anexos } from '@app/main/anexos'
 import { Atualizacao } from '@app/main/atualizacao'
 import { Conversas } from '@app/main/conversas'
 import { Backlog } from '@app/main/backlog'
+import { Relatos } from '@app/main/relatos'
 import { DuasEtapas } from '@app/main/duas-etapas'
 import { LojaSteam } from '@app/main/loja-steam'
 import { Pagina } from '@app/main/pagina'
@@ -58,6 +59,7 @@ export class Motor implements ApiDoCelular {
   readonly protecao: Protecao
   readonly perfis: PerfisDosAmigos
   readonly backlog: Backlog
+  readonly relatos: Relatos
   readonly etapas: DuasEtapas
   readonly guard: Guard
   readonly partidas: Partidas
@@ -181,6 +183,13 @@ export class Motor implements ApiDoCelular {
     this.perfis = new PerfisDosAmigos({ pedir, imagens: imagensDoJogo, icone: enderecoDoIconeDoPerfil, celular: true })
     this.etapas = new DuasEtapas({ pedir })
     this.backlog = new Backlog({ pedir, imagens: imagensDoJogo })
+    this.relatos = new Relatos({
+      pedir,
+      versao: opcoes.versao,
+      // Como "Android 16; SM-S938B", que é o que a página vê do aparelho.
+      sistema: /Android[^;)]*(; [^;)]+)?/.exec(navigator.userAgent)?.[0].replace(/ Build.*/, '') ?? 'Android',
+      abrir: (endereco) => opcoes.celular.abrirFora({ endereco })
+    })
     this.protecao = new Protecao({
       pedir,
       aoMudarBloqueios: () => {

@@ -9,6 +9,7 @@ import { Arte } from '@app/renderer/src/componentes/Imagens'
 import { ESTADOS } from '@app/renderer/src/componentes/ListaAmigos'
 import { MenuDoAmigo } from '@app/renderer/src/componentes/MenuDoAmigo'
 import { OpcoesDeProtecao } from '@app/renderer/src/componentes/Protecao'
+import { BotaoRelatar } from '@app/renderer/src/componentes/Relatar'
 import { RedesDoPerfil } from '@app/renderer/src/componentes/RedesDoPerfil'
 import { TituloDoPerfil } from '@app/renderer/src/componentes/Verificado'
 import { BotaoLigar } from '@app/renderer/src/componentes/Voz'
@@ -45,6 +46,7 @@ export function PerfilDoAmigo({ id, aoConversar, aoVoltar }: Props) {
           <button type="button" className="icone" aria-label={t('Voltar')} onClick={aoVoltar}>
             <ArrowLeft aria-hidden size={24} />
           </button>
+          <BotaoRelatar />
           <BotaoLigar amigo={amigo} />
           <MenuDoAmigo amigo={amigo} aoConversar={aoConversar} noPerfil />
         </div>

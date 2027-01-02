@@ -80,6 +80,7 @@ export type ApiDoCelular = Pick<
   | 'protecao'
   | 'perfis'
   | 'backlog'
+  | 'relatos'
   | 'partidas'
   | 'aoMudarPartidas'
   | 'aoMudarPartida'

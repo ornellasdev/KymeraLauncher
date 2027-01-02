@@ -1,5 +1,9 @@
 /** A tradução das mensagens que chegam prontas do servidor, do computador ou do Android. */
 export const MENSAGENS = {
+  'Você já fez 10 relatos hoje, que é o limite. Tente de novo amanhã.': 'You\'ve already sent 10 reports today, which is the limit. Try again tomorrow.',
+  'Esse problema não existe mais, ou foi juntado a outro. Atualize a lista.': 'That problem no longer exists, or was merged into another. Refresh the list.',
+  'Só dá para juntar dois problemas abertos. Atualize a lista.': 'You can only merge two open problems. Refresh the list.',
+  'Não foi possível abrir o navegador.': 'Could not open the browser.',
   'Opção inválida.': 'Invalid option.',
   'O KLIPY, de onde vêm os GIFs, não respondeu. Tente de novo em alguns minutos.': 'KLIPY, where the GIFs come from, didn\'t respond. Try again in a few minutes.',
   'Este servidor ainda não tem GIFs.': 'This server doesn\'t have GIFs yet.',

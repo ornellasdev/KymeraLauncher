@@ -318,7 +318,7 @@ export function perguntas(celular: boolean): GrupoDePerguntas[] {
         },
         {
           pergunta: t('Achei um erro. Onde aviso?'),
-          resposta: t('Em github.com/ornellasdev/KymeraLauncher/issues. Conte o que você fez, o que esperava, o que aconteceu, a versão do Kymera e o seu sistema.')
+          resposta: t('Toque em **Relatar bug**, o ícone de inseto no alto da tela ou a opção no menu das conversas e dos canais. Conte o que você fez, o que esperava e o que aconteceu. A versão do Kymera e o seu sistema vão junto.')
         }
       ]
     }

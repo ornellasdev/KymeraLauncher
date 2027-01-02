@@ -30,8 +30,30 @@ export function criarAdministracao() {
     denuncia('1', { texto: 'Ele manda isso toda vez que eu entro.' }),
     denuncia('2', { tipo: 'pessoa', motivo: 'crime', copia: { nome: 'Caio', texto: 'Vendo contas.' }, mesmoAlvo: 0, jaPunida: 0 })
   ]
+  const bug = (numero, mais) => ({
+    numero, titulo: null, texto: '', tela: 'chamada', situacao: 'novo', criticidade: null, prioridade: null, relatos: 1,
+    ultimo: '2027-01-02T14:20:00.000Z', analise: 'pronta', ...mais
+  })
+  const relato = (numero, nome, texto, mais) => ({
+    numero, tela: 'chamada', texto, versao: '0.57.0', sistema: 'Linux 6.18', criadoEm: '2027-01-02T14:20:00.000Z', de: nome && { id: nome, nome }, ...mais
+  })
+  let bugs = [
+    bug(3, { titulo: 'Microfone aparece ligado, mas ninguém ouve na chamada', criticidade: 'alta', prioridade: 'urgente', relatos: 3 }),
+    bug(7, { titulo: 'Jogo começa do zero depois de restaurar o backup', tela: 'saves', criticidade: 'critica', prioridade: 'urgente', situacao: 'confirmado' }),
+    bug(8, { titulo: 'Cor do botão Salvar muito apagada', tela: 'configuracoes', criticidade: 'baixa', prioridade: 'baixa' }),
+    bug(9, { texto: 'a tela fica preta quando transmito', analise: 'falhou' })
+  ]
+  let doMicrofone = [
+    relato(6, 'Caio', 'Nobody can hear me in voice channels, mic shows as on', { tela: 'servidores', sistema: 'Android 16; SM-S938B' }),
+    relato(5, null, 'sem som na ligação, o microfone está verde'),
+    relato(3, 'Bia', 'Meu amigo não me escuta na chamada, e o microfone aparece ligado.')
+  ]
   const temSelo = (p) => p.verificacao !== null || p.seloPausado !== null
-  return (metodo, caminho, busca, corpo, soComSelo, decididas) => {
+  return (metodo, caminho, busca, corpo, soComSelo, decididas, filtro) => {
+    if (caminho === '/relatos') {
+      bugs.push(bug(20, { texto: corpo.texto, tela: corpo.tela, analise: 'esperando' }))
+      return { numero: 20 }
+    }
     if (!caminho.startsWith('/admin/')) return undefined
     const [, , grupo, id, acao, outro] = caminho.split('/')
     const tem = (texto) => texto.toLowerCase().includes((busca ?? '').toLowerCase())
@@ -42,8 +64,29 @@ export function criarAdministracao() {
         assinantes: pessoas.filter((p) => p.assinatura && !p.administra).length,
         suspensas: pessoas.filter((p) => p.suspensa).length,
         verificadas: pessoas.filter(temSelo).length + servidores.filter((s) => s.selo).length,
-        denuncias: denuncias.filter((d) => d.aberta).length
+        denuncias: denuncias.filter((d) => d.aberta).length,
+        bugs: bugs.filter((b) => b.situacao === 'novo').length
       }
+    }
+    if (grupo === 'bugs') {
+      const achado = bugs.find((b) => b.numero === Number(id))
+      const fechado = (b) => b.situacao === 'corrigido' || b.situacao === 'descartado'
+      if (!id) {
+        const achados = bugs.filter((b) => fechado(b) === (filtro.get('fechados') === '1') && (!filtro.get('criticidade') || b.criticidade === filtro.get('criticidade')))
+        return { total: achados.length, problemas: achados, ia: true }
+      }
+      if (acao === 'relatos') return { relatos: achado.numero === 3 ? doMicrofone : [relato(achado.numero, 'Bia', achado.texto || achado.titulo, { tela: achado.tela })] }
+      if (acao === 'situacao') Object.assign(achado, { situacao: corpo.situacao, criticidade: corpo.criticidade ?? achado.criticidade })
+      if (acao === 'analise') achado.analise = 'esperando'
+      if (acao === 'igual' && metodo === 'PUT') {
+        bugs.find((b) => b.numero === corpo.com).relatos += achado.relatos
+        bugs = bugs.filter((b) => b !== achado)
+      }
+      if (acao === 'igual' && metodo === 'DELETE') {
+        doMicrofone = doMicrofone.filter((r) => r.numero !== Number(id))
+        bugs[0].relatos--
+      }
+      return { ok: true }
     }
     if (grupo === 'denuncias') {
       const achada = denuncias.find((d) => d.id === id)

@@ -1,7 +1,7 @@
 import { idioma } from '@app/compartilhado/idioma'
 import { traduzirErros } from '@app/compartilhado/mensagens'
 
-const PARTES = ['anexos', 'etapas', 'guard', 'servidores', 'administracao', 'protecao', 'perfis', 'partidas', 'pagina', 'retro', 'saves', 'voz']
+const PARTES = ['anexos', 'etapas', 'guard', 'servidores', 'administracao', 'protecao', 'perfis', 'backlog', 'relatos', 'partidas', 'pagina', 'retro', 'saves', 'voz']
 
 /** O motor escreve os erros em português, como o servidor. Para a tela, eles saem no idioma da pessoa. */
 export function traduzirRespostas<T extends object>(motor: T): T {

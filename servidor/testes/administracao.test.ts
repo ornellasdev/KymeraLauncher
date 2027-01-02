@@ -89,6 +89,12 @@ describe('administração', () => {
       ['GET', '/admin/denuncias'],
       ['GET', `/admin/denuncias/${servidor}`],
       ['PUT', `/admin/denuncias/${servidor}/decisao`, { decisao: 'remover', explicacao: 'x' }],
+      ['GET', '/admin/bugs'],
+      ['GET', '/admin/bugs/1/relatos'],
+      ['PUT', '/admin/bugs/1/situacao', { situacao: 'confirmado' }],
+      ['PUT', '/admin/bugs/1/igual', { com: 2 }],
+      ['DELETE', '/admin/bugs/1/igual'],
+      ['POST', '/admin/bugs/1/analise'],
       ['DELETE', `/admin/servidores/${servidor}`]
     ] as const
     // Uma rota nova precisa entrar nesta lista.

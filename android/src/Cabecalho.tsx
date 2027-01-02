@@ -2,6 +2,7 @@ import { ArrowLeft, RefreshCw } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { t } from '@app/compartilhado/idioma'
 import { BotaoDeAtualizar } from '@app/renderer/src/componentes/BotaoDeAtualizar'
+import { BotaoRelatar } from '@app/renderer/src/componentes/Relatar'
 
 interface Props {
   titulo: string
@@ -33,6 +34,7 @@ export function Cabecalho({ titulo, detalhe, aoVoltar, aoAtualizar, children }: 
         <h1>{titulo}</h1>
         {detalhe && <p>{detalhe}</p>}
       </div>
+      <BotaoRelatar noPasseio="relatar-bug" />
       {children}
       {aoAtualizar && (
         <button

@@ -6,6 +6,7 @@ import { descreverAmigo, Foto } from '@app/renderer/src/componentes/ListaAmigos'
 import { NomeDaPessoa } from '@app/renderer/src/componentes/Verificado'
 import { MenuDoAmigo } from '@app/renderer/src/componentes/MenuDoAmigo'
 import { BotaoCriarPartida } from '@app/renderer/src/componentes/Partidas'
+import { OpcaoRelatar } from '@app/renderer/src/componentes/Relatar'
 import { Sala } from '@app/renderer/src/componentes/Sala'
 import { BotaoLigar } from '@app/renderer/src/componentes/Voz'
 import { conversaCom } from '@app/renderer/src/mensagens'
@@ -50,7 +51,7 @@ export function Conversa({ motor, id, conversas, aoVoltar, aoFalhar }: Props) {
       <ArrowLeft aria-hidden size={24} />
     </button>
   )
-  const menu = <MenuDoAmigo amigo={amigo} aoConversar={() => {}} />
+  const menu = <MenuDoAmigo amigo={amigo} aoConversar={() => {}}><OpcaoRelatar /></MenuDoAmigo>
   if (chamada.estaEm({ amigo: amigo.id })) {
     return (
       <Sala

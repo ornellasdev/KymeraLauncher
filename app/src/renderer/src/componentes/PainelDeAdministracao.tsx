@@ -1,14 +1,17 @@
-import { Ellipsis, Flag, Search, Server, Users } from 'lucide-react'
+import { Bug, Ellipsis, Flag, Search, Server, Users } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  CRITICIDADES,
   PLANOS,
   SELOS_DE_SERVIDOR,
   VERIFICACOES,
   LETRAS_NA_DENUNCIA,
+  type Criticidade,
   type DenunciaAdministrada,
   type MembroAdministrado,
   type PessoaAdministrada,
   type Plano,
+  type ProblemaAdministrado,
   type Resultado,
   type ResumoDaPlataforma,
   type ServidorAdministrado,
@@ -19,6 +22,7 @@ import { LinhaDaDenuncia } from './DenunciasDaAdministracao'
 import { Dialogo } from './Dialogo'
 import { Foto, Novas } from './ListaAmigos'
 import { Menu } from './Menu'
+import { LinhaDoProblema, NOMES_DAS_CRITICIDADES } from './BugsDaAdministracao'
 import { descreverAssinatura, NOMES_DOS_PLANOS } from './Plano'
 import { SimboloDoServidor } from './Servidores'
 import { NomeDaPessoa, NomeDoServidor, NOMES_DOS_SELOS, Verificado, type Selo } from './Verificado'
@@ -26,6 +30,8 @@ import { localidade, t } from '../../../compartilhado/idioma'
 
 /** Tempo sem digitar antes de buscar. */
 const PAUSA_MS = 300
+/** Enquanto a IA lê um relato, a lista se atualiza sozinha. */
+const ESPERA_DA_IA_MS = 10_000
 /** Zero é sem prazo. */
 const PRAZOS: [number, string][] = [
   [7, t('7 dias')],
@@ -38,12 +44,13 @@ const PRAZOS: [number, string][] = [
 const acoes = () => window.kymera.administracao
 const dia = (iso: string) => new Date(iso).toLocaleDateString(localidade())
 
-type Aba = 'pessoas' | 'servidores' | 'denuncias'
-const NOMES_DAS_ABAS: Record<Aba, string> = { pessoas: t('Pessoas'), servidores: t('Servidores'), denuncias: t('Denúncias') }
+type Aba = 'pessoas' | 'servidores' | 'denuncias' | 'bugs'
+const NOMES_DAS_ABAS: Record<Aba, string> = { pessoas: t('Pessoas'), servidores: t('Servidores'), denuncias: t('Denúncias'), bugs: 'Bugs' }
 type Lista =
   | { aba: 'pessoas'; total: number; itens: PessoaAdministrada[] }
   | { aba: 'servidores'; total: number; itens: ServidorAdministrado[] }
   | { aba: 'denuncias'; total: number; itens: DenunciaAdministrada[] }
+  | { aba: 'bugs'; total: number; itens: ProblemaAdministrado[]; ia: boolean }
 
 /** Contas, assinaturas, servidores e denúncias de toda a plataforma. Quem confere a permissão é o servidor. */
 export function PainelDeAdministracao() {
@@ -51,6 +58,8 @@ export function PainelDeAdministracao() {
   const [busca, setBusca] = useState('')
   const [comSelo, setComSelo] = useState(false)
   const [decididas, setDecididas] = useState(false)
+  const [resolvidos, setResolvidos] = useState(false)
+  const [criticidade, setCriticidade] = useState<Criticidade | null>(null)
   const [resumo, setResumo] = useState<ResumoDaPlataforma | null>(null)
   const [lista, setLista] = useState<Lista | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -68,6 +77,10 @@ export function PainelDeAdministracao() {
         const r = await acoes().denuncias(decididas)
         return r.ok ? { aba, total: r.total, itens: r.denuncias } : r.erro
       }
+      if (aba === 'bugs') {
+        const r = await acoes().problemas(resolvidos, criticidade)
+        return r.ok ? { aba, total: r.total, itens: r.problemas, ia: r.ia } : r.erro
+      }
       const r = await acoes().servidores(busca, comSelo)
       return r.ok ? { aba, total: r.total, itens: r.servidores } : r.erro
     }
@@ -76,7 +89,7 @@ export function PainelDeAdministracao() {
     if (novo.ok) setResumo(novo)
     if (typeof achado !== 'string') setLista(achado)
     setErro(typeof achado === 'string' ? achado : null)
-  }, [aba, busca, comSelo, decididas])
+  }, [aba, busca, comSelo, decididas, resolvidos, criticidade])
   useEffect(() => {
     const espera = setTimeout(() => void buscar(), busca ? PAUSA_MS : 0)
     return () => {
@@ -92,6 +105,12 @@ export function PainelDeAdministracao() {
   }
 
   const mostrada = lista?.aba === aba ? lista : null
+  const lendo = mostrada?.aba === 'bugs' && mostrada.ia && mostrada.itens.some((p) => p.analise === 'esperando' || p.analise === 'analisando')
+  useEffect(() => {
+    if (!lendo) return
+    const espera = setInterval(() => document.visibilityState === 'visible' && void buscar(), ESPERA_DA_IA_MS)
+    return () => clearInterval(espera)
+  }, [lendo, buscar])
   return (
     <div className="administracao">
       {resumo && (
@@ -121,8 +140,32 @@ export function PainelDeAdministracao() {
           {t('Denúncias')}
           {(resumo?.denuncias ?? 0) > 0 && <Novas quantas={resumo!.denuncias} />}
         </label>
+        <label>
+          <input type="radio" name="administrar" checked={aba === 'bugs'} onChange={() => trocarDeAba('bugs')} />
+          <Bug aria-hidden size={18} />
+          Bugs
+          <Novas quantas={resumo?.bugs ?? 0} />
+        </label>
       </fieldset>
-      {aba === 'denuncias' ? (
+      {aba === 'bugs' ? (
+        <div className="filtros-dos-bugs">
+          <label className="campo">
+            {t('Criticidade')}
+            <select value={criticidade ?? ''} onChange={(e) => setCriticidade((e.target.value || null) as Criticidade | null)}>
+              <option value="">{t('Todas')}</option>
+              {CRITICIDADES.map((c) => (
+                <option key={c} value={c}>
+                  {NOMES_DAS_CRITICIDADES[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="so-com-selo">
+            <input type="checkbox" checked={resolvidos} onChange={(e) => setResolvidos(e.target.checked)} />
+            {t('Já resolvidos')}
+          </label>
+        </div>
+      ) : aba === 'denuncias' ? (
         <label className="so-com-selo">
           <input type="checkbox" checked={decididas} onChange={(e) => setDecididas(e.target.checked)} />
           {t('Já decididas')}
@@ -152,6 +195,9 @@ export function PainelDeAdministracao() {
         </p>
       )}
       {!mostrada && !erro && <p role="status">{t('Buscando…')}</p>}
+      {mostrada?.aba === 'bugs' && !mostrada.ia && (
+        <p className="nota">{t('A IA está desligada. Os relatos chegam sem criticidade, e os repetidos não se juntam sozinhos.')}</p>
+      )}
       {mostrada && (
         <div className="lista-amigos pessoas">
           <ul aria-label={NOMES_DAS_ABAS[aba]}>
@@ -159,13 +205,15 @@ export function PainelDeAdministracao() {
               ? mostrada.itens.map((p) => <LinhaDaPessoa key={p.id} pessoa={p} aoMudar={buscar} />)
               : mostrada.aba === 'denuncias'
                 ? mostrada.itens.map((d) => <LinhaDaDenuncia key={d.id} denuncia={d} aoMudar={buscar} />)
-                : mostrada.itens.map((s) => <LinhaDoServidor key={s.id} servidor={s} aoMudar={buscar} />)}
+                : mostrada.aba === 'bugs'
+                  ? mostrada.itens.map((p) => <LinhaDoProblema key={p.numero} problema={p} outros={mostrada.itens} aoMudar={buscar} />)
+                  : mostrada.itens.map((s) => <LinhaDoServidor key={s.id} servidor={s} aoMudar={buscar} />)}
           </ul>
-          {mostrada.total === 0 && <p className="nota">{aba === 'denuncias' && !decididas ? t('Nenhuma denúncia para analisar.') : t('Nada encontrado.')}</p>}
+          {mostrada.total === 0 && <p className="nota">{aba === 'denuncias' && !decididas ? t('Nenhuma denúncia para analisar.') : aba === 'bugs' && !resolvidos && !criticidade ? t('Nenhum bug para resolver.') : t('Nada encontrado.')}</p>}
           {mostrada.total > mostrada.itens.length && (
             <p className="nota">
               {t('Mostrando {quantos} de {total}.', { quantos: mostrada.itens.length, total: mostrada.total.toLocaleString(localidade()) })}{' '}
-              {aba === 'denuncias' ? t('As outras aparecem conforme você decide.') : t('Procure pelo nome para achar o resto.')}
+              {aba === 'denuncias' ? t('As outras aparecem conforme você decide.') : aba === 'bugs' ? t('Os outros aparecem conforme você resolve.') : t('Procure pelo nome para achar o resto.')}
             </p>
           )}
         </div>
