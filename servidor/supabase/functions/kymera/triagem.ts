@@ -1,7 +1,6 @@
+import type { Assinatura } from './assinatura.ts'
 import { limpar } from './contas.ts'
 
-/** Trocar o modelo é só aqui. Cada relato gasta de 6 a 80 dos 10.000 neurônios grátis de um dia, conforme os problemas abertos. */
-const MODELO = '@cf/google/gemma-4-26b-a4b-it'
 const ESPERA_MS = 60_000
 
 export const CRITICIDADES = ['critica', 'alta', 'media', 'baixa']
@@ -21,7 +20,7 @@ export interface Triado {
 /** Dá um título e uma criticidade ao relato, e diz se ele repete um problema já aberto. */
 export type Triagem = (relato: ParaTriar) => Promise<Triado>
 
-/** A IA não atendeu, e a culpa não é do relato: a cota do dia acabou, a chave não vale ou o Cloudflare está fora. */
+/** A IA não atendeu, e a culpa não é do relato: a cota do dia acabou, a assinatura não vale ou o Cloudflare está fora. */
 export class SemIA extends Error {}
 
 const INSTRUCOES = `Você organiza os relatos de bugs do Kymera, um aplicativo para PC e celular com biblioteca de jogos, amigos, mensagens, servidores com canais de texto e de voz, chamadas com transmissão de tela, conquistas, backup de saves e overlay.
@@ -55,24 +54,29 @@ const FORMATO = {
   }
 }
 
-/** Workers AI, do Cloudflare, que não guarda o que recebe. https://developers.cloudflare.com/workers-ai/get-started/rest-api/ */
-export function criarTriagem(conta: string, chave: string, buscar: typeof fetch = fetch): Triagem {
+/**
+ * Workers AI, do Cloudflare, que não guarda o que recebe. Quem a chama é o Worker do site, em `site/worker.js`, que escolhe o
+ * modelo e só atende o que este servidor assinou.
+ */
+export function criarTriagem(endereco: string, assinatura: Assinatura, buscar: typeof fetch = fetch): Triagem {
   return async ({ tela, texto, outros }) => {
     let resposta: Response
     try {
-      resposta = await buscar(`https://api.cloudflare.com/client/v4/accounts/${conta}/ai/run/${MODELO}`, {
+      const corpo = JSON.stringify({
+        messages: [
+          { role: 'system', content: INSTRUCOES },
+          { role: 'user', content: JSON.stringify({ problemasAbertos: outros, relatoNovo: { tela, texto } }) }
+        ],
+        response_format: FORMATO,
+        chat_template_kwargs: { enable_thinking: false },
+        temperature: 0,
+        max_tokens: 400
+      })
+      const hora = String(Date.now())
+      resposta = await buscar(endereco, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${chave}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: [
-            { role: 'system', content: INSTRUCOES },
-            { role: 'user', content: JSON.stringify({ problemasAbertos: outros, relatoNovo: { tela, texto } }) }
-          ],
-          response_format: FORMATO,
-          chat_template_kwargs: { enable_thinking: false },
-          temperature: 0,
-          max_tokens: 400
-        }),
+        headers: { 'Content-Type': 'application/json', 'Kymera-Hora': hora, 'Kymera-Assinatura': await assinatura.assinar(`${hora}.${corpo}`) },
+        body: corpo,
         signal: AbortSignal.timeout(ESPERA_MS)
       })
     } catch (erro) {
@@ -82,8 +86,8 @@ export function criarTriagem(conta: string, chave: string, buscar: typeof fetch 
     if (!resposta.ok && resposta.status !== 400) {
       throw new SemIA(`Cloudflare: resposta ${resposta.status} ${(await resposta.text()).slice(0, 300)}`)
     }
-    const { result }: any = await resposta.json()
-    const dita = JSON.parse(result.choices[0].message.content)
+    const { choices }: any = await resposta.json()
+    const dita = JSON.parse(choices[0].message.content)
     const titulo = limpar(dita.titulo, 100)
     if (!titulo || !CRITICIDADES.includes(dita.criticidade)) throw new Error('A IA respondeu fora do formato')
     return { titulo, criticidade: dita.criticidade, igualA: outros.some((o) => o.numero === dita.igualA) ? dita.igualA : null }

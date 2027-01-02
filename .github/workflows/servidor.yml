@@ -2,7 +2,7 @@ name: Servidor
 
 on:
   pull_request:
-    paths: ['servidor/**', '.github/workflows/servidor.yml']
+    paths: ['servidor/**', 'site/worker.js', '.github/workflows/servidor.yml']
   workflow_dispatch:
 
 permissions:

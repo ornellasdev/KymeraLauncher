@@ -2,6 +2,14 @@
 const SERVIDOR = 'https://olozgyqhgdthybrihfnj.supabase.co/functions/v1/kymera'
 const API = '/api/'
 
+/** A IA que organiza os relatos de bugs. Trocar o modelo é só aqui. Cada relato gasta de 6 a 80 dos 10.000 neurônios grátis de um dia. */
+const IA = '/ia'
+const MODELO = '@cf/google/gemma-4-26b-a4b-it'
+/** Cabem todos os problemas abertos que o servidor manda, com folga. */
+const LETRAS_NA_IA = 200_000
+const VALIDADE_MS = 5 * 60_000
+const CHAVE_NOVA_MS = 60_000
+
 /** O código de um convite de servidor, com ou sem o traço. */
 const CONVITE = /^\/convite\/([A-Z0-9]{4})-?([A-Z0-9]{4})\/?$/i
 /** O código de uma partida marcada. */
@@ -80,6 +88,43 @@ const responderPagina = (pedido, corpo) => {
   return new Response(pedido.method === 'HEAD' ? null : corpo, { headers: CABECALHOS })
 }
 
+/** A chave pública de quem assina os pedidos à IA. Ela só muda quando o Supabase troca a chave secreta do projeto. */
+let guardada = { chave: null, desde: 0 }
+async function chaveDaIA() {
+  if (!guardada.chave || Date.now() - guardada.desde > CHAVE_NOVA_MS) {
+    const resposta = await fetch(`${SERVIDOR}/chave-da-ia`)
+    if (!resposta.ok) throw new Error(`O servidor não deu a chave da IA: ${resposta.status}`)
+    const { chave: x } = await resposta.json()
+    guardada = { chave: await crypto.subtle.importKey('jwk', { kty: 'OKP', crv: 'Ed25519', x }, 'Ed25519', false, ['verify']), desde: Date.now() }
+  }
+  return guardada.chave
+}
+
+async function assinado(pedido, corpo) {
+  const hora = pedido.headers.get('Kymera-Hora') ?? ''
+  const assinatura = pedido.headers.get('Kymera-Assinatura') ?? ''
+  if (!/^[\w-]{86}$/.test(assinatura) || !(Math.abs(Date.now() - Number(hora)) < VALIDADE_MS)) return false
+  const bytes = Uint8Array.from(atob(assinatura.replaceAll('-', '+').replaceAll('_', '/')), (letra) => letra.charCodeAt(0))
+  return crypto.subtle.verify('Ed25519', await chaveDaIA(), bytes, new TextEncoder().encode(`${hora}.${corpo}`))
+}
+
+/** Só o servidor do Kymera usa a IA. O texto dos relatos passa por aqui e não fica guardado. */
+async function responderIA(pedido, env) {
+  const recusar = (status, erro) => Response.json({ erro }, { status, headers: CABECALHOS_JSON })
+  if (pedido.method !== 'POST') return recusar(405, 'Método não permitido.')
+  if (Number(pedido.headers.get('Content-Length')) > LETRAS_NA_IA * 2) return recusar(413, 'Pedido grande demais.')
+  try {
+    const corpo = await pedido.text()
+    if (corpo.length > LETRAS_NA_IA) return recusar(413, 'Pedido grande demais.')
+    if (!(await assinado(pedido, corpo))) return recusar(403, 'Este endereço é só do servidor do Kymera.')
+    return Response.json(await env.AI.run(MODELO, JSON.parse(corpo)), { headers: CABECALHOS_JSON })
+  } catch (erro) {
+    console.error(JSON.stringify({ mensagem: 'A IA não respondeu', erro: String(erro) }))
+    // 5004 e 5006 são de um pedido que a IA não aceita. O resto passa: cota do dia, falta de espaço ou o servidor fora.
+    return recusar(/\b500[46]\b/.test(String(erro)) ? 400 : 503, 'A IA não respondeu.')
+  }
+}
+
 export default {
   /** Repassa /api/* ao servidor e mostra os convites de servidores e partidas. As outras páginas saem de `publico/` sem passar por aqui. */
   async fetch(pedido, env = {}) {
@@ -91,6 +136,7 @@ export default {
     }
     const partida = PARTIDA.exec(pathname)
     if (partida) return responderPagina(pedido, paginaDaPartida(partida[1].toUpperCase()))
+    if (pathname === IA) return responderIA(pedido, env)
     if (!pathname.startsWith(API)) return new Response('Página não encontrada.', { status: 404, headers: CABECALHOS_TEXTO })
 
     const caminho = pathname.slice(API.length)

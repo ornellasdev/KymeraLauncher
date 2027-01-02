@@ -23,7 +23,6 @@ Este código é público. As chaves ficam só no Supabase.
 | `EPIC_CLIENT_ID` e `EPIC_CLIENT_SECRET` | Opcionais. Ligam o login com a Epic Games. `EPIC_DEPLOYMENT_ID` só é preciso se a Epic pedir. |
 | `GGDEALS_KEY` | Opcional. Mostra o menor preço nas lojas oficiais de PC, pelo [GG.deals](https://gg.deals/api/). A chave grátis fica nas [configurações da conta](https://gg.deals/settings/) e só vale para uso não comercial. Sem ela, a página do jogo mostra só o preço da Steam. |
 | `KLIPY_KEY` | Opcional. Liga os [GIFs](#imagens-e-gifs), com uma chave grátis do [KLIPY](https://partner.klipy.com). Sem ela, o botão de GIF não aparece. |
-| `CLOUDFLARE_ACCOUNT` e `CLOUDFLARE_AI_TOKEN` | Opcionais. Ligam a IA que organiza os [relatos de bugs](#relatos-de-bugs). O número da conta e o token saem do [painel da Workers AI](https://dash.cloudflare.com/?to=/:account/ai/workers-ai), em "Use REST API". Sem eles, os relatos chegam sem criticidade e sem juntar os repetidos. |
 | `RESEND_KEY` | Opcional. Liga o login por e-mail, enviado pelo [Resend](https://resend.com). |
 | `TURNSTILE_SECRET` | Opcional. Liga a [verificação humana](#verificação-humana) no login. |
 | `EMAIL_REMETENTE` | Opcional. Vazio, vale `Kymera <entrar@kymera.ornsoft.com.br>`. |
@@ -138,10 +137,11 @@ Dá para denunciar uma mensagem de conversa ou de canal, uma análise, um perfil
 - **Prioridade:** o peso da criticidade (crítica 8, alta 4, média 2, baixa 1) vezes a quantidade de relatos. Com 8 ou mais, é urgente; com 4, alta; com 2, média.
 - **Criticidade:** um relato igual e mais grave sobe a do problema, e nenhum a desce. A que a administração escolhe não muda mais.
 - **Limites:** um relato por vez e até 150 leituras por dia. O plano grátis dá 10.000 neurônios por dia, e cada relato gasta de 6 a 80. Sem cota, o relato espera e é lido depois, quando chega outro ou alguém abre a lista.
-- **Modelo:** fica em uma linha, em `triagem.ts`.
+- **Modelo:** fica em uma linha, em `site/worker.js`.
+- **Acesso:** a IA é chamada pelo Worker do site, em `/ia`, e não precisa de token. O servidor assina cada pedido com uma chave que nasce do segredo dele, e o Worker confere com a parte pública, que busca em `/chave-da-ia`. Nenhum outro pedido chega à IA.
 - **Prazo:** um problema corrigido ou descartado sai 180 dias depois, com os relatos dele. Apagar uma conta tira o nome dos relatos dela.
 
-Em `/saude`, `"triagem":true` diz que a IA está ligada.
+Em `/saude`, `"triagem":true` diz que o servidor já pede a leitura dos relatos. Publique o site antes da função: sem o `/ia`, os relatos esperam.
 
 ## Bloqueios
 

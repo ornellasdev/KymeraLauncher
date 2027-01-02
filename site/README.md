@@ -10,6 +10,8 @@ Cuida de <https://kymera.ornsoft.com.br> em um [Worker](https://developers.cloud
 - `publico/verificar.html` é a página da [verificação humana](../servidor/README.md#verificação-humana) do login. Ela abre no navegador e dentro dos aplicativos, e por isso tem regras próprias em `publico/_headers`. Só o aplicativo do computador (`kymera-app:`) e o do celular (`https://localhost`) podem mostrá-la. `file:` é o do computador até a 0.48.0, e sai de lá e de `verificar.js` quando ninguém mais usar essas versões. Publique o site antes de uma versão com endereço novo.
 - `worker.js` repassa `/api/*` à função `kymera` do Supabase, descrita em [`servidor/`](../servidor/README.md), e mostra `/convite/CÓDIGO`, a página que abre um convite de servidor no aplicativo. `/partida/CÓDIGO` faz o mesmo com uma partida, sem mostrar nada dela. O resto do domínio ornsoft.com.br não passa por aqui.
 
+O Worker também leva os [relatos de bugs](../servidor/README.md#relatos-de-bugs) à IA do Cloudflare, em `/ia`, com o binding `ai`. Ele só atende pedidos assinados pelo servidor do Kymera.
+
 O plano grátis aceita 100 mil pedidos por dia em `/api`, somados todos os Workers da conta. Os registros do Cloudflare guardam só os erros do Worker, sem os endereços pedidos, porque o do login traz a conta Steam da pessoa.
 
 O Worker limita os pedidos de cada IP por minuto, com os bindings `ratelimits` de `wrangler.jsonc`:

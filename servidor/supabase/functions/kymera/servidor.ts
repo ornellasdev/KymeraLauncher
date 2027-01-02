@@ -86,6 +86,8 @@ export interface Configuracao {
   gifs?: string | null
   /** Sem ela, os relatos de bugs chegam sem criticidade e sem juntar os repetidos. */
   triagem?: Triagem | null
+  /** A parte pública da chave que assina os pedidos à IA. O Worker do site a busca em `/chave-da-ia`. */
+  chaveDaIA?: () => Promise<string>
   /** Segura a função no ar até o trabalho acabar, depois de a resposta já ter saído. */
   depois?: (trabalho: Promise<void>) => void
   buscar?: typeof fetch
@@ -128,6 +130,7 @@ export function criarServidor({
   deposito = null,
   gifs = null,
   triagem = null,
+  chaveDaIA,
   depois = () => {},
   buscar = fetch
 }: Configuracao) {
@@ -207,6 +210,7 @@ export function criarServidor({
       chaveSteam ? 200 : 503
     )
   )
+  if (chaveDaIA) app.get('/chave-da-ia', async (c) => c.json({ chave: await chaveDaIA() }))
 
   /*
    * Login. O aplicativo abre /entrar no navegador e espera em 127.0.0.1:porta. O código que volta

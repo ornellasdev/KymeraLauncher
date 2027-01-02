@@ -1,3 +1,4 @@
+import { criarAssinatura } from './assinatura.ts'
 import { criarBanco } from './banco.ts'
 import { criarCampainha } from './conversas.ts'
 import { criarDespertador } from './despertador.ts'
@@ -31,8 +32,6 @@ const epic = chaves('EPIC')
 const chaveDosPrecos = Deno.env.get('GGDEALS_KEY')
 const chaveEmail = Deno.env.get('RESEND_KEY')
 const chaveHumano = Deno.env.get('TURNSTILE_SECRET')
-const contaDaIA = Deno.env.get('CLOUDFLARE_ACCOUNT')
-const chaveDaIA = Deno.env.get('CLOUDFLARE_AI_TOKEN')
 const enderecoPublico = Deno.env.get('ENDERECO_PUBLICO') || 'https://kymera.ornsoft.com.br/api'
 
 /** Chave que o próprio Supabase cria e guarda. Trocá-la no painel desconecta todo mundo. */
@@ -40,6 +39,8 @@ const { default: segredo } = JSON.parse(variavel('SUPABASE_SECRET_KEYS')) as Rec
 
 /** Chave feita para ficar nos aplicativos: sozinha, não lê nada do banco. */
 const { default: chavePublica } = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS') || '{}') as Record<string, string>
+
+const assinaturaDaIA = criarAssinatura(segredo ?? '', 'ia')
 
 const app = criarServidor({
   chaveSteam: Deno.env.get('STEAM_KEY') ?? '',
@@ -65,7 +66,8 @@ const app = criarServidor({
   precos: chaveDosPrecos ? criarPrecos(chaveDosPrecos) : null,
   deposito: criarDeposito({ endereco: variavel('SUPABASE_URL'), segredo: segredo ?? '' }),
   gifs: Deno.env.get('KLIPY_KEY') || null,
-  triagem: contaDaIA && chaveDaIA ? criarTriagem(contaDaIA, chaveDaIA) : null,
+  triagem: criarTriagem(new URL('/ia', enderecoPublico).href, assinaturaDaIA),
+  chaveDaIA: assinaturaDaIA.publica,
   depois: (trabalho) => EdgeRuntime.waitUntil(trabalho)
 })
 

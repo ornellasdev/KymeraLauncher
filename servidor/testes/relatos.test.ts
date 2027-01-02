@@ -3,6 +3,9 @@ import { createHash } from 'node:crypto'
 import { after, before, beforeEach, describe, it } from 'node:test'
 import { Selo } from '../supabase/functions/kymera/selo.ts'
 import { criarServidor } from '../supabase/functions/kymera/servidor.ts'
+import { criarAssinatura } from '../supabase/functions/kymera/assinatura.ts'
+// @ts-ignore O site não tem tipos.
+import worker from '../../site/worker.js'
 import { criarTriagem, SemIA, type ParaTriar, type Triado } from '../supabase/functions/kymera/triagem.ts'
 import { banco, limparBanco, montarBanco, pg } from './banco-de-teste.ts'
 
@@ -247,16 +250,15 @@ describe('triagem no Cloudflare', () => {
     const pedidos: { url: string; init: RequestInit }[] = []
     const buscar = (async (url: string, init: RequestInit) => {
       pedidos.push({ url, init })
-      return Response.json({ result: { choices: [{ message: { content: JSON.stringify(content) } }] } }, { status })
+      return Response.json({ choices: [{ message: { content: JSON.stringify(content) } }] }, { status })
     }) as unknown as typeof fetch
-    return { pedidos, triagem: criarTriagem('conta', 'chave', buscar) }
+    return { pedidos, triagem: criarTriagem('https://kymera.exemplo/ia', criarAssinatura(SEGREDO, 'ia'), buscar) }
   }
 
-  it('manda a chave e lê a resposta', async () => {
+  it('lê a resposta', async () => {
     const { pedidos, triagem } = responder({ igualA: 7, titulo: 'Save some', criticidade: 'critica' })
     assert.deepEqual(await triagem(relato), { igualA: 7, titulo: 'Save some', criticidade: 'critica' })
-    assert.match(pedidos[0]!.url, /\/accounts\/conta\/ai\/run\/@cf\//)
-    assert.equal((pedidos[0]!.init.headers as Record<string, string>).Authorization, 'Bearer chave')
+    assert.equal(pedidos[0]!.url, 'https://kymera.exemplo/ia')
   })
 
   it('ignora um número inventado e recusa o que foge do formato', async () => {
@@ -267,7 +269,49 @@ describe('triagem no Cloudflare', () => {
 
   it('separa a falta de cota do erro do relato', async () => {
     for (const status of [401, 403, 429, 500]) await assert.rejects(responder({}, status).triagem(relato), SemIA)
-    const cair = criarTriagem('c', 'k', (() => Promise.reject(new Error('rede'))) as typeof fetch)
+    const cair = criarTriagem('https://kymera.exemplo/ia', criarAssinatura(SEGREDO, 'ia'), (() => Promise.reject(new Error('rede'))) as typeof fetch)
     await assert.rejects(cair(relato), SemIA)
+  })
+
+  it('só chega à IA pelo Worker do site com a assinatura deste servidor', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    const assinatura = criarAssinatura(SEGREDO, 'ia')
+    const servidor = criarServidor({ chaveSteam: 'x', segredo: SEGREDO, enderecoPublico: 'https://kymera.exemplo/api', banco, chaveDaIA: assinatura.publica })
+    t.mock.method(globalThis, 'fetch', async (url: string) => servidor.request(url.replace(/^.*\/v1/, '')))
+    let usos = 0
+    let falha: Error | null = null
+    const AI = {
+      run: async (modelo: string, { messages }: { messages: { content: string }[] }) => {
+        usos++
+        if (falha) throw falha
+        assert.match(modelo, /^@cf\//)
+        assert.equal(JSON.parse(messages[1]!.content).relatoNovo.texto, 'Sumiu')
+        return { choices: [{ message: { content: JSON.stringify({ igualA: 7, titulo: 'Save some', criticidade: 'critica' }) } }] }
+      }
+    }
+    const pedidos: Request[] = []
+    const peloWorker = (async (url: string, init: RequestInit) => {
+      const pedido = new Request(url, init)
+      pedidos.push(pedido.clone())
+      return worker.fetch(pedido, { AI })
+    }) as unknown as typeof fetch
+    const triar = (quem = assinatura) => criarTriagem('https://kymera.exemplo/ia', quem, peloWorker)(relato)
+
+    assert.deepEqual(await triar(), { igualA: 7, titulo: 'Save some', criticidade: 'critica' })
+    await assert.rejects(triar(criarAssinatura('outro segredo', 'ia')), SemIA)
+    const { headers } = pedidos[0]!
+    const mandar = async (body: string, mais: Record<string, string> = {}) =>
+      (await worker.fetch(new Request('https://kymera.exemplo/ia', { method: 'POST', body, headers: { ...Object.fromEntries(headers), ...mais } }), { AI })).status
+    const corpo = await pedidos[0]!.clone().text()
+    assert.equal(await mandar(corpo.replace('Sumiu', 'Outro')), 403)
+    assert.equal(await mandar(corpo, { 'Kymera-Hora': String(Date.now() - 10 * 60_000) }), 403)
+    assert.equal(await mandar(corpo, { 'Kymera-Assinatura': '' }), 403)
+    assert.equal(await mandar('x'.repeat(200_001)), 413)
+    assert.equal(usos, 1)
+
+    falha = new Error('3036: You have used up your daily free allocation')
+    await assert.rejects(triar(), SemIA)
+    falha = new Error('5006: Error: required properties')
+    await assert.rejects(triar(), (e) => !(e instanceof SemIA))
   })
 })
