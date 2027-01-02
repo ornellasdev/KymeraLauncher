@@ -9,6 +9,10 @@ import { criarEpic, criarGoogle, type Chaves } from './provedores.ts'
 import { criarPrecos } from './precos.ts'
 import { lerRele } from './rele.ts'
 import { criarServidor } from './servidor.ts'
+import { criarTriagem } from './triagem.ts'
+
+/** Do Supabase, e fora dos tipos do Deno. */
+declare const EdgeRuntime: { waitUntil(trabalho: Promise<unknown>): void }
 
 const variavel = (nome: string): string => {
   const valor = Deno.env.get(nome)
@@ -27,6 +31,8 @@ const epic = chaves('EPIC')
 const chaveDosPrecos = Deno.env.get('GGDEALS_KEY')
 const chaveEmail = Deno.env.get('RESEND_KEY')
 const chaveHumano = Deno.env.get('TURNSTILE_SECRET')
+const contaDaIA = Deno.env.get('CLOUDFLARE_ACCOUNT')
+const chaveDaIA = Deno.env.get('CLOUDFLARE_AI_TOKEN')
 const enderecoPublico = Deno.env.get('ENDERECO_PUBLICO') || 'https://kymera.ornsoft.com.br/api'
 
 /** Chave que o próprio Supabase cria e guarda. Trocá-la no painel desconecta todo mundo. */
@@ -58,7 +64,9 @@ const app = criarServidor({
   rele: lerRele((nome) => Deno.env.get(nome)),
   precos: chaveDosPrecos ? criarPrecos(chaveDosPrecos) : null,
   deposito: criarDeposito({ endereco: variavel('SUPABASE_URL'), segredo: segredo ?? '' }),
-  gifs: Deno.env.get('KLIPY_KEY') || null
+  gifs: Deno.env.get('KLIPY_KEY') || null,
+  triagem: contaDaIA && chaveDaIA ? criarTriagem(contaDaIA, chaveDaIA) : null,
+  depois: (trabalho) => EdgeRuntime.waitUntil(trabalho)
 })
 
 Deno.serve((pedido) => app.fetch(pedido))
